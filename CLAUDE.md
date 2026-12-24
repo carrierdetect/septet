@@ -62,8 +62,9 @@ is where the months go.
   equally reachable from user space — is in isonet.md.
 - **[proposed]** `netiso` is a reference, not a port. Take the `tp.trans`
   state table and its `xebec` generator; rewrite the actions.
-- **[proposed]** Nothing is ported before it has an interoperation peer.
-  A stack with no second party proves nothing.
+- **[proposed]** Nothing is ported before it has a **third-party**
+  interoperation peer. A stack with no second party proves nothing, and a
+  second party of one's own proves only that one agrees with oneself.
 
 ## Open questions, in order of how much they would change the plan
 
@@ -108,11 +109,99 @@ Keep the repositories separate.
 
 ## Sources on disk
 
-The trees read for isonet.md were fetched to a session scratchpad, which
-does not survive a reboot. Durable copies worth keeping:
+Materials live **beside the checkout, never inside it**. The parent
+directory holds the subject's repositories, one cache and one scratch area:
 
-- ISODE 8.0, base plus five patches, 3.6 MB, from UCL's OSIMIS page —
-  **[check]** whether a copy has been put in `~/Home/Computers/OSI/`
-  alongside the existing ISODE Ltd material.
-- Plan 9 4th edition and NetBSD `netbsd-6` are both still on GitHub, so
-  they need no local copy. URLs in isonet.md.
+```
+<parent>/
+  plan9-isonet/   this repo
+  clns/           a Linux CLNP/ES-IS codec of the owner's — see below
+  osi-refs/       third-party material; disposable, re-fetchable
+    specs/          ITU X-series, NIST/OIW agreements, the OSI RFCs
+    vendor/         Solstice, VSI OSAK, Wireshark ASN.1
+    isode-8.0/      the UCL tar and its extracted tree
+    netiso-netbsd/  netbsd-6 sys/netiso at 0bcaaa35c4b0
+    plan9-4e/       0intro mirror checkout
+  vm/             qcow2 images; disposable
+```
+
+Refer to it as `../osi-refs/`, relative to this checkout, not by absolute
+path: the parent is `~/osi` on ctrl1 and something else on the laptop, and
+the relative path holds on both. The name and the subdirectory names are
+not ours to choose — clns's README and `doc/` cite `../osi-refs/specs`,
+`../osi-refs/netiso-netbsd` and `../osi-refs/isode-8.0` **[seen]**, so
+renaming the tree falsifies its documentation. Nothing in `osi-refs/` is
+versioned here, and nothing in it is irreplaceable except `fetch-refs.sh`
+and the `INDEX.md` files that catalogue it, which belong in a repository.
+
+ISODE 8.0 is base plus five patches, 3.6 MB, from UCL's OSIMIS page; Plan 9
+4th edition and NetBSD `netbsd-6` are both still on GitHub. URLs in
+isonet.md.
+
+## clns: a codec and a decoder, not a stack
+
+`../clns` is the owner's own OSI work for Linux userspace, begun August
+2026 with the same end in view as this project — ISODE 8.0 built
+`-DBSD_TP4` over native CLNS instead of TP0 over TCP. Read its
+`doc/HANDOVER.md` first, then `doc/architecture.md` and
+`doc/profile-agreements.md`. **Its scope is much narrower than its name
+suggests, and narrower than this brief first assumed.**
+
+What is there, 2,589 lines of C in all **[seen]**:
+
+- IEEE 802.3 / 802.2 LLC1 on `AF_PACKET`, SAP 0xFE, both group addresses
+  joined, frames trimmed by the 802.3 length field.
+- An ISO 8473 header codec — fixed part, addresses, segmentation part,
+  options, Fletcher checksum.
+- An ISO 9542 codec — ESH, ISH, Redirect and options.
+- `clnsdump`, a decoder for everything on SAP 0xFE that can also emit
+  periodic End System Hellos.
+
+What is **not** there, by its own README **[seen]**: the CLNP forwarding
+engine, segmentation, the SNPA adjacency cache, TP4, and the `AF_ISO`
+socket shim. So there is no transport at all and no network-layer
+endpoint — it announces itself and decodes what comes back.
+
+It builds and passes on ctrl1: `make clean && make check` gives 211 checks,
+0 failures under gcc 14.2, 24 December 2026 **[seen]**. But every one of
+those checks has this code on both sides, and **it has been tested against
+no other implementation**. Its own HANDOVER.md makes the point before this
+brief did — testing TP4 against OpenVMS/OSAK "beats two instances of our
+own code agreeing with each other" **[seen, `doc/HANDOVER.md`]**.
+
+So its usefulness here is real but bounded, and it is **not** an
+interoperation peer in any sense this project needs:
+
+- **`clnsdump` is a decoder for the wire**, and on ctrl1 it is the only
+  one — there is no tshark or wireshark on this host **[seen]**. That
+  makes it the instrument for bringing up a Plan 9 `/net/clnp`, which is
+  worth more than a peer would be at that stage: it says what went out.
+- **The codecs are a second reading of the PDU formats**, useful to
+  compare against when the Plan 9 encoder disagrees with a capture.
+- **`doc/profile-agreements.md`** digests the NIST/OIW agreements, which
+  is portable knowledge and the expensive part to re-derive.
+- **`NOTICE`** gives a file-by-file account of what each file takes from
+  netiso. That is the model to copy here, not just the licence text.
+
+Three things it cannot do: answer a CLNP packet, complete a TP4
+connection, or tell anyone whether either stack is right about the wire.
+A third-party peer is still owed. Candidates, none verified:
+
+- **[check]** VSI OSAK V3.1-2, which still ships with OpenVMS x86-64
+  V9.2-3 — a current TP4/CLNP implementation under a community licence.
+  The only candidate that covers TP4 end to end, and clns's own pick.
+- **[check]** NetBSD 6 with `options ISO`. See open question 2.
+- **[check]** the lab's Cisco 2522a (10.1.1.66, IOS 12.2(32) C2500-JS-L).
+  The enterprise feature set should carry ISO CLNS and ES-IS; one command
+  settles it, `cisco run 2522a 'show clns'`. The box was powered off on
+  24 December 2026 **[seen]**, and its console is not cabled, so do not
+  write startup-config. CLNP and ES-IS only — IOS is not a TP4 endpoint.
+
+If code is written here, match clns's licensing: BSD-3-Clause, an SPDX
+header per file, `Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>`
+— the carrierdetect.com address, not the one in git config — and the full
+Regents/IBM/Wisconsin notices on any file taking from netiso, with the
+per-file account `NOTICE` sets the pattern for.
+
+As copied to ctrl1 the tree carries **no `.git`** **[seen]**, so there is
+no history here and this copy is not the place to change it.
