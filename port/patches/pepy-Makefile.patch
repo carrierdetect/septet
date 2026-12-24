@@ -1,12 +1,13 @@
 --- pepy/Makefile
 +++ pepy/Makefile
-@@ -38,7 +38,8 @@
+@@ -38,7 +38,9 @@
  		$(TOPDIR)psap/oid_cmp.o $(TOPDIR)psap/oid_cpy.o \
  		$(TOPDIR)psap/oid_free.o \
  		$(TOPDIR)compat/asprintf.o $(TOPDIR)compat/serror.o \
 -		$(TOPDIR)compat/sprintb.o
 +		$(TOPDIR)compat/sprintb.o \
-+		$(TOPDIR)compat/p9snprint.o $(TOPDIR)compat/p9yydebug.o
++		$(TOPDIR)compat/p9snprint.o $(TOPDIR)compat/p9yydebug.o \
++		$(TOPDIR)compat/p9ecvt.o
  LIBES   =	$(TOPDIR)libpepsy.a $(TOPDIR)libpsap.a $(TOPDIR)libcompat.a
  LLIBS   =	$(TOPDIR)llib-lpsap $(TOPDIR)llib-lcompat
  HFILES	=	$(HDIR)psap.h \

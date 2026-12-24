@@ -16,6 +16,17 @@
 /* No GETDENTS and no NFS: APE has POSIX <dirent.h>, not getdirentries(2). */
 
 /*
+ * APE has no vfork.  Plan 9's own idiom for sharing with a child is rfork,
+ * which APE does not expose either, but plain fork is the right answer
+ * here: tsaprovider.c uses vfork only as fork-then-exec, and vfork's
+ * shared address space and suspended parent were always an optimisation
+ * rather than something the code depends on.
+ */
+#ifndef	vfork
+#define	vfork	fork
+#endif
+
+/*
  * SIGEMT is a V7/BSD signal that POSIX never required and APE does not
  * define.  ISODE uses it as a private wakeup for its isore helper, which
  * is what a spare signal is for; manifest.h:102 already maps it to

@@ -206,6 +206,9 @@ As of 24 December 2026, on the 9legacy image described in `../vm/README.md`:
   **compiles ASN.1 correctly**, turning `hello_world.py` into 118 lines of
   C and exiting 0. Its version banner also confirms the `version.sh` patch:
   one line, right host name. `posy` in the same module still fails.
+- `pepsy` builds complete: `xpepsy` at 598,220 bytes and `libpepsy.a` at
+  367,458 -- and with it `rtsap` (24 objects) and `rosap` (23). `acsap`
+  builds its library, `libacsap.a` at 570,018 bytes.
 - `psap` builds complete: 88 objects, `libpsap.a` at 701,214 bytes, and
   **all three of its programs link and run** -- `psaptest`, `hex2pe` and
   `dec2pe`.
@@ -252,6 +255,29 @@ The patch brackets the parens -- `[(]` and `[)]` -- which is literal in
 both regexp(6) and POSIX BRE, so it is portable rather than Plan 9
 specific. Every `.gnrc` in the tree goes through this script.
 
+## Missing libc, filled in rather than worked around
+
+Each of these is a BSD or pre-standard function APE simply lacks. They are
+in `compat/` as implementations, not stubs, because every one of them has
+callers that depend on what it returns:
+
+| gap | where it bites | answer |
+| --- | --- | --- |
+| `syslog`, `openlog`, `closelog` | `compat/logger.c` | `p9syslog.c`, over a file per facility under `/sys/log`, falling back to stderr |
+| `sigblock`, `sigsetmask` | `manifest.h`'s `sigioblock` macros, used by `tsaprovider.c` | `p9sigs.c`, over POSIX `sigprocmask` |
+| `snprint` | Plan 9's own yacc skeleton | `p9snprint.c`, over `vsnprintf` |
+| `yydebug` | ISODE expects its yacc to emit the variable | `p9yydebug.c` |
+| `ecvt` | `pepsy.c`, `posy.c`, `rosy.c`, dumping ASN.1 REALs | `p9ecvt.c`, over `sprintf("%e")` |
+| `insque`, `remque` | `tsaprovider.c`, `tp0ts.c` queue threading | `p9queue.c` |
+| read/write as `IFP` | `tp0ts.c:839` | `p9sock.c`, wrappers of ISODE's own shape |
+
+Two more are definitions rather than code, so they live in `config.h`:
+`HUGE` as `HUGE_VAL`, `toascii` as its mask, `SIGEMT` as `SIGUSR1`, and
+`vfork` as `fork` -- the last because `tsaprovider.c` uses vfork only as
+fork-then-exec, and vfork's shared address space and suspended parent were
+always an optimisation rather than a dependency. Plan 9's own idiom would
+be `rfork`, which APE does not expose either.
+
 ## A real defect in ISODE 8.0.5's stdarg conversion
 
 `pepy/pyyerror` is wrong in the 8.0.5 patches, on every platform. The base
@@ -265,6 +291,10 @@ message would print garbage or crash.
 gcc only warns about the mismatched pointer at the call sites, so it has
 sat there unnoticed. 8c rejects it, which is how it surfaced. The patch
 restores the base code's semantics with a correct prototype.
+
+The defect is in three files, each tool carrying its own copy of the
+function: `pepy/pepy.c`, `pepy/posy.c` and `rosy/rosy.c`. The first two are
+patched here; `rosy` has not been built yet, and will need the same.
 
 ## Two traps in pcc itself
 
