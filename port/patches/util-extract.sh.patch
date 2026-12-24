@@ -1,0 +1,35 @@
+--- util/extract.sh
++++ util/extract.sh
+@@ -1,5 +1,18 @@
++#!/bin/ape/sh
+ : run this script throuh /bin/sh
+ 
++# Plan 9: the parentheses in the marker patterns are bracketed above.
++# Plan 9's sed takes regexp(6) syntax, in which ( and ) are grouping
++# metacharacters rather than literals, so /%BEGIN($i)%/ matches %BEGINPEPY%
++# and never fires -- while the catch-all /%BEGIN(.*)%/,/%END(.*)%/d still
++# matches, because .* swallows the literal parens.  The section meant to be
++# kept is therefore deleted along with all the others, and the generated
++# header comes out missing exactly what was asked for: pepy.h without its
++# `extern char *pepyversion;', and so on for every .gnrc in the tree.
++#
++# A bracket expression is literal in both regexp(6) and POSIX BRE, so this
++# is portable rather than Plan 9-specific.
++
+ # A script to pre-process files.
+ # a bit like ifdef in C compiler - but simpler.
+ # The idea is you put lines like
+@@ -18,10 +31,10 @@
+ echo	'/%WARNING%/s//This file produced automatically, do not edit!/' > $tfile
+ for i
+ do
+-	echo "/%BEGIN($i)%/d"
+-	echo "/%END($i)%/d"
++	echo "/%BEGIN[(]$i[)]%/d"
++	echo "/%END[(]$i[)]%/d"
+ done >> $tfile
+ 
+-echo "/%BEGIN(.*)%/,/%END(.*)%/d" >> $tfile
++echo "/%BEGIN[(].*[)]%/,/%END[(].*[)]%/d" >> $tfile
+ sed -f $tfile
+ rm -f $tfile

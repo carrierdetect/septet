@@ -202,6 +202,10 @@ As of 24 December 2026, on the 9legacy image described in `../vm/README.md`:
   compiled. `ts2bsd.o` is in the archive but is a stub of two symbols:
   `TP4` is undefined, so the `AF_ISO` back-end is not built. Nothing here
   has been *run* over a network yet.
+- `pepy` builds: `xpepy`, the ASN.1 compiler, at 350,903 bytes -- and it
+  **compiles ASN.1 correctly**, turning `hello_world.py` into 118 lines of
+  C and exiting 0. Its version banner also confirms the `version.sh` patch:
+  one line, right host name. `posy` in the same module still fails.
 - `psap` builds complete: 88 objects, `libpsap.a` at 701,214 bytes, and
   **all three of its programs link and run** -- `psaptest`, `hex2pe` and
   `dec2pe`.
@@ -224,6 +228,44 @@ Not yet attempted: `rtsap`, `rosap`, `acsap`, `pepy`, `pepsy`, `support`. The kn
 which will fail at link time, not compile time -- and now that psap links,
 link-time gaps are the ones that bite.
 
+## extract.sh silently corrupts every generated header
+
+This one deserves to be read before anything else in the tree is
+generated, because nothing reports an error.
+
+`util/extract.sh` is ISODE's own tiny preprocessor: `%BEGIN(PEPY)%` and
+`%END(PEPY)%` mark sections, and `extract.sh PEPY < pepsy.h.gnrc > pepy.h`
+keeps the named one and deletes the rest. It builds a sed script with one
+`/%BEGIN($i)%/d` per name to strip the markers of the section being kept,
+followed by a catch-all `/%BEGIN(.*)%/,/%END(.*)%/d` to delete whole
+unwanted blocks.
+
+Plan 9's sed takes regexp(6) syntax, in which `(` and `)` are grouping
+metacharacters rather than literals. So `/%BEGIN(PEPY)%/` matches
+`%BEGINPEPY%` and never fires -- while the catch-all still matches, because
+`.*` swallows the literal parens. Every section is deleted, including the
+one asked for. `pepy.h` came out missing `extern char *pepyversion;`, and
+the first sign of it was `pepy.c:304: name not declared: pepyversion`, four
+steps away from the cause.
+
+The patch brackets the parens -- `[(]` and `[)]` -- which is literal in
+both regexp(6) and POSIX BRE, so it is portable rather than Plan 9
+specific. Every `.gnrc` in the tree goes through this script.
+
+## A real defect in ISODE 8.0.5's stdarg conversion
+
+`pepy/pyyerror` is wrong in the 8.0.5 patches, on every platform. The base
+8.0 code was `pyyerror (va_alist) va_dcl`, where every argument is variadic
+and `yp = va_arg (ap, YP)` correctly fetched the first. The conversion
+named `fmt` as the first parameter but kept that `va_arg` line, so with
+callers writing `pyyerror (yp, "text", ...)` -- as all of them do -- `fmt`
+receives the YP and `yp` receives the format string. Any pepy error
+message would print garbage or crash.
+
+gcc only warns about the mismatched pointer at the call sites, so it has
+sat there unnoticed. 8c rejects it, which is how it surfaced. The patch
+restores the base code's semantics with a correct prototype.
+
 ## Two traps in pcc itself
 
 These cost more than everything else together, because in both cases the
@@ -243,6 +285,36 @@ argument. ISODE's `LDFLAGS = -s` therefore ate the `-o`, and every link
 exited 0 having written no file at all; make saw success and carried on,
 so `all` "succeeded" with no executables anywhere. `plan9.make` sets
 `LDFLAGS` empty. Plan 9 has no `strip` in any case.
+
+## Plan 9's yacc works, but emits native-flavoured code
+
+`yacc` and `lex` both exist on Plan 9, and yacc handled ISODE's grammar
+exactly as expected, reporting the same 20 shift/reduce and 9 reduce/reduce
+conflicts the Makefile predicts. What differs is the skeleton it emits,
+`/sys/lib/yaccpar`, which is written against native libc:
+
+- it calls `snprint`, a Plan 9 name with no POSIX equivalent, so every
+  yacc-using module fails with `yytokname: undefined: snprint`.
+  `compat/p9snprint.c` wraps APE's `vsnprintf`.
+- it `#define`s `yydebug` to 0 rather than emitting `int yydebug`, which
+  bison and byacc both do. ISODE relies on the variable --
+  `pepy.c:260` does `yydebug++` for its `-d` flag -- so the link fails.
+  `compat/p9yydebug.c` defines it, in its own file so that a module
+  defining its own cannot collide.
+
+These two are not reached through `libcompat.a`: `xpepy` links a hand-named
+list of objects, not the library, so `pepy/Makefile`'s `PEPYLIBES` has to
+name them. The same will be needed in `pepsy` and `rosy`.
+
+## No libm
+
+`pepy`, `pepsy` and `rosy` link `-lm`, and APE has no libm: its math
+functions are in libap, which pcc links anyway, and `<math.h>` is right
+there in `/386/include/ape`. 8l stops with `cannot open
+/386/lib/ape/libm.a`. `tools/mklibm.sh` creates a stub archive, which is
+the honest answer rather than a fudge -- the library it names really is
+already linked -- and covers modules not yet reached, which patching three
+Makefiles would not.
 
 ## ar: the one place the no-op ranlib is not enough
 
