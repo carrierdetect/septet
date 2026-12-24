@@ -114,6 +114,20 @@ lines. The embedded newline makes the generated `<module>vrsn.c` an
 unterminated string constant. The patch prefers `/dev/sysname`, which is
 one line and always right on Plan 9.
 
+**`HUGE` and `toascii`** are pre-ANSI names APE does not carry;
+`psap/prim2real.c` and `compat/tailor.c` want them. Both are definitions
+rather than code -- `HUGE_VAL` and a mask -- so `config.h` supplies them
+and nothing needs to exist in a library. Note that `math.h`, like
+`stdarg.h`, is under `/386/include/ape`, not `/sys/include/ape`: APE keeps
+its architecture-dependent headers apart.
+
+**syslog** is declared by the header this port adds but implemented
+nowhere in APE or libbsd, so `compat/logger.c` fails to link with
+`_ll_log: undefined: closelog`. `compat/p9syslog.c` implements the three
+functions over Plan 9's own convention, a file per facility under
+`/sys/log`, falling back to stderr when that cannot be opened -- which it
+usually cannot, since the directory belongs to `sys`.
+
 **Not an APE problem at all, but worth recording:** 15 of the 27
 per-directory `make` wrappers carry no `MODULE=` (`h`, `pepy`, `pepsy`,
 `support`, `quipu`, `dsap` and more). A generator keyed on that string
@@ -132,13 +146,61 @@ still need an implementation over its own `/sys/log` before anything links.
 
 As of 24 December 2026, on the 9legacy image described in `../vm/README.md`:
 
-- `compat` builds complete from scratch -- 58 of 58 objects, `libcompat.a`
-  at 543,518 bytes, with `tailor.o` present in the archive.
+- `compat` builds complete from scratch -- 59 of 59 objects, including the
+  `p9syslog.c` added here -- and `libcompat.a` carries a symbol table.
 - `h` builds, though its `all` target is empty by design; only `inst-all`
   does work, and that is untested.
+- `psap` builds complete: 88 objects, `libpsap.a` at 701,214 bytes, and
+  **all three of its programs link and run** -- `psaptest`, `hex2pe` and
+  `dec2pe`.
 
-Not yet attempted: `psap` onwards. The known deferred gap is `setsockopt`,
-which will fail at link time, not compile time.
+**ISODE's ASN.1 codec is correct on Plan 9**, which is the first evidence
+in this project that is not an estimate:
+
+    term% echo '30 03 02 01 2a' | ./hex2pe >/tmp/x.ber
+    term% ./psaptest ps2pl </tmp/x.ber
+    ( UNIV SEQ
+        ( UNIV INT 0x1
+            0x2a
+        )
+    )
+
+A SEQUENCE wrapping INTEGER 42, encoded by one ISODE program and decoded
+by another, both compiled by `8c` and linked by `8l`.
+
+Not yet attempted: `ssap` onwards. The known deferred gap is `setsockopt`,
+which will fail at link time, not compile time -- and now that psap links,
+link-time gaps are the ones that bite.
+
+## Two traps in pcc itself
+
+These cost more than everything else together, because in both cases the
+tools report success.
+
+**`pcc` does not accept `.o` files as input.** It recognises `.c`, `.8`
+and `.a` only. Hand it one and it answers `no files to compile or load`,
+and the link then fails with `_main: undefined: main` even though `nm`
+shows `main` defined in the object you named -- the object was never read.
+A `.o` and a `.8` are byte-identical; `cp foo.o foo.8` links and runs. So
+the wrapper has to bridge *both* directions: name outputs `.o` so make can
+see its targets, and present `.o` operands to pcc as `.8` copies.
+
+**`pcc -s` is not Unix's "strip" -- it takes an argument.** `pcc.c:93`
+passes it on as `-s<arg>` via `ARGF()`, so it consumes the *following*
+argument. ISODE's `LDFLAGS = -s` therefore ate the `-o`, and every link
+exited 0 having written no file at all; make saw success and carried on,
+so `all` "succeeded" with no executables anywhere. `plan9.make` sets
+`LDFLAGS` empty. Plan 9 has no `strip` in any case.
+
+## ar: the one place the no-op ranlib is not enough
+
+`util/make-lib.sh` builds archives with `ar q`, the quick append. Plan 9's
+ar(1) is explicit that the symbol table is maintained whenever the archive
+is modified, *except when the q key is specified*. The archives therefore
+came out with no symbol table, and every link against them reported
+`libpsap.a: first entry not symbol header`. The patch to `make-lib.sh`
+changes the key to `r`, after which `ranlib` really is a no-op and the
+archives grow by roughly the size of the table.
 
 ## Not gaps
 

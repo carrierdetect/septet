@@ -16,6 +16,24 @@
 /* No GETDENTS and no NFS: APE has POSIX <dirent.h>, not getdirentries(2). */
 
 /*
+ * toascii() is a BSD addition that APE does not implement; compat/tailor.c
+ * calls it.  As a macro it compiles away to the mask it has always been,
+ * so no call is emitted and nothing needs to exist in a library.
+ */
+#ifndef	toascii
+#define	toascii(c)	((c) & 0x7f)
+#endif
+
+/*
+ * HUGE is the pre-ANSI name.  APE has HUGE_VAL only, in the
+ * architecture-specific /386/include/ape/math.h -- like stdarg.h, math.h
+ * is not under /sys/include/ape at all.  psap/prim2real.c wants HUGE.
+ */
+#ifndef	HUGE
+#define	HUGE	HUGE_VAL
+#endif
+
+/*
  * APE's <errno.h> has EAGAIN (3) and EINPROGRESS (62) but no EWOULDBLOCK,
  * which is the BSD spelling of the same condition.  It has no EALREADY
  * either; nothing has needed it yet, and there is no honest POSIX

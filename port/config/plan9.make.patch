@@ -7,7 +7,7 @@
  ###############################################################################
  
  ###############################################################################
-@@ -85,27 +85,29 @@
+@@ -85,27 +85,33 @@
  
  #MAKE	=	./make DESTDIR=$(DESTDIR) $(MFLAGS) -k
  MAKE	=	./make
@@ -24,7 +24,12 @@
 -LD	=	ld
 +LD	=	pcc
  LDCC	=	$(CC)
- LDFLAGS =	-s
+-LDFLAGS =	-s
++# Empty, not -s.  pcc's -s is not Unix's "strip": pcc.c:93 passes it on as
++# -s<arg> with ARGF(), so it consumes the *following* argument -- here the
++# -o -- and the link then quietly writes nothing while exiting 0.  Plan 9
++# has no strip anyway; 8l simply omits what it is not asked for.
++LDFLAGS =
  ARFLAGS	=
  
 -LN	=	ln

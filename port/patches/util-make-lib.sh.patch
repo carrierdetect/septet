@@ -1,0 +1,40 @@
+--- util/make-lib.sh
++++ util/make-lib.sh
+@@ -1,3 +1,4 @@
++#!/bin/ape/sh
+ : run this script through /bin/sh
+ 
+ M=BSD42 L= O= S= Q= SHD= MAJ= MIN= LD=ld
+@@ -99,8 +100,8 @@
+ 		)
+ 		rm -rf tmp-shared
+ 	    else
+-		echo ar q"$S" "$L" $O
+-		ar q"$S" "$L" $O
++		echo ar r"$S" "$L" $O
++		ar r"$S" "$L" $O
+ 		if [ "x$Q" != xT ]; then
+ 		    echo ranlib "$L"
+ 		    ranlib "$L"
+@@ -112,8 +113,8 @@
+ 		echo "Can't build shared libraries for Sys 5 (yet)" 1>&2
+ 		exit 1
+ 	    fi
+-	    echo ar ql"$S" "$L" $O
+-	    ar ql"$S" "$L" $O
++	    echo ar r"$S" "$L" $O
++	    ar r"$S" "$L" $O
+ 	    ;;
+ 
+     SYS54)  if [ "x$SHD" = xT ]; then
+@@ -130,8 +131,8 @@
+                 )
+                 rm -rf tmp-shared
+ 	    else
+-		echo ar q"$S" "$L" $O
+-		ar q"$S" "$L" $O
++		echo ar r"$S" "$L" $O
++		ar r"$S" "$L" $O
+ 	    fi
+             ;;
+ 

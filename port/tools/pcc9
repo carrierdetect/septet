@@ -1,27 +1,43 @@
 #!/bin/ape/sh
-# A cc wrapper for ISODE under APE.
+# A cc wrapper for ISODE under APE.  It bridges one naming mismatch in both
+# directions, and nothing else passes through changed.
 #
-# 8c names its output for the architecture, so `pcc -c foo.c` leaves foo.8
-# and never foo.o. Suffix rules can be fixed in config/plan9.make, but
-# ISODE's Makefiles also carry explicit per-file rules -- compat/tailor.o
-# is compiled with -DBINPATH= and friends, for instance -- and those
-# bypass the suffix rule. There are such rules in most of the 27 modules.
+# 8c names its output for the architecture: `pcc -c foo.c` leaves foo.8 and
+# never foo.o, so make's .o targets never appear, every file is recompiled
+# on each pass, and the library step finds nothing. Fixing config's .c.o
+# suffix rule is not enough -- ISODE carries explicit per-file rules that
+# bypass suffix rules (compat/tailor.o is compiled with -DBINPATH= and
+# friends) and most modules have them.
 #
-# So: when -c is given, exactly one .c file is named, and no -o appears,
-# add -o <base>.o. Everything else passes through untouched.
+# The other direction matters just as much: *pcc does not accept .o files
+# as input at all*. `pcc -o prog main.o lib.a` answers "no files to compile
+# or load" and the link fails with `_main: undefined: main`, even though nm
+# shows main defined in main.o. It recognises .c, .8 and .a only. A .o and
+# a .8 are byte-identical -- copying one to the other links and runs -- so
+# only the name is at issue.
 #
-# Install it as $(UTILDIR)pcc9 and set CC to that.
-# No expr here: Plan 9 keeps it in /bin/ape, off make's PATH, so counting
-# sources arithmetically fails silently and the wrapper does nothing.
+#   compiling (-c, one .c, no -o):  add -o <base>.o
+#   linking (no -c):                present each .o to pcc as a .8 copy
+#
+# Install as $(UTILDIR)pcc9 and set CC and LDCC to it.
+#
+# Nothing here may call expr, basename or tr: they live in /bin/ape, which
+# is not on make's PATH, and a wrapper that calls them fails silently and
+# does nothing. Parameter expansion and case only.
+#
+# Paths with spaces in them are not supported, which ISODE does not need.
+
 have_c=no
 have_o=no
 nsrc=
 src=
+nobj=no
 for a in "$@"; do
 	case $a in
 	-c)	have_c=yes ;;
 	-o)	have_o=yes ;;
 	-o*)	have_o=yes ;;
+	*.o)	nobj=yes ;;
 	*.c)	src=$a
 		case $nsrc in
 		'')	nsrc=one ;;
@@ -30,10 +46,33 @@ for a in "$@"; do
 	esac
 done
 
-if [ $have_c = yes ] && [ $have_o = no ] && [ "$nsrc" = one ]; then
-	# Parameter expansion, not basename: that is in /bin/ape too.
-	out=${src%.c}.o
-	exec pcc "$@" -o "$out"
+if [ $have_c = yes ]; then
+	if [ $have_o = no ] && [ "$nsrc" = one ]; then
+		out=${src%.c}.o
+		exec pcc "$@" -o "$out"
+	fi
+	exec pcc "$@"
 fi
 
-exec pcc "$@"
+if [ $nobj = no ]; then
+	exec pcc "$@"
+fi
+
+# Linking with .o operands: hand pcc .8 copies instead.
+tmp=/tmp/pcc9.$$
+mkdir -p "$tmp" || exit 1
+new=
+for a in "$@"; do
+	case $a in
+	*.o)	b=${a##*/}
+		b=$tmp/${b%.o}.8
+		cp "$a" "$b" || exit 1
+		new="$new $b" ;;
+	*)	new="$new $a" ;;
+	esac
+done
+
+pcc $new
+rc=$?
+rm -rf "$tmp"
+exit $rc
