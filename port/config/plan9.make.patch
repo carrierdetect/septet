@@ -1,0 +1,46 @@
+--- config/linux.make
++++ config/plan9.make
+@@ -1,5 +1,5 @@
+ ###############################################################################
+-#   Instructions to Make, for compilation of ISODE processes for LINUX
++#   Instructions to Make, for compilation of ISODE processes for PLAN 9 (APE)
+ ###############################################################################
+ 
+ ###############################################################################
+@@ -85,27 +85,28 @@
+ 
+ #MAKE	=	./make DESTDIR=$(DESTDIR) $(MFLAGS) -k
+ MAKE	=	./make
+-SHELL	=	/bin/sh
++SHELL	=	/bin/ape/sh
+ 
+-CC      =	gcc
+-CFLAGS  =	$(OPTIONS) -DPEPSY_REALS
++CC      =	pcc
++CFLAGS  =	-B -D_POSIX_SOURCE -D_BSD_EXTENSION -DNULL=0 $(OPTIONS) -DPEPSY_REALS
+ LIBCFLAGS=	$(CFLAGS)
+ LINT    =	lint
+ LFLAGS  =	-bhuz $(OPTIONS)
+-LD	=	ld
++LD	=	pcc
+ LDCC	=	$(CC)
+ LDFLAGS =	-s
+ ARFLAGS	=
+ 
+ LN	=	ln
+ 
+-LSOCKET	=	$(KRBLIB) -lm
++LSOCKET	=	$(KRBLIB) -lbsd
+ 
+ 
+ ###############################################################################
+ # Generation Rules for library modules
+ ###############################################################################
+ 
+-.c.o:;		$(CC) $(LIBCFLAGS) -c $*.c
+-		-ld -x -r $@
+-		mv a.out $@
++.c.o:;		$(CC) $(LIBCFLAGS) -c -o $*.o $*.c
++#	Plan 9: 8c names its output for the architecture, so pcc -c alone
++#	leaves general.8 and never general.o.  make's target would never
++#	appear and every file would be recompiled on every pass.

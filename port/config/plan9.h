@@ -1,0 +1,72 @@
+/* plan9.h - site configuration file for Plan 9 4th edition under APE */
+
+#ifndef	_CONFIG_
+#define	_CONFIG_
+
+#define	BSD42			/* Berkeley UNIX */
+#define	PLAN9			/*   which is actually Plan 9 APE */
+#define	BSD43			/*   4.3BSD or later */
+#define	WRITEV			/* libbsd has writev(2), undeclared in any header */
+
+#define	VSPRINTF		/* has vprintf(3s) routines */
+
+#define	TCP			/* has TCP/IP */
+#define	SOCKETS			/*   provided by APE's libbsd, PF_INET and PF_UNIX */
+
+/* No GETDENTS and no NFS: APE has POSIX <dirent.h>, not getdirentries(2). */
+
+/*
+ * Signal handlers return void under APE, as POSIX says.  manifest.h:237
+ * defaults SFD to int unless the platform is one it knows, and guards the
+ * whole block with #ifndef SFD, so setting both here pre-empts it.  SFP
+ * expands to VFP, which manifest.h typedefs at 233 - after this file is
+ * included at 31, which is harmless for a macro.
+ */
+#define	SFD	void
+#define	SFP	VFP
+
+/*
+ * K&R code relies on implicit declarations that 8c will not supply.
+ * compat/logger.c calls localtime() without including <time.h>, and
+ * manifest.h includes this file before anything else, so pull it in here.
+ */
+#include <time.h>
+
+/*
+ * APE declares fd_set as long fds_bits[3] in <sys/select.h> but defines no
+ * FD_SETSIZE; _buf.c:42 only carries the comment "assume FD_SETSIZE is 96".
+ * compat/select.c dimensions arrays with it, so every consumer has to
+ * hard-code the ceiling.  96 is the number APE's own select() assumes.
+ */
+#ifndef	FD_SETSIZE
+#define	FD_SETSIZE	96
+#endif
+
+/*
+ * APE has no caddr_t.  manifest.h includes this file at its line 31 and
+ * first uses caddr_t at 249, in struct udvec, so defining it here is early
+ * enough.
+ */
+typedef	char *caddr_t;
+
+/* APE's <sys/types.h> has none of the BSD short names either. */
+typedef	unsigned char	u_char;
+typedef	unsigned short	u_short;
+typedef	unsigned int	u_int;
+typedef	unsigned long	u_long;
+
+/*
+ * Shims. APE's libbsd has bcopy and getdtablesize but not these.
+ * 203 files call bzero, 132 index, 73 rindex.
+ *
+ * <malloc.h> and <strings.h> are supplied as h/malloc.h and h/strings.h
+ * rather than shimmed here: general.h asks for them by name, and -I../h
+ * puts ISODE's own h/ on the angle-bracket search path.
+ */
+#ifndef	lint
+#define	bzero(a, n)	memset((a), 0, (n))
+#define	index		strchr
+#define	rindex		strrchr
+#endif
+
+#endif
