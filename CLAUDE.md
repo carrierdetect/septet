@@ -48,13 +48,13 @@ is where the months go.
 ## Direction
 
 - **[proposed]** The two halves are sequenced ISODE-first. See the order in
-  isonet.md. Nothing in this repo is **[decided]** yet — the review has been
-  read but not ruled on.
-- **[proposed]** Target Plan 9 4th edition / 9legacy, **not 9front** —
-  carried over from the sibling erosynth project, where it is a decision.
-  Nothing here has tested that choice, and the APE differences between the
-  two are exactly where this project lives, so revisit it rather than
-  inherit it blindly.
+  isonet.md. The target below is ruled on; everything else here is still a
+  recommendation, not a choice.
+- **[decided]** Target Plan 9 4th edition / 9legacy, **not 9front**. Ruled
+  on 24 December 2026; it is no longer inherited from erosynth and is not
+  to be revisited. This fixes which APE is the critical path, and so which
+  `select` open question 1 is about: 4e's, at `ape/lib/ap/plan9/_buf.c:265`,
+  with the write-readiness fiction. 9front's APE needs no comparison.
 - **[proposed]** The lower layers go in **user space**, as a 9P file server
   presenting `/net/tp4` in the shape of `/net/tcp`, not as a kernel `Proto`
   under `devip`. The reasoning — `Conv` cannot hold an NSAP, CLNP is a peer
@@ -119,7 +119,8 @@ directory holds the subject's repositories, one cache and one scratch area:
   osi-refs/       third-party material; disposable, re-fetchable
     specs/          ITU X-series, NIST/OIW agreements, the OSI RFCs
     vendor/         Solstice, VSI OSAK, Wireshark ASN.1
-    isode-8.0/      the UCL tar and its extracted tree
+    isode-8.0/      pristine ISODE 8.0, the final public release
+    osimis/         ISODE 8.0.5 (8.0 + 5 patch sets) and OSIMIS 4.0.12
     netiso-netbsd/  netbsd-6 sys/netiso at 0bcaaa35c4b0
     plan9-4e/       0intro mirror checkout
   vm/             qcow2 images; disposable
@@ -134,8 +135,20 @@ renaming the tree falsifies its documentation. Nothing in `osi-refs/` is
 versioned here, and nothing in it is irreplaceable except `fetch-refs.sh`
 and the `INDEX.md` files that catalogue it, which belong in a repository.
 
-ISODE 8.0 is base plus five patches, 3.6 MB, from UCL's OSIMIS page; Plan 9
-4th edition and NetBSD `netbsd-6` are both still on GitHub. URLs in
+Two ISODE trees, not one, and the difference matters for track 1.
+`isode-8.0/` is pristine 8.0 — the tree isonet.md's citations were read
+against. `osimis/` is 8.0.5, that plus the five UCL patch archives, which
+clns's `doc/vendor-implementations.md` establishes are **overwhelmingly
+portability work** — Linux and Solaris config, flex/bison, gcc 4 fallout —
+with small fixes in `tsap/tp0ts.c` and `tsap/tsaprovider.c`, and nothing
+touching `ts2bsd.c` **[seen]**. So **build from 8.0.5 and cite 8.0**: the
+patches add the newest `config/<platform>.{h,make}` pairs in existence,
+which are the closest available template for the `plan9` pair this project
+has to write. **[check]** whether they also convert any K&R definitions to
+prototypes — `8c -B` wants the K&R, so a modern-gcc port could cut the
+wrong way.
+
+Plan 9 4th edition and NetBSD `netbsd-6` are both still on GitHub. URLs in
 isonet.md.
 
 ## clns: a codec and a decoder, not a stack
