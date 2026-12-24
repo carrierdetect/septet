@@ -8,10 +8,30 @@ Nothing here is an ISODE file. `plan9.make` is supplied as a patch against
 `config/linux.make` rather than as a copy, because that file carries
 ISODE's own notice and this repository does not redistribute it.
 
-## Two prerequisites on the system itself
+## Four prerequisites on the system itself
 
     cp /bin/ape/sh /386/bin/sh
     cp <port>/tools/ranlib /386/bin/ranlib
+    cp <port>/tools/ln /386/bin/ln
+    sh <port>/tools/mkstublib.sh /386/lib/ape/libm.a
+
+Each stands in for something Plan 9 genuinely does not have, rather than
+papering over a difference. `ln` is needed because 17 rules across `rosy`,
+`support` and `psap2-lpp` spell it literally instead of `$(LN)`, and Plan 9
+has no links of any kind, so copying is the local equivalent.
+
+`libdirent.a` needs the same stub treatment inside the ISODE tree:
+
+    sh <port>/tools/mkstublib.sh <isode>/libdirent.a
+    echo '/* empty: APE has POSIX dirent */' > <isode>/llib-ldirent
+
+ISODE's `dirent` module is a replacement for platforms lacking POSIX
+directory reading. APE has it -- `dirent.h` declares `opendir`, `readdir`
+and `closedir`, and libap implements them -- so the module is deliberately
+not built: doing so would shadow a working implementation with a 1992 one.
+It does not compile here anyway, wanting a `<sys/errno.h>` APE lacks.
+`support/Makefile` names both the archive and the lint library
+unconditionally, so both have to exist.
 
 APE's make takes the shell from a compile-time constant, `SHELLCOM "/bin/sh"`
 at `/sys/src/ape/cmd/make/defs.h:17`, and **ignores the makefile's `SHELL`
@@ -206,6 +226,12 @@ As of 24 December 2026, on the 9legacy image described in `../vm/README.md`:
   **compiles ASN.1 correctly**, turning `hello_world.py` into 118 lines of
   C and exiting 0. Its version banner also confirms the `version.sh` patch:
   one line, right host name. `posy` in the same module still fails.
+- `support` builds all four of its programs: **`xtsapd` (1,037,886 bytes),
+  `xisoc` (1,884,643), `xisod` (1,682,595) and `xisore` (344,886)**, over a
+  `libisode.a` of 6,144,460 bytes. Its `all` stops after them on
+  `aliases.local`, a site configuration data file rather than code.
+- `rosy`, `ronot` and `psap2` build complete, `librosy.a` at 461,180 bytes,
+  `libronot.a` at 149,072 and `libpsap2.a` at 544,826.
 - `pepsy` builds complete: `xpepsy` at 598,220 bytes and `libpepsy.a` at
   367,458 -- and with it `rtsap` (24 objects) and `rosap` (23). `acsap`
   builds its library, `libacsap.a` at 570,018 bytes.
@@ -270,6 +296,9 @@ callers that depend on what it returns:
 | `ecvt` | `pepsy.c`, `posy.c`, `rosy.c`, dumping ASN.1 REALs | `p9ecvt.c`, over `sprintf("%e")` |
 | `insque`, `remque` | `tsaprovider.c`, `tp0ts.c` queue threading | `p9queue.c` |
 | read/write as `IFP` | `tp0ts.c:839` | `p9sock.c`, wrappers of ISODE's own shape |
+
+`sigpause` joins `p9sigs.c` for `support/isod.c`, as `sigsuspend` with the
+mask spelled as an int.
 
 Two more are definitions rather than code, so they live in `config.h`:
 `HUGE` as `HUGE_VAL`, `toascii` as its mask, `SIGEMT` as `SIGUSR1`, and

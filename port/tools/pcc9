@@ -48,7 +48,13 @@ done
 
 if [ $have_c = yes ]; then
 	if [ $have_o = no ] && [ "$nsrc" = one ]; then
-		out=${src%.c}.o
+		# From the basename, not the path: cc -c ../pepy/pepy_misc.c
+		# writes ./pepy_misc.o, and rosy/Makefile's rule for it is
+		# exactly that.  Deriving -o from the full path puts the object
+		# in the source's directory instead, where the link cannot find
+		# it.
+		out=${src##*/}
+		out=${out%.c}.o
 		exec pcc "$@" -o "$out"
 	fi
 	exec pcc "$@"

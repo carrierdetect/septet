@@ -1,0 +1,13 @@
+--- rosy/Makefile
++++ rosy/Makefile
+@@ -34,7 +34,9 @@
+ 		$(TOPDIR)psap/oid_cmp.o $(TOPDIR)psap/oid_cpy.o \
+ 		$(TOPDIR)psap/oid_free.o \
+ 		$(TOPDIR)compat/asprintf.o $(TOPDIR)compat/serror.o \
+-		$(TOPDIR)compat/sprintb.o $(TOPDIR)compat/sstr2arg.o
++		$(TOPDIR)compat/sprintb.o $(TOPDIR)compat/sstr2arg.o \
++		$(TOPDIR)compat/p9snprint.o $(TOPDIR)compat/p9yydebug.o \
++		$(TOPDIR)compat/p9ecvt.o
+ LIBES   =	$(TOPDIR)libpsap.a $(TOPDIR)libcompat.a
+ LLIBS   =	$(TOPDIR)llib-lpsap $(TOPDIR)llib-lcompat
+ HFILES	=	$(HDIR)rosy.h $(HDIR)rosap.h $(HDIR)acsap.h $(HDIR)psap2.h \

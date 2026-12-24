@@ -1,0 +1,23 @@
+#!/bin/ape/sh
+# ln(1) for Plan 9, which has no links of any kind.
+#
+# config/plan9.make already sets LN = cp, but 17 rules across rosy, support
+# and psap2-lpp spell `ln' literally rather than $(LN), and make stops with
+# `Cannot load ln'.  Copying is the local equivalent -- the same assertion
+# the LN setting makes -- so this is one tool rather than patches to every
+# Makefile, and it covers modules not yet reached.
+#
+# Flags are dropped: callers pass -s or -f, and neither means anything when
+# the answer is a copy either way.
+#
+# Install as /386/bin/ln.
+
+args=
+for a in "$@"; do
+	case $a in
+	-*)	;;
+	*)	args="$args $a" ;;
+	esac
+done
+
+exec cp $args

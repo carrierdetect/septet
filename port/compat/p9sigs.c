@@ -1,8 +1,8 @@
-/* p9sigs.c - BSD sigblock(2)/sigsetmask(2) for ISODE under APE.
+/* p9sigs.c - BSD sigblock(2)/sigsetmask(2)/sigpause(2) for ISODE under APE.
  *
- * h/manifest.h builds sigioblock()/sigiomask() out of these two, and
+ * h/manifest.h builds sigioblock()/sigiomask() out of the first two, and
  * tsap/tsaprovider.c uses them around its SIGIO-driven paths whenever
- * BSDSIGS is undefined.  APE has none of the BSD signal-mask calls, but it
+ * BSDSIGS is undefined.  support/isod.c waits with sigpause.  APE has none of the BSD signal-mask calls, but it
  * does implement POSIX sigprocmask (ape/lib/ap/plan9/sigprocmask.c), which
  * is all these need.
  *
@@ -65,4 +65,13 @@ sigsetmask(int mask)
 	if (sigprocmask(SIG_SETMASK, &new, &old) < 0)
 		return 0;
 	return tobsdmask(&old);
+}
+
+int
+sigpause(int mask)
+{
+	sigset_t	set;
+
+	tosigset(mask, &set);
+	return sigsuspend(&set);	/* -1/EINTR either way, as BSD's is */
 }

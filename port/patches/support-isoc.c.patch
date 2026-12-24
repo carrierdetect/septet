@@ -1,0 +1,19 @@
+--- support/isoc.c
++++ support/isoc.c
+@@ -120,7 +120,16 @@
+ static int  rts_transferequest ();
+ 
+ 
++/*
++ * Plan 9: <unistd.h>, which config.h now includes, declares lseek with
++ * APE's off_t -- a vlong -- so this K&R declaration conflicts with it and
++ * 8c refuses the redeclaration.  It is redundant on any POSIX system.
++ * The same line appears in vt/vtd.c and three files in ftam2/, which will
++ * need the same treatment when those modules are built.
++ */
++#ifndef	PLAN9
+ long	lseek ();
++#endif
+ 
+ /*    MAIN */
+ 
