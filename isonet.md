@@ -260,17 +260,73 @@ For debugging, `cmd/ip/snoopy`'s `Proto`/`Mux` dissector table takes
 
 ## Questions to answer first
 
-1. **[check]** Does APE's `select` survive ISODE's use of it? The
-   write-readiness fiction is the specific worry.
+1. **[answered]** Does APE's `select` survive ISODE's use of it? **Yes.**
+   On 24 December 2026 ISODE's `xtsapd` ran as a daemon on the 4e guest,
+   listened on `iso-tsap` (TCP 102) and completed an ISO 8073 class 0
+   connection with a non-ISODE client on the Linux host -- see "What
+   actually ran" below. The write-readiness fiction never arose, and the
+   copy-process-per-fd architecture is plainly visible: the daemon shows as
+   three processes in `ps`, one in `Rendez`, one in `Open`, one in `Pread`.
+   That is the cost, and for a daemon of this shape it is affordable. It
+   remains untested under many simultaneous connections, which is where a
+   process per descriptor would start to tell.
 2. **[check]** Does a NetBSD 6 kernel with `options ISO` still configure and
    build? The tree has `sys/netiso`; that it compiles is unverified, and
    without a peer there is nothing to interoperate with.
 3. **[check]** Does Wireshark's CLNP, ES-IS and COTP dissection still work
    on a current build? [std] says yes.
-4. **[check]** How many APE gaps beyond `select` and `varargs.h` does a
-   `compat`-only build turn up? That is the cheapest first experiment.
+4. **[answered]** How many APE gaps beyond `select` and `varargs.h` does a
+   `compat`-only build turn up? **Seven functions and four definitions, for
+   the whole tree, not just `compat`** -- `syslog`/`openlog`/`closelog`,
+   `sigblock`/`sigsetmask`/`sigpause`, `snprint`, `ecvt`, `insque`/`remque`,
+   `yydebug`, and typed read/write wrappers; plus `HUGE`, `toascii`,
+   `SIGEMT` and `vfork` as definitions. `setsockopt` is declared by APE but
+   absent from libbsd, and never came up, because nothing in the transport
+   path calls it. The build mechanics cost far more than the gaps did: see
+   `port/README.md`. `varargs.h` was a non-issue -- the 8.0.5 patches
+   convert the tree to `stdarg.h`, though two of those conversions are
+   defective.
 5. **[check]** Is there a second TP4 implementation worth reading beside
    ARGO — the Wisconsin original, or the 4.4BSD-Lite2 `netiso`?
+
+## What actually ran
+
+On 24 December 2026, on the 9legacy 4e guest described in `../vm/README.md`
+[seen]:
+
+- Fifteen ISODE modules build -- `compat`, `h`, `psap`, `ssap`, `tsap`,
+  `pepy`, `pepsy`, `rtsap`, `rosap`, `acsap`, `rosy`, `ronot`, `psap2`,
+  `support` -- giving `libisode.a` at 6,144,460 bytes and the programs
+  `xtsapd`, `xisoc`, `xisod`, `xisore`, `xpepy`, `xposy`, `xpepsy`,
+  `xrosy`. `dirent` is deliberately not built: APE has POSIX directory
+  reading and ISODE's module is a replacement for platforms that do not.
+- The ASN.1 machinery works in both directions. `xpepy` compiled
+  `hello_world.py` into 118 lines of C; `hex2pe` and `psaptest` round-trip
+  BER, with `30 03 02 01 2a` decoding to `( UNIV SEQ ( UNIV INT 0x1 0x2a )
+  )`.
+- **`xtsapd` served an ISO 8073 class 0 connection over RFC 1006.** It
+  listened on TCP 102 and answered a Connection Request from a client on
+  the Linux host -- written from ISO 8073 and RFC 1006 directly, in Python,
+  so that agreement means something -- with
+
+      09 d0 0001 2085 00 c0010b
+
+  a Connection Confirm: DST-REF echoing the client's SRC-REF, its own
+  SRC-REF, class 0, TPDU size 2048 negotiated. Its log records the service
+  primitive by name:
+
+      T-CONNECT.INDICATION: <5, "probe"/Internet=10.0.2.2+55266,
+                            Internet=10.0.2.15+102, 0, 2041>
+      service not started at ssap: Transport disconnect
+
+  the disconnect being correct -- no session entity is registered for the
+  called TSAP.
+
+This settles Track 1 as far as a single connection goes. It is not
+interoperation with a third-party OSI stack, which the Direction rule
+requires and which remains to be done, and it says nothing about Track 2:
+the connection ran over TCP, not over CLNP and TP4. `ts2bsd.o` is in
+`libtsap.a` but is a two-symbol stub, `TP4` being undefined.
 
 ## Suggested order
 
