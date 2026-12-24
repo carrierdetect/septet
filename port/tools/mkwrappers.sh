@@ -10,8 +10,16 @@
 # Run it with the ISODE tree's top directory as the only argument.
 set -e
 top=${1:?usage: mkwrappers.sh /path/to/isode-8.0}
+# Take everything after `exec $M`, not from MODULE= onwards: 15 of the 27
+# wrappers have no MODULE= at all (h, pepy, pepsy, support, quipu, dsap and
+# others), and extracting from that keyword leaves them with no arguments.
+# They then run make with no -f, so config/CONFIG.make is never read, INCDIR
+# is undefined, and h/Makefile's `$(INCDIR)$(TARGET):` collapses to a bare
+# colon -- reported as a syntax error on the file's last logical line, which
+# says nothing about the cause.
 for f in "$top"/*/make; do
-	args=$(grep -o 'MODULE=.*' "$f") || continue
+	args=$(sed -n 's|^exec \$M ||p' "$f")
+	[ -n "$args" ] || continue
 	printf '#!/bin/ape/sh\n# Plan 9: APE make lives in /bin/ape.\nexec /bin/ape/make %s\n' "$args" > "$f"
 	chmod +x "$f"
 done

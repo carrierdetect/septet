@@ -1,0 +1,39 @@
+#!/bin/ape/sh
+# A cc wrapper for ISODE under APE.
+#
+# 8c names its output for the architecture, so `pcc -c foo.c` leaves foo.8
+# and never foo.o. Suffix rules can be fixed in config/plan9.make, but
+# ISODE's Makefiles also carry explicit per-file rules -- compat/tailor.o
+# is compiled with -DBINPATH= and friends, for instance -- and those
+# bypass the suffix rule. There are such rules in most of the 27 modules.
+#
+# So: when -c is given, exactly one .c file is named, and no -o appears,
+# add -o <base>.o. Everything else passes through untouched.
+#
+# Install it as $(UTILDIR)pcc9 and set CC to that.
+# No expr here: Plan 9 keeps it in /bin/ape, off make's PATH, so counting
+# sources arithmetically fails silently and the wrapper does nothing.
+have_c=no
+have_o=no
+nsrc=
+src=
+for a in "$@"; do
+	case $a in
+	-c)	have_c=yes ;;
+	-o)	have_o=yes ;;
+	-o*)	have_o=yes ;;
+	*.c)	src=$a
+		case $nsrc in
+		'')	nsrc=one ;;
+		*)	nsrc=many ;;
+		esac ;;
+	esac
+done
+
+if [ $have_c = yes ] && [ $have_o = no ] && [ "$nsrc" = one ]; then
+	# Parameter expansion, not basename: that is in /bin/ape too.
+	out=${src%.c}.o
+	exec pcc "$@" -o "$out"
+fi
+
+exec pcc "$@"

@@ -8,9 +8,10 @@ Nothing here is an ISODE file. `plan9.make` is supplied as a patch against
 `config/linux.make` rather than as a copy, because that file carries
 ISODE's own notice and this repository does not redistribute it.
 
-## One prerequisite on the system itself
+## Two prerequisites on the system itself
 
     cp /bin/ape/sh /386/bin/sh
+    cp <port>/tools/ranlib /386/bin/ranlib
 
 APE's make takes the shell from a compile-time constant, `SHELLCOM "/bin/sh"`
 at `/sys/src/ape/cmd/make/defs.h:17`, and **ignores the makefile's `SHELL`
@@ -25,6 +26,14 @@ This is a change to the system, not to ISODE, and it is the single most
 confusing failure in the whole exercise: the message names the shell but
 the makefile's `SHELL` setting has nothing to do with it.
 
+`ranlib` does not exist on Plan 9 because `ar` maintains the archive symbol
+table itself, so the no-op in `tools/ranlib` is semantically right rather
+than a fudge. `util/make-lib.sh` calls `ranlib` by name, through `$PATH`.
+
+Plan 9 has **no `ln` at all** -- the file system has no links -- so
+`plan9.make` sets `LN = cp`. Without it the library step dies with
+`Make: Cannot load ln`.
+
 ## Applying
 
     cd <tree>
@@ -33,7 +42,10 @@ the makefile's `SHELL` setting has nothing to do with it.
     cp /path/to/port/h/malloc.h  /path/to/port/h/strings.h  h/
     cp /path/to/port/h/syslog.h  h/
     mkdir -p h/sys && cp /path/to/port/h/sys/file.h h/sys/
+    cp /path/to/port/tools/pcc9 util/pcc9 && chmod +x util/pcc9
     sh /path/to/port/tools/mkwrappers.sh $PWD
+    sh /path/to/port/tools/addshebangs.sh $PWD
+    for p in /path/to/port/patches/*.patch; do patch -p0 < $p; done
     cp config/plan9.h h/config.h
     cp config/plan9.make config/CONFIG.make
     cd compat && ./make all
@@ -79,12 +91,54 @@ fails with `argument prototype mismatch ... for signal`.
 **The object suffix** — `8c` names its output for the architecture, so
 `pcc -c general.c` leaves `general.8` and never `general.o`. make's target
 therefore never appears, every file is recompiled on every pass, and the
-library step finds nothing. The `.c.o` rule has to name its output:
-`$(CC) $(LIBCFLAGS) -c -o $*.o $*.c`. `pcc` honours `-o` with `-c`.
+library step finds nothing. Fixing the `.c.o` rule is not enough: ISODE's
+Makefiles also carry explicit per-file rules that bypass suffix rules
+(`compat/tailor.o` is compiled with `-DBINPATH=` and friends), and there
+are such rules in most modules. Hence `tools/pcc9`, a `cc` wrapper that
+adds `-o <base>.o` when `-c` is given, exactly one `.c` is named and no
+`-o` appears. Set `CC = $(UTILDIR)pcc9`.
+
+Note what the wrapper may not use: `expr` and `basename` are both in
+`/bin/ape`, which is not on make's `$PATH`, so a wrapper that calls them
+fails silently and does nothing. It uses `case` and `${src%.c}` instead.
+
+**Shell scripts have no `#!`** — every script in the tree opens with
+`: run this script through /bin/sh`. Unix shells tolerate that because a
+failed `exec` falls back to running the file as a script; Plan 9 does not,
+and make reports `Cannot load ../util/make-lib.sh`. `tools/addshebangs.sh`
+prepends `#!/bin/ape/sh` to all of them.
+
+**The host name** — `util/version.sh` hunts for one through `rprompt`,
+`hostname`, `uname -n` and `who am i`, and under APE comes back with two
+lines. The embedded newline makes the generated `<module>vrsn.c` an
+unterminated string constant. The patch prefers `/dev/sysname`, which is
+one line and always right on Plan 9.
+
+**Not an APE problem at all, but worth recording:** 15 of the 27
+per-directory `make` wrappers carry no `MODULE=` (`h`, `pepy`, `pepsy`,
+`support`, `quipu`, `dsap` and more). A generator keyed on that string
+leaves them with no arguments, so make never reads `config/CONFIG.make`,
+`INCDIR` is undefined, and `h/Makefile`'s `$(INCDIR)$(TARGET):` collapses
+to a bare colon. It is reported as a syntax error on the file's last
+*logical* line -- APE's make counts backslash continuations as one line, so
+the number does not match any physical line you can look at. Take
+everything after `exec $M` instead.
 
 **Syslog is unfinished.** `h/syslog.h` is declarations only, so that
 `compat/logger.c` compiles. Plan 9 has no `syslog(3)` under APE; the calls
 still need an implementation over its own `/sys/log` before anything links.
+
+## How far it gets
+
+As of 24 December 2026, on the 9legacy image described in `../vm/README.md`:
+
+- `compat` builds complete from scratch -- 58 of 58 objects, `libcompat.a`
+  at 543,518 bytes, with `tailor.o` present in the archive.
+- `h` builds, though its `all` target is empty by design; only `inst-all`
+  does work, and that is untested.
+
+Not yet attempted: `psap` onwards. The known deferred gap is `setsockopt`,
+which will fail at link time, not compile time.
 
 ## Not gaps
 

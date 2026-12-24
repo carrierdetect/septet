@@ -16,6 +16,16 @@
 /* No GETDENTS and no NFS: APE has POSIX <dirent.h>, not getdirentries(2). */
 
 /*
+ * APE's <errno.h> has EAGAIN (3) and EINPROGRESS (62) but no EWOULDBLOCK,
+ * which is the BSD spelling of the same condition.  It has no EALREADY
+ * either; nothing has needed it yet, and there is no honest POSIX
+ * equivalent to map it to.
+ */
+#ifndef	EWOULDBLOCK
+#define	EWOULDBLOCK	EAGAIN
+#endif
+
+/*
  * Signal handlers return void under APE, as POSIX says.  manifest.h:237
  * defaults SFD to int unless the platform is one it knows, and guards the
  * whole block with #ifndef SFD, so setting both here pre-empts it.  SFP

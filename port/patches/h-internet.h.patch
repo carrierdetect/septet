@@ -1,0 +1,20 @@
+--- h/internet.h
++++ h/internet.h
+@@ -96,9 +96,17 @@
+ #endif
+ #endif
+ 
++#ifndef	PLAN9
++/*
++ * Plan 9: the macros above expand these to int read(), int write() and
++ * int close(), which collide with APE's POSIX prototypes in <unistd.h>
++ * and 8c rejects the redeclaration.  <unistd.h> declares all three, so
++ * these are redundant.
++ */
+ int	read_tcp_socket ();
+ int	write_tcp_socket ();
+ int	close_tcp_socket ();
++#endif
+ 
+ int	select_tcp_socket ();
+ 

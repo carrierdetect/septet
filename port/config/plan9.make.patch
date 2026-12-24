@@ -7,7 +7,7 @@
  ###############################################################################
  
  ###############################################################################
-@@ -85,27 +85,28 @@
+@@ -85,27 +85,29 @@
  
  #MAKE	=	./make DESTDIR=$(DESTDIR) $(MFLAGS) -k
  MAKE	=	./make
@@ -16,8 +16,8 @@
  
 -CC      =	gcc
 -CFLAGS  =	$(OPTIONS) -DPEPSY_REALS
-+CC      =	pcc
-+CFLAGS  =	-B -D_POSIX_SOURCE -D_BSD_EXTENSION -DNULL=0 $(OPTIONS) -DPEPSY_REALS
++CC      =	$(UTILDIR)pcc9
++CFLAGS  =	-B -D_POSIX_SOURCE -D_BSD_EXTENSION -DNULL=0 -DHAVE_SOCK_OPTS $(OPTIONS) -DPEPSY_REALS
  LIBCFLAGS=	$(CFLAGS)
  LINT    =	lint
  LFLAGS  =	-bhuz $(OPTIONS)
@@ -27,7 +27,9 @@
  LDFLAGS =	-s
  ARFLAGS	=
  
- LN	=	ln
+-LN	=	ln
++#	Plan 9 has no ln at all: its file system has no links.
++LN	=	cp
  
 -LSOCKET	=	$(KRBLIB) -lm
 +LSOCKET	=	$(KRBLIB) -lbsd
