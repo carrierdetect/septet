@@ -69,16 +69,21 @@ back ends: `ts2tcp.c` (RFC 1006, `sockaddr_in`), `ts2bsd.c`, `ts2tli.c`,
 
 ### select
 
-APE has one, in `ape/lib/ap/plan9/_buf.c:265`: a copy process per fd
+APE has one, in `ape/lib/ap/plan9/_buf.c`: a copy process per fd
 (`_copyproc`) fills a shared `Muxbuf`, woken by rendezvous [seen]. Three
-limits matter:
+limits matter, all three now read on a running 4e system rather than on
+the mirror — `select()` begins at `_buf.c:266` there [seen]:
 
-- **Write fds are always reported ready** — the code says so: "for now,
-  we'll say they are all ready". Nothing detects write blocking.
+- **Write fds are always reported ready.** `_buf.c:297` says so in terms:
+  `/* check wfds;  for now, we'll say they are all ready */`, and the loop
+  at 299-301 sets every requested write fd without testing anything
+  [seen]. Nothing detects write blocking.
 - Read and exception fds passed to `select` become `FD_BUFFERED` and are
   read through the copy process from then on.
-- `fd_set` is three longs, so fd numbers must stay under 96
-  (`sys/include/ape/sys/select.h`).
+- `fd_set` is three longs — `/sys/include/ape/sys/select.h:15` is
+  `long fds_bits[3]`, and `_buf.c:42` carries the matching
+  `/* assume FD_SETSIZE is 96 */` — so fd numbers must stay under 96
+  [seen].
 
 ISODE wraps select in `xselect()` (`compat/select.c`, referenced across 30
 files), but about a dozen files call `select()` directly —
@@ -86,8 +91,10 @@ files), but about a dozen files call `select()` directly —
 `tsap/tsaprovider.c`, `ftam/ftamselect.c`, `rosap/ro2*.c` [seen]. So there
 is no single chokepoint to reimplement: APE's own select has to hold up.
 
+The premises are therefore settled; the question itself is not.
 **[check]** whether the write-readiness fiction breaks `tsaplisten.c` and
-the ROS/RTS layers under load, or merely makes them block.
+the ROS/RTS layers under load, or merely makes them block. That needs
+ISODE running, not a source read.
 
 ### Dialect
 
@@ -97,7 +104,9 @@ function definitions are old-style [seen]. APE has `stdarg.h` and no
 
 The Plan 9 compilers *reject* unprototyped functions by default; `8c(1) -B`
 accepts them, and `pcc` passes `-B` through to the compiler (`pcc.c:81`)
-[seen]. The `va_alist`/`va_dcl` conversions are the one part that is not
+[seen]. On a 4e system `stdarg.h` is architecture-specific — it is
+`/386/include/ape/stdarg.h`, not under `/sys/include/ape/` — and there is
+no `varargs.h` in either place [seen]. The `va_alist`/`va_dcl` conversions are the one part that is not
 mechanical: a K&R varargs function has no named last parameter for
 `va_start` to key on.
 
@@ -106,8 +115,14 @@ mechanical: a K&R varargs function has no named last parameter for
 `config/<platform>.h` + `config/<platform>.make` pairs — aix, bsd42, bsd43,
 bsd44, apollo and more — driven by a `/bin/sh` wrapper that runs
 `make -f config/CONFIG.make -f Makefile` [seen]. Add `plan9.h` and
-`plan9.make`. APE ships pdksh, make, sed, pax, patch, diff and expr, so the
-machinery is there.
+`plan9.make`.
+
+The machinery is there, with one correction to an earlier reading of the
+APE source tree. Installed in `/bin/ape` on a 4e system: `make`, `sed`,
+`patch`, `diff`, `diff3`, `expr`, `tar`, `cc`, `psh` (the pdksh) and `sh`
+[seen]. `pax` is **not** among them — it exists only as source, at
+`/sys/src/ape/cmd/pax`, and must be built before it can be used [seen].
+`tar` covers the need. `pcc` and `8c` are both installed [seen].
 
 Shims belong in that config header: `bzero` (203 files), `index` (132),
 `rindex` (73) [seen]. `libbsd` already has `bcopy` and `getdtablesize`, and
@@ -269,6 +284,13 @@ For debugging, `cmd/ip/snoopy`'s `Proto`/`Mux` dissector table takes
 6. `ts2plan9.c`, so ISODE rides the stack instead of TCP.
 
 ## References
+
+Claims marked [seen] against a running system were read on the 9legacy
+QEMU disk image (Last-Modified 2019-04-21), booted headless under
+qemu-system-i386 on ctrl1, 24 December 2026. Its `/NOTICE` is the Lucent
+2002 one, so it is 4th edition. Provenance and the invocation are in
+`../vm/README.md`. Line numbers there may differ by a little from the
+0intro mirror, which is where the rest of the Plan 9 citations come from.
 
 ### Plan 9 (4th edition, 0intro mirror)
 
