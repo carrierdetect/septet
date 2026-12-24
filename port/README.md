@@ -128,6 +128,50 @@ functions over Plan 9's own convention, a file per facility under
 `/sys/log`, falling back to stderr when that cannot be opened -- which it
 usually cannot, since the directory belongs to `sys`.
 
+**ANSI prototypes where ISODE wants K&R function pointers.** This is a
+class of problem rather than one bug, and it will recur. Under `SOCKETS`,
+`h/internet.h` defines `write_tcp_socket` as plain `write`; `tp0ts.c:839`
+does not merely call it but stores it in an `IFP`, ISODE's `int (*)()`.
+APE prototypes `write` as `long(int, const void *, unsigned long)`, so 8c
+rejects the assignment -- rightly, since calling a `long`-returning
+function through an `int (*)()` is undefined whatever a 386 does with it.
+`compat/p9sock.c` provides wrappers of exactly `IFP`'s shape and
+`internet.h` points the macros at those. Expect the same wherever ISODE
+puts a libc function in one of its function-pointer fields.
+
+**Implicit declaration as load-bearing structure.** Removing
+`int write_tcp_socket ();` from `internet.h` -- it expands to `int write
+();`, which collides with APE's prototype -- broke `tp0ts.c:840`, which had
+no other declaration of `write` at all: most of the tree never includes
+`<unistd.h>`. The fix is `#include <unistd.h>` in `config.h`, which reaches
+every source through `h/general.h`. Worth knowing because the symptom
+appears in a different file from the change, and names a different function
+than the one edited.
+
+**Signals.** `SIGEMT` is a V7/BSD signal POSIX never required and APE does
+not define; ISODE uses it as a private wakeup for its `isore` helper, which
+is what a spare signal is for. `manifest.h:102` already maps it to
+`SIGUSR1` on AIX, so `config.h` follows the authors' own precedent.
+
+What is deliberately *not* copied from that AIX stanza is its companion
+`#define BSDSIGS`. Here that would switch on `fcntl(F_SETOWN)` and
+`FASYNC` -- asynchronous I/O ownership Plan 9 has no equivalent of -- so it
+would trade two missing functions for a missing kernel facility.
+`compat/p9sigs.c` supplies those two instead, `sigblock` and `sigsetmask`,
+over POSIX `sigprocmask`, which APE does implement
+(`ape/lib/ap/plan9/sigprocmask.c`). `h/manifest.h` builds its
+`sigioblock`/`sigiomask` macros out of exactly that pair, and `sigmask` and
+`SBV` it already defines itself.
+
+**`union wait`.** `tsap/tsaplisten.c`'s SIGCHLD reaper is gated on `BSD42`
+and uses `wait3` with BSD's `union wait`. APE declares `wait3` with an
+`int *` status and has no `struct rusage` to cast a null pointer to, so the
+branch cannot compile. The patch adds a `PLAN9` branch alongside the
+existing `HPUX` and `BSD42` ones, using `waitpid` -- the portable spelling
+of the same loop -- and narrows the `BSD42` gate to exclude it. This is a
+source patch rather than a `config.h` definition because the types differ
+in the *call*, which no macro can bridge.
+
 **Not an APE problem at all, but worth recording:** 15 of the 27
 per-directory `make` wrappers carry no `MODULE=` (`h`, `pepy`, `pepsy`,
 `support`, `quipu`, `dsap` and more). A generator keyed on that string
@@ -150,6 +194,14 @@ As of 24 December 2026, on the 9legacy image described in `../vm/README.md`:
   `p9syslog.c` added here -- and `libcompat.a` carries a symbol table.
 - `h` builds, though its `all` target is empty by design; only `inst-all`
   does work, and that is untested.
+- `ssap` builds complete: 29 objects, `libssap.a` at 657,602 bytes, with
+  no new gaps at all -- the first module the accumulated fixes carried
+  through untouched.
+- `tsap` builds complete: 20 objects, `libtsap.a` at 344,014 bytes. That is
+  the transport layer, `ts2tcp.c` included, so RFC 1006 over TCP is
+  compiled. `ts2bsd.o` is in the archive but is a stub of two symbols:
+  `TP4` is undefined, so the `AF_ISO` back-end is not built. Nothing here
+  has been *run* over a network yet.
 - `psap` builds complete: 88 objects, `libpsap.a` at 701,214 bytes, and
   **all three of its programs link and run** -- `psaptest`, `hex2pe` and
   `dec2pe`.
@@ -168,7 +220,7 @@ in this project that is not an estimate:
 A SEQUENCE wrapping INTEGER 42, encoded by one ISODE program and decoded
 by another, both compiled by `8c` and linked by `8l`.
 
-Not yet attempted: `ssap` onwards. The known deferred gap is `setsockopt`,
+Not yet attempted: `rtsap`, `rosap`, `acsap`, `pepy`, `pepsy`, `support`. The known deferred gap is `setsockopt`,
 which will fail at link time, not compile time -- and now that psap links,
 link-time gaps are the ones that bite.
 

@@ -16,6 +16,21 @@
 /* No GETDENTS and no NFS: APE has POSIX <dirent.h>, not getdirentries(2). */
 
 /*
+ * SIGEMT is a V7/BSD signal that POSIX never required and APE does not
+ * define.  ISODE uses it as a private wakeup for its isore helper, which
+ * is what a spare signal is for; manifest.h:102 already maps it to
+ * SIGUSR1 on AIX, so this follows the authors' own precedent.
+ *
+ * Note what is *not* copied from that AIX stanza: it also defines BSDSIGS.
+ * Here that would switch on fcntl(F_SETOWN) and FASYNC, asynchronous I/O
+ * ownership Plan 9 has no equivalent of.  compat/p9sigs.c supplies the two
+ * BSD mask calls instead, over POSIX sigprocmask.
+ */
+#ifndef	SIGEMT
+#define	SIGEMT	SIGUSR1
+#endif
+
+/*
  * toascii() is a BSD addition that APE does not implement; compat/tailor.c
  * calls it.  As a macro it compiles away to the mask it has always been,
  * so no call is emitted and nothing needs to exist in a library.
@@ -59,6 +74,19 @@
  * manifest.h includes this file before anything else, so pull it in here.
  */
 #include <time.h>
+
+/*
+ * ISODE leans on pre-ANSI implicit declaration for read/write/close: most
+ * files never include <unistd.h>, and h/internet.h's `int write_tcp_socket
+ * ();' was quietly serving as a K&R declaration of write() once the
+ * SOCKETS macro had rewritten the name.  Suppress that line, as the Plan 9
+ * patch must because it collides with APE's prototype, and tp0ts.c:840
+ * loses its only declaration of write.
+ *
+ * config.h reaches every source through h/general.h, so declaring the real
+ * prototypes here fixes it once rather than per file.
+ */
+#include <unistd.h>
 
 /*
  * APE declares fd_set as long fds_bits[3] in <sys/select.h> but defines no
