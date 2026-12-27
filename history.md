@@ -38,6 +38,11 @@ planned **IC R3** (June 1995) — never 9.x. The Consortium became Isode Ltd on
 20 May 1996 and the product went commercial, which is where the public trail
 ends.
 
+Everything after that point is a separate story from this one. Isode Ltd still
+trades, selling fully supported X.400 and X.500 products, and Septet has no
+connection to the company or its code: the shared ancestry stops at the 1992
+public release. See the note in [README.md](README.md).
+
 ### 8.0.5
 
 Base 8.0 plus five patch tarballs. It adds 17 files and modifies 144. Of those

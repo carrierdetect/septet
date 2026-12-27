@@ -9,6 +9,24 @@ Septet aims to be an ISODE that still works: built and packaged properly on
 modern Linux and BSD, and still buildable on the platforms the suite was
 originally written for.
 
+It is meant for enthusiasts — retro networking projects, vintage hardware,
+and preserving or experimenting with OSI as it was actually built. That
+audience sets the priorities: making the suite build, run and interoperate
+with period equipment matters here, and it is not the same thing as making it
+a supported product.
+
+## Not affiliated with Isode Ltd
+
+Septet has no connection to **[Isode Ltd](https://www.isode.com/)** and is
+neither endorsed nor supported by them. Isode Ltd is a commercial company
+selling fully supported X.400 and X.500 products among others; it grew out of
+the ISODE Consortium in 1996 and carries the name forward.
+
+Septet is an unsupported fork of the 1992 public release, and that release is
+where any shared ancestry ends — none of Isode Ltd's subsequent work is in
+here. Anyone who needs supported, maintained OSI software, or anything
+production depends on, should go to Isode Ltd rather than to this project.
+
 ## Why
 
 ISODE 8.0, released on 19 June 1992, was the last public release. It is a large
