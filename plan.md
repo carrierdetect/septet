@@ -222,6 +222,15 @@ Rules for shared code, to go in `doc/porting.md`:
 
 Tier 1-only code is exempt and says so at the top of the file.
 
+Most of this is already mechanically checkable. `config/linux-dev.make`,
+inherited from Wildboar, carries 69 `-Werror=` flags including
+`strict-prototypes`, `missing-prototypes`, `old-style-definition` and
+`old-style-declaration` `[seen]`. It does not complete a full build --
+`-Werror=sign-conversion` stops hundreds of historic conversions -- so it is a
+conformance probe to run over directories already converted, not a default.
+That makes the dialect rules enforceable per-directory as the conversion
+advances, rather than only by review.
+
 ## Order of work
 
 `[proposed]` Phases, with the reason each sits where it does. The ordering
@@ -342,6 +351,18 @@ Tier 1 only, then the `OBJS` generator and its CI check. The existing makefiles
 stay untouched until the generator works.
 
 ### Phase 6 — packaging, CI, test expansion
+
+CI is written from scratch. The `.github/workflows/build.yml` inherited in the
+merge was removed rather than adapted `[decided]`: it was Wildboar's release
+pipeline, firing on `v*` tags to push `ghcr.io/wildboar-software/quipu:latest`
+and to upload Helm charts to their Azure account. Every target in it was
+theirs, so there was nothing in it to retarget that Septet wants yet, and
+tagging a release here would have set it off.
+
+What Septet needs first is a build check, which must not trust `./make`'s exit
+status -- see the note in [AGENTS.md](AGENTS.md): `everything` prints
+`build succeeded` and returns 0 with a file uncompiled. The check greps for
+`error:` and asserts the expected artefacts exist.
 
 ### Running throughout
 
