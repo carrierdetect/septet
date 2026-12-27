@@ -146,8 +146,10 @@ RemoteSystemsTempFiles/
 # ISODE
 [A-Z]*
 !LICENSE
+!LICENSING.md
 !CHANGELOG.md
 !README.md
+!CLAUDE.md
 !AGENTS.md
 !Chart.yaml
 !tests/Makefile
