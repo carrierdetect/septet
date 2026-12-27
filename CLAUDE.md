@@ -1,12 +1,23 @@
-# plan9-isonet: project brief
+# Septet: project brief
 
 An attempt to put an ISO/OSI networking stack on Plan 9: CLNS and TP4
 below, the ISODE application suite above. Period-correct 1980s networking
-on an operating system that was, in part, a reaction against it.
+on an operating system that was, in part, a reaction against it. The
+application half has since grown a second aim of its own: a maintained fork
+of ISODE 8 that still builds on Plan 9 and vintage UNIX as well as on
+modern Linux and BSD.
 
-No code exists. As of 24 December 2026 the project is one source review:
-**[isonet.md](isonet.md)**, which is the substance and should be read
-before anything else here. This file is the brief, not the detail.
+As of 27 December 2026 the two halves sit at opposite ends. Above, fifteen
+ISODE modules build under APE on Plan 9 4e and `xtsapd` answers an ISO 8073
+class 0 connection request with a Connection Confirm over RFC 1006 — from a
+probe written here from the standards, not a third-party peer, so it is not
+yet interoperation. `port/` holds those patches and the build tooling;
+**[fork.md](fork.md)** is where the fork goes next. Below, CLNS and TP4 are
+still unwritten.
+
+**[isonet.md](isonet.md)** is the source review the project started from and
+is still the substance; read it before anything else here. This file is the
+brief, not the detail.
 
 ## Status markers
 
@@ -114,7 +125,7 @@ directory holds the subject's repositories, one cache and one scratch area:
 
 ```
 <parent>/
-  plan9-isonet/   this repo
+  septet/         this repo
   clns/           a Linux CLNP/ES-IS codec of the owner's — see below
   osi-refs/       third-party material; disposable, re-fetchable
     specs/          ITU X-series, NIST/OIW agreements, the OSI RFCs

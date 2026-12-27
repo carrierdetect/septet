@@ -12,7 +12,25 @@ on Plan 9, Solaris and (best effort) AIX.
 
 Wildboar is the base because it compiles clean under gcc 14, has completed the
 prototype and stdarg conversion, and is the live tree; Kampbell is its ancestor,
-not an alternative. See the assessment in the session log for the evidence.
+not an alternative. The measured evidence is recorded in commit 2242387.
+
+### Name
+
+`[decided]` **Septet** — seven layers, and a seven-bit unit in telecoms, so the
+pun lands twice in the right field.
+
+Deliberately not derived from ISODE. Isode Ltd is a live company trading in this
+exact category, formed out of the ISODE Consortium on 20 May 1996, so
+`openisode` or `isode-ng` would be confusing in the one market where confusion
+matters. Heritage is acknowledged in the README, not in the name. The licence's
+bar on using contributors' names in publicity points the same way.
+
+Checked before adoption: 35 GitHub repositories carry the name, the most starred
+of them an unrelated WeChat tool, and it is free as a Debian source and binary
+package name.
+
+Written **Septet** in prose, as a proper noun; lowercase `septet` as a path,
+package, library (`libseptet`) or other identifier.
 
 ## Platform tiers
 
@@ -247,8 +265,7 @@ Tier 1-only code is exempt and says so at the top of the file.
 
 1. `[check]` Which of the 117 non-stdarg 8.0.5 changes are real fixes versus
    reformatting — needs a file-by-file read, partially done.
-2. `[check]` Does the fork take a new name, or stay `isode`?
-3. `[check]` cmake on NetBSD: worth it, or is NetBSD better served by the
+2. `[check]` cmake on NetBSD: worth it, or is NetBSD better served by the
    legacy path with a modern compiler?
-4. `[check]` Whether `quipu` and the X.500 applications are in scope at all, or
+3. `[check]` Whether `quipu` and the X.500 applications are in scope at all, or
    whether the fork is the stack plus `support/` only.
