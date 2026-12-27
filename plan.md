@@ -325,6 +325,31 @@ then present, each macro documented, plus the CI grep for undeclared macros.
 Follows phase 2 because the Solaris headers are part of what the vocabulary is
 extracted from.
 
+#### 3a — the measurement `[seen]`
+
+Done, in [doc/macros.md](doc/macros.md). The platform layer defines 57 macros
+across 35 headers: 49 boolean feature macros, 2 valued ones with in-source
+defaults (`ANON`, `TSDU_COPY_LIMIT`), the `_CONFIG_` guard, a `register`
+workaround for an SGI compiler, and four defined but read nowhere --
+`FEDORA`, `SOLARIS`, `TSBRIDGE`, `aiws`. The make fragments add only three via
+`-D`, which is what makes a single generated header a sufficient contract.
+
+A further 291 macros are tested and set nowhere, in four kinds that the CI
+check must treat differently: 4 dead-code markers over 195 sites, 69 vendor
+compiler predefines over 136, 28 system header probes over 71, and **190
+orphan build options over 475 sites** that nothing can currently switch on.
+
+That last figure is the finding. It is a larger surface than the vocabulary
+itself, and it is the reason the closed-vocabulary rule has teeth: a check that
+merely listed the 51 live macros would pass a tree in which 190 features are
+unreachable and undocumented. Resolving them -- each is a feature to expose or
+dead code to cut -- is its own body of work and must not block 3b.
+
+#### 3b — the header and the check
+
+`h/config.h.in` over the 51, each documented, and the grep with its four
+allowlists. Not started.
+
 ### Phase 4 — prove the contract on the hardest platform
 
 `config/plan9.{h,make}`, `util/pcc9` and `compat/missing/*.c`, written against
