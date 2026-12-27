@@ -1,5 +1,16 @@
 /* text2tpkt.c - test utilities for use with TPDU packets */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 #include <stdio.h>
 #include <stdint.h>
 #include <ctype.h>

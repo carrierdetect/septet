@@ -1,4 +1,15 @@
 /* ro2ss.c - ROPM: SSAP interface */
+
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
 /*
  * Based on an TCP-based implementation by George Michaelson of University
  * College London.

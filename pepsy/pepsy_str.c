@@ -1,5 +1,16 @@
 /* pepy_strings.c - constant strings used in pepy */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 #ifndef lint
 char	*pepy_strings[] = {
 	"bad ",				/* PEPY_ERR_BAD */

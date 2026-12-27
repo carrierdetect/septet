@@ -1,5 +1,16 @@
 /* sector1.h - VTPM: sector 1 definitions */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 #define MAXSPARGS	2	/*Max Special Profile Arguments (2 for TLENET)*/
 #define MAXCDSOBJ	2	/*Max Display Objects (2 for TRANSPARENT)*/
 #define MAXCSSOBJ	1	/*Max Control Objects to negotiate*/

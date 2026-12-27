@@ -1,5 +1,16 @@
 /* ronotabort.c - RONOT: bail-out routine which logs abort to rosap log */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 #include "tailor.h"
 #include "logger.h"
 #include "rosap.h"

@@ -1,5 +1,16 @@
 /* psap2.h - include file for presentation users (PS-USER) continued  */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 #ifndef	_PSAP2_
 #define	_PSAP2_
 

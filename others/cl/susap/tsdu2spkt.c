@@ -1,5 +1,16 @@
 /* tsdu2spkt.c - read/write a SPDU to a TSDU */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>

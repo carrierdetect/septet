@@ -1,5 +1,16 @@
 /* cmd_srch.h - command search structure */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 #ifndef _CMD_SRCH_
 #define _CMD_SRCH_
 

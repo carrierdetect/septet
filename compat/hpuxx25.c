@@ -1,6 +1,17 @@
 /* hpuxx25.c - X.25 abstractions for HPUX X25/9000 */
 
 /*
+ *                                NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
+/*
  * Contributed by John Pavel, Department of Trade and Industry/National
  * Physical Laboratory in the UK
  */

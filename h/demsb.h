@@ -1,5 +1,16 @@
 /* demsb.h - DEC DEMSA router interface (part b!) */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 /* definitions for DEMSA-BOX  */
 t_list_of_conn_desc list_of_conn_desc[our_TABLE_SIZE] = {
 	NOTOK, NOTOK,

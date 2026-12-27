@@ -1,6 +1,17 @@
 /* nrs_info.c - nRSInformation attribute */
 
 /*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
+/*
 	SYNTAX:
 	nrs_info ::= <context> "$" <addr_sp_id> "$" <routes>
 	context ::= <integer> | <context_str>

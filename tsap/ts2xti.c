@@ -1,5 +1,16 @@
 /* ts2xli.c - XTI OSI TP interface */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 /* This should be considered Alpha test code at this stage... */
 
 #include <stdio.h>

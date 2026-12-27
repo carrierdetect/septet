@@ -1,5 +1,16 @@
 /* pingpong.c - listen and call out at the same time */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 #include "manifest.h"
 #include <stdio.h>
 #include <stdlib.h>

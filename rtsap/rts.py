@@ -1,3 +1,13 @@
+--
+--				  NOTICE
+--
+--    Acquisition, use, and distribution of this module and related
+--    materials are subject to the restrictions of a license agreement.
+--    Consult the Preface in the User's Manual for the full terms of
+--    this agreement.
+--
+--
+
 -- rts.py - RTS definitions
 --	lifted directly from ISO9066-2
 --* Reliable-Transfer-APDUs *-- RTS

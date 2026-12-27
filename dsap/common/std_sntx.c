@@ -1,4 +1,15 @@
 /* std_sntx.c - invoke standard syntax handlers */
+
+/*
+ *                                NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
 extern void string_syntaxes (void);
 extern void cilist_syntax (void);
 extern void dn_syntax (void);

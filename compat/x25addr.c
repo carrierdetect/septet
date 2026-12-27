@@ -1,6 +1,17 @@
 /* x25addr.c - X.25 level generic <-> interface address munging */
 
 /*
+ *                                NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
+/*
  * Contributed by George Michaelson, Julian Onions, and John Pavel
  */
 

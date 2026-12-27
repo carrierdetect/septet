@@ -1,5 +1,16 @@
 /* pass2.h */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 /* Change the version number only important features change - so people can
  * #ifdef on the version number. Also used to provide backwards compatible
  * macro definitions for posy/pepy.

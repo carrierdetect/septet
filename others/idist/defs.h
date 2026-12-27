@@ -1,6 +1,17 @@
 /* defs.h - general definitions for idist stuff */
 
 /*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
+/*
  * General definitions used in the server & client parts of the idist
  * updating tools. This file not changed much from the original UCB rdist one.
  *

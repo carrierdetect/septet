@@ -1,5 +1,16 @@
 /* demsb.h - DEC DEMSA router interface (part a!) */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 /* read write and error handlers, defined in compat/select.c */
 void xhandler(int fd);
 void rhandler(int fd);

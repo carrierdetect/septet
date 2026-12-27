@@ -1,6 +1,17 @@
 /* osilookup.c - convert entry in /etc/osi.hosts to isoentities format */
 
 /*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
+/*
  * Contributed by John A. Scott, the MITRE Corporation
  *
  * N.B.:	I whipped up this code quickly to fill a need I had.  I

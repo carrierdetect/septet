@@ -1,6 +1,17 @@
 /* ftam-glob.c - interactive initiator FTAM -- globbing */
 
 /*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
+/*
  * C-shell glob for random programs.
  *
  * Modified for FTAM (and linted)

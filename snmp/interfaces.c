@@ -1,5 +1,16 @@
 /* interfaces.c - MIB realization of the Interfaces group */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 #include <net/if.h>
 #include <stdlib.h>
 #include <sys/socket.h>

@@ -1,5 +1,16 @@
 /* sector5.h - VTPM: FSM sector 5 definitions */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 typedef struct expl_ptr {
 #define NULLCOORD  -1
 	int xval;	/* if they don't exist = NULLCOORD */

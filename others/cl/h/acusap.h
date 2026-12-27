@@ -1,4 +1,15 @@
 /* acusap.h - include file for A-UNIT-DATA association control users */
+
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
 /* header from acsap.h left intact */
 
 #ifndef	_AcuSAP_

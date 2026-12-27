@@ -1,5 +1,16 @@
 /* dsapabort.c - DSAP: Lose the binding identified by the descriptor */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 #include "logger.h"
 #include "quipu/dsap.h"
 #include "quipu/watchdog.h"

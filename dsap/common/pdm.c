@@ -1,6 +1,17 @@
 /* pdm.c - preferred delivery method handling */
 
 /*
+ *                                NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
+/*
 	SYNTAX:
 		pdm = <pdm_component> | <pdm_component> '$' <pdm>
 		pdm_component = "any" | "mhs" | "physical" | "telex"

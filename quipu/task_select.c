@@ -1,5 +1,16 @@
 /* task_select.c - tidy connection mesh and select next DSA activity */
 
+/*
+ *                                NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 #include <time.h>
 #include "quipu/util.h"
 #include "quipu/connection.h"

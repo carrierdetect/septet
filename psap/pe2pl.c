@@ -1,5 +1,16 @@
 /* pe2pl.c - presentation element to presentation list */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 /* Presentation lists are a human-readable, unambiguous way of describing
    a presentation element.
 

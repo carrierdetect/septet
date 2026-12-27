@@ -1,5 +1,16 @@
 /* control.c - */
 
+/*
+ *                                NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 /* the routine dsa_control is called when the modifyentry operation
    is performed, with and 'add attribute' request and the attribute type
    is 'control'.  The value decides what to control

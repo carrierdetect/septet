@@ -1,5 +1,16 @@
 /* ftamsbr.h - include file for FTAM initiator/responder subroutines */
 
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 #include "ftam.h"		/* definitions for FS-USERs */
 #include "logger.h"
 #include "DOCS-types.h"

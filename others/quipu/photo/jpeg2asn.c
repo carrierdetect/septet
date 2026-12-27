@@ -1,6 +1,17 @@
 /* jpeg2asn.c - your comments here */
 
 /*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
+/*
  *
  * jpeg2asn - takes a file, and adds the ASN-1 stuff to the beginning
  *

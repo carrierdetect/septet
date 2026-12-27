@@ -1,5 +1,16 @@
 /* quipu_sntx.c - invoke quipu syntax handlers */
 
+/*
+ *                                NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+
 extern void standard_syntaxes (void);
 extern void acl_syntax (void);
 extern void edbinfo_syntax (void);
