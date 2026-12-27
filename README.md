@@ -81,8 +81,28 @@ New code written for Septet is BSD-3-Clause.
 
 ## Credit
 
-ISODE was principally the work of **Marshall T. Rose**, with contributions from
-The MITRE Corporation, The Northrop Corporation, NYSERNet, Performance Systems
-International, University College London, The University of Nottingham, X-Tel
-Services and The Wollongong Group. The revivals Septet builds on are
-**Francis ANDRE**'s and **Jonathan M. Wilbur**'s.
+ISODE was principally the work of **Marshall T. Rose**, who architected and
+wrote it and authored the manual.
+
+**Steve Kille** was president of the ISODE Consortium and the architect of its
+X.400 and X.500 components. He designed **QUIPU**, the X.500 directory, with
+**Colin Robbins** as lead engineer — work done largely at University College
+London, funded by the INCA project and deployed in the Paradise academic
+directory pilot. Several of the specifications ISODE implements are his: the
+network address representation in `compat/na2norm.c`, and the User Friendly
+Naming proposal that `others/quipu/uips/doog` implements. He later founded
+Isode Ltd, which is a separate matter from this project — see above.
+
+**Julian Onions**, at the University of Nottingham, is named throughout the
+source — the X.25 support, `others/tsbridge`, and the ASN.1 real-number
+conversions in `psap/prim2real.c` and `psap/real2prim.c`. **John Pavel**
+worked on the X.25 back-ends and **Damanjit Mahl** on QUIPU.
+
+The institutions, as the licence records them, were The MITRE Corporation, The
+Northrop Corporation, NYSERNet, Performance Systems International, University
+College London, The University of Nottingham, X-Tel Services and The Wollongong
+Group, with Northrop providing the initial sponsorship and DARPA and the Rome
+Air Development Center funding part of the work.
+
+The revivals Septet builds on are **Francis ANDRE**'s and **Jonathan M.
+Wilbur**'s — see [history.md](history.md).

@@ -20,6 +20,31 @@ Services and The Wollongong Group. Northrop provided the initial sponsorship;
 DARPA and the Rome Air Development Center funded part of the work under
 contract F30602-88-C-0016 to NYSERNet.
 
+Authorship is more distributed than that contributor list suggests, the list
+naming only institutions and Rose. **Steve Kille**, at University College
+London, was president of the ISODE Consortium and the architect of its X.400
+and X.500 components; he designed QUIPU with **Colin Robbins** as lead
+engineer, largely funded by the INCA project and deployed in the Paradise
+pilot. His *Implementing X.400 and X.500: The PP and QUIPU Systems* is the
+fullest account of that side of the system.
+
+The source bears this out, and in a particular way: Kille is cited almost
+always as the author of a *specification being implemented* rather than of the
+code. `compat/na2norm.c` and `compat/norm2na.c` implement "An interim approach
+to use of Network Addresses", S.E. Kille, 16 January 1989 [seen];
+`compat/dgram.c` cites his UCL Research Note RN/89/14 of February 1989 [seen];
+`others/quipu/uips/doog/README` describes itself as an implementation of his
+User Friendly Naming proposal [seen]; and `others/tsbridge/tsbridge.8c` is
+"based on an idea by Steve Kille of University College London and Christian
+Huitema of INRIA" [seen]. He also appears inside QUIPU's own sample directory
+as a UCL entry, telephone number included.
+
+**Julian Onions**, at the University of Nottingham, is named as often as anyone
+in the source — the X.25 support, `tsbridge`, and the ASN.1 real-number
+conversions. His `/* THIS doesn't work - JPO */` still marks the selector
+comparison in `support/tsapd.c` that 8.0.5 replaced [seen]. **John Pavel**
+appears across the X.25 back-ends and **Damanjit Mahl** across QUIPU.
+
 **Release 8.0, 19 June 1992, was the last public release.** The tarball that
 circulated afterwards, and which every later revival starts from, is dated
 07-Jul-1992.
