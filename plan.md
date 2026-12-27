@@ -10,9 +10,10 @@ port separate" option considered in `isonet.md`.
 for Linux/BSD with cmake, packaging and test tooling, while remaining buildable
 on Plan 9, Solaris and (best effort) AIX.
 
-Wildboar is the base because it compiles clean under gcc 14, has completed the
-prototype and stdarg conversion, and is the live tree; Kampbell is its ancestor,
-not an alternative. The measured evidence is recorded in commit 2242387.
+Wildboar is the base because it very nearly compiles clean under gcc 14, has
+completed the prototype and stdarg conversion, and is the live tree; Kampbell is
+its ancestor, not an alternative. The measured evidence is recorded in commit
+2242387, and the baseline build that qualified "very nearly" is in phase 0 below.
 
 ### Name
 
@@ -228,10 +229,48 @@ constraints are real: each phase supplies something the next needs.
 
 ### Phase 0 — ground truth
 
+**Build before merging, not after.** The merge changes no code, so the build
+result is identical either way, but taken first it avoids restructuring the
+repository around a tree that has not been verified. `[decided]` — the original
+order here was merge-then-build, and it was the wrong way round.
+
+#### 0a — the baseline build `[seen]`
+
+Done, on a throwaway clone at `cc6b946`, following `quipu.dockerfile` verbatim:
+`config/linux.make` to `config/CONFIG.make`, `config/linux.h` to `h/config.h`,
+`config/*.local` to `support/`, then `./make everything`. Run natively on gcc
+14.2.0 with bison 3.8.2 and flex 2.6.4 rather than in their Ubuntu image, which
+makes it a slightly stricter test than upstream runs.
+
+Result: **all 18 libraries build**, and 11 of the 12 `support/` binaries. One
+file fails to compile — `support/tsapd.c` — so `tsapd.o`, `tsapd` and `xtsapd`
+do not exist. Of everything in the tree, that is the TSAP listener.
+
+The conversion to prototypes misread this:
+
+```c
+#ifdef NOGOSIP
+#define ssapd NULLIFP           /* a macro for a null function pointer */
+#else
+static int ssapd (), psapd ();  /* two function declarations */
+#endif
+```
+
+Rendering the `NOGOSIP` branch as a `= NULL` pointer variable is reasonable;
+converting the `#else` branch the same way is not, and makes `ssapd` a
+function-pointer variable that collides with its own definition 250 lines later.
+`psapd`, declared on the same line, converted correctly — only `ssapd` was
+mangled, carrying as it does `#ifndef IAE` variants. Declaring both branches as
+prototypes fixes it: verified to compile, link and run.
+
+That fix is an isolated bug with a four-line correction, so it should go
+upstream as Septet's first contribution.
+
+#### 0b — the merge
+
 Merge upstream, preserving its history. **Do not rebase** either side: rebasing
 destroys the ancestry that makes later upstream merges work. Upstream's default
-branch is `develop`, not `main`, and the fork point to record is `cc6b946`
-(2026-10-24).
+branch is `develop`, not `main`.
 
 ```
 git remote add upstream https://github.com/Wildboar-Software/isode
@@ -242,11 +281,9 @@ git merge --allow-unrelated-histories upstream/develop
 All 340 upstream commits stay real ancestors, so `git merge upstream/develop`
 keeps working, attribution survives, and Septet stays one repository with the
 docs beside the tree they describe. Only `README.md` collides; `CLAUDE.md`,
-`plan.md`, `isonet.md` and `port/` are clear.
-
-Then **build it unmodified** by its own Docker/Ubuntu path and run its Unity
-tests. Everything after this changes files, and without a known-good reference
-build later breakage cannot be attributed.
+`plan.md`, `history.md`, `isonet.md` and `port/` are clear. The Septet README
+wins that collision deliberately — it is what introduces the project and
+credits the lineage.
 
 ### Phase 1 — licence hygiene, before any code change
 
@@ -329,6 +366,12 @@ phase 2, so it should never sit on the critical path.
   still lacks.
 - **Plan 9's sed is regexp(6)**, where `(` groups — already corrupting
   `util/extract.sh` silently. Portable `[(]` fixes it for everyone.
+- **The build system reports success when a compile has failed.** `./make
+  everything` printed `build succeeded` and exited 0 with `support/tsapd.c`
+  broken (phase 0a), and since `quipu.dockerfile` runs
+  `./make everything && ./make inst-everything`, the Docker build masks it too.
+  This is the strongest argument for the phase 5 CI gate: until a failed
+  compile fails the build, no regression on any tier is detectable.
 
 ## Open
 
