@@ -102,7 +102,6 @@ Already added by Wildboar, kept:
 include/        include/isode -> ../h, so <isode/acsap.h> works pre-install
 tests/          Unity-based unit tests (test_bcd2char.c, test_time2str.c)
 docker/         tailor files and run.sh
-k8s/            manifests
 patches/
 ```
 
@@ -363,6 +362,39 @@ What Septet needs first is a build check, which must not trust `./make`'s exit
 status -- see the note in [AGENTS.md](AGENTS.md): `everything` prints
 `build succeeded` and returns 0 with a file uncompiled. The check greps for
 `error:` and asserts the expected artefacts exist.
+
+The container needs the same attention, and could not get it yet: there is no
+container runtime on the development host, so nothing here has been run. What
+was done was limited to what inspection can settle -- Wildboar's labels
+replaced with OCI ones, and two path bugs that cross-referencing proved. The
+seeding branch in `docker/run.sh` read `/usr/local/etc/isode-db-init/` while
+the Dockerfile creates `/usr/local/etc/isode-init/`, so it was dead; and
+`docker-compose.yml` bound the database directory to
+`/usr/local/etc/isode/quipu-db` when `quiputailor` sets `treedir /var/db/`, so
+nothing persisted between starts.
+
+Left for when there is a runtime to verify against:
+
+- `FROM ubuntu:latest` is unpinned, which is the wrong default for a project
+  whose purpose is reproducing software from 1992.
+- Six `ADD` directives that should be `COPY`, and no `.dockerignore`, so
+  `ADD . /isode` bakes the whole history and the nine manual PDFs into a layer
+  that the later `rm -rf /isode` hides without reclaiming.
+- `RUN ./make everything && ./make inst-everything` trusts an exit status known
+  to be 0 with a file uncompiled. Adding the check above would correctly stop
+  the image building until `support/tsapd.c` is fixed, so the two go together.
+- `git` is installed and never used; no `--no-install-recommends`, no apt list
+  cleanup.
+- The DSA runs as root, and `run.sh` seeds a default entry whose password is
+  `asdf`, written in the clear in the script. Harmless on a lab network and
+  documented in the file, but it is a published credential on a service that
+  listens, and it should not survive into anything resembling a release.
+
+The Helm chart, HPA and Azure chart repository were removed rather than
+rebranded `[decided]`. Kubernetes autoscaling for an X.500 DSA is remote from
+retro networking on vintage hardware, the chart deployed Wildboar's image from
+a registry Septet does not control, and its own seeding ConfigMap was mounted
+where the dead path above meant nothing would read it.
 
 ### Running throughout
 

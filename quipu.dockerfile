@@ -1,8 +1,10 @@
 FROM ubuntu:latest
 
-LABEL com.wildboarsoftware.app="quipu"
-LABEL com.wildboarsoftware.major_version="8"
-LABEL com.wildboarsoftware.minor_version="3"
+LABEL org.opencontainers.image.title="quipu"
+LABEL org.opencontainers.image.description="Quipu X.500 Directory System Agent, from Septet, a maintained fork of ISODE"
+LABEL org.opencontainers.image.source="https://github.com/carrierdetect/septet"
+# No version label: Septet has made no release. See LICENSING.md for terms --
+# ISODE is openly available but not public domain, and not an SPDX identifier.
 
 RUN mkdir -p /usr/local/etc/isode-init
 RUN mkdir -p /var/db/tmp

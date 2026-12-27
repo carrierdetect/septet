@@ -159,7 +159,6 @@ RemoteSystemsTempFiles/
 [A-Z]*
 !/[A-Z]*
 !*/Makefile
-!Chart.yaml
 !tests/Makefile
 
 # Unity unit tests
@@ -461,3 +460,6 @@ tsap/tsapvrsn.c
 tsap/version.local
 
 util/inst-man.sh
+# Quipu writes its EDB tree here under docker-compose; keep the directory, not the data.
+/docker/db/*
+!/docker/db/.gitkeep

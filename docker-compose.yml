@@ -1,5 +1,4 @@
 # This is a Docker Compose file for deploying this project.
-version: '3.7'
 
 services:
   quipu:
@@ -8,15 +7,13 @@ services:
       dockerfile: quipu.dockerfile
     tty: true
     labels:
-      author: Wildboar Software
       app: quipu
-      version: "8.1"
     ports:
       - '17003:17003/tcp'
     volumes:
       - type: bind
         source: ./docker/db
-        target: /usr/local/etc/isode/quipu-db
+        target: /var/db/
         read_only: false
       - type: bind
         source: ./docker/quiputailor

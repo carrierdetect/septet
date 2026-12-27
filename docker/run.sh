@@ -3,9 +3,9 @@
 # If there are no database files...
 if [ ! -f /var/db/EDB ]; then
     # ...and there is a database in the init folder...
-    if [ -f /usr/local/etc/isode-db-init/EDB ]; then
+    if [ -f /usr/local/etc/isode-init/EDB ]; then
         # Copy the database from the database init folder.
-        cp /usr/local/etc/isode-db-init/* /var/db || exit 33
+        cp /usr/local/etc/isode-init/* /var/db || exit 33
     else # ...otherwise, just create an EDB file from a template.
         DSA_NAME=$(grep -oP 'mydsaname\s+.*' /usr/local/etc/isode/quiputailor | sed -e 's/^mydsaname\s\+//g')
         cat >> /var/db/EDB <<EOF

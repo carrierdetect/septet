@@ -1,0 +1,3 @@
+# Bind-mount target for the Quipu database (treedir /var/db/ in quiputailor).
+# Tracked so docker-compose has an existing source and Docker does not create
+# it root-owned on first run. Database files themselves are ignored.
