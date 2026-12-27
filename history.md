@@ -1,0 +1,146 @@
+# Where Septet comes from
+
+Septet is a fork of ISODE, by way of two earlier revivals. This file records
+that lineage and the evidence for it, because most of it is not written down
+anywhere else and several widely repeated claims about ISODE are wrong.
+
+Figures given as counts were measured from the trees themselves during the
+assessment that preceded the fork; they are reproducible from the repositories
+named.
+
+## ISODE, to 1992
+
+The ISO Development Environment was an implementation of the upper layers of
+the OSI stack — ACSE, ROSE, RTSE, the presentation and session layers, the
+ASN.1 compilers `pepy` and `pepsy`, and the X.500 directory implementation
+`quipu` — principally the work of Marshall T. Rose, with contributions from
+The MITRE Corporation, The Northrop Corporation, NYSERNet, Performance Systems
+International, University College London, The University of Nottingham, X-Tel
+Services and The Wollongong Group. Northrop provided the initial sponsorship;
+DARPA and the Rome Air Development Center funded part of the work under
+contract F30602-88-C-0016 to NYSERNet.
+
+**Release 8.0, 19 June 1992, was the last public release.** The tarball that
+circulated afterwards, and which every later revival starts from, is dated
+07-Jul-1992.
+
+### The 9.x that never was
+
+ISODE 9.x is often said to exist. It does not, and the reason is visible in the
+tree: **1,265 files carry an RCS header reading `Revision 9.0`**, all
+timestamped 1992/06/16, sitting directly above `Release 8.0`. The revision
+counter was simply ahead of the release number. No file anywhere in the tree
+carries a `Revision 10`.
+
+The release history leaves no room for one either. After 8.0 the ISODE
+Consortium numbered its work **IC R1** (March 1993), **IC R2** (June 1994) and a
+planned **IC R3** (June 1995) — never 9.x. The Consortium became Isode Ltd on
+20 May 1996 and the product went commercial, which is where the public trail
+ends.
+
+### 8.0.5
+
+Base 8.0 plus five patch tarballs. It adds 17 files and modifies 144. Of those
+144, only 27 are the conversion from `varargs.h` to `stdarg.h`; the other 117
+change something else, and of 791 added lines roughly 69% are code unrelated to
+varargs, 14% stdarg and prototypes, 11% comment, and 6% POSIX adjustments.
+
+In substance **8.0.5 is the Solaris 2 and Linux port**: `/usr/ccs/bin/make`
+detection throughout the `make` wrappers, `config/solaris.{h,h.ucb,make}`, and
+changes of the form `getdtablesize()` → `sysconf(_SC_OPEN_MAX)`.
+
+Its stdarg conversion is defective in three places. `pepy/pepy.c`,
+`pepy/posy.c` and `rosy/rosy.c` each name `fmt` as the first parameter of
+`pyyerror` while keeping the `va_arg (ap, YP)` line that the old `va_alist`
+form required, so the first argument is fetched twice and the second is lost.
+`rosy.c`'s copy also lost its `va_list ap;` declaration, so that file cannot
+compile on any compiler.
+
+## The licence, and the manual
+
+ISODE's per-file notice says only that use is "subject to the restrictions of a
+license agreement" and refers the reader to "the Preface in the User's Manual"
+— a document absent from every circulating tarball, which is why the licensing
+position was unclear for years.
+
+The manual is not lost. **Wildboar's tree carries it**: `doc/volume1.pdf`
+through `volume5.pdf`, plus `user.pdf`, `administrator.pdf`, `quick.pdf` and
+`isode-8-update.pdf`. Volume 1, *Application Services*, holds the Preface.
+
+Its terms: ISODE is "openly available but is NOT in the public domain";
+commercial use is explicitly encouraged; permission is granted to use, copy,
+modify and distribute without fee, on condition that the notice and the
+reference to it are **retained unaltered in each module**, that contributors'
+names are not used in advertising or publicity without written permission, and
+that all contributors are held harmless, everything being supplied as-is.
+
+That is effectively BSD-3-Clause. Jonathan Wilbur, who transcribed it, calls it
+"basically identical to the MIT license"; the non-endorsement clause makes
+BSD-3 the closer comparison. Neither assessment is a lawyer's.
+
+**Two corrections worth keeping on record.** Wikipedia and the Kampbell
+repository's own description both call ISODE 8.0 public domain; the licence text
+explicitly says it is not. And the per-file notices, which pristine 8.0 carries
+in 1,184 files and Kampbell's tree in 1,245, survive in exactly **1** file of
+Wildboar's after a commit of 2026-08-11 titled `clean up comments`. Restoring
+them is phase 1 of [plan.md](plan.md).
+
+## Kampbell, 2016
+
+Francis ANDRE, as `Kampbell`, began the first revival. The root commit of the
+line Septet descends from is his, 18 February 2016:
+
+```
+isode-8.0 dated 07-Jul-1992 from http://ftp.sunet.se/pub/network/isode/
+Reformatted with astyle -z2 -r -n --style=google -T -Z ./*.c
+```
+
+That second commit matters more than it looks: **the whole tree was
+reformatted**, so textual diffs against pristine 8.0 are meaningless from this
+point on, and folding in the 8.0.5 patches requires a semantic comparison
+file by file rather than `patch`.
+
+He worked on it from February to April 2016 — 58 commits, Cygwin fixes among
+them. `abcpro1` added 36 in July 2022, `zosrothko` 4, and Francisco A. Lozano 3,
+the last of those a Y2K fix merged as late as October 2026.
+
+The separate `Kampbell/isode-8.0` repository stands at 64 commits, last touched
+27 June 2022, and carries no licence file. Its conversion is unfinished: 48
+files still use `va_alist`, and its `pyyerror` has no return type.
+
+## Wildboar, 2022–2026
+
+Jonathan M. Wilbur picked the tree up on 21 November 2022 and did the bulk of
+the modernisation, 155 commits to August 2026, alongside 84 attributed to
+"Cursor Agent" — the recent work is AI-assisted, which is worth knowing when
+reading it.
+
+What he finished: the conversion to full prototypes and `stdarg.h` across 80
+files, with `pyyerror` corrected to `void pyyerror (YP yp, char* fmt, ...)`;
+the `*x = NULL` int-conversion idiom fixed at source; implicit declarations
+cleared out of `tsap/`, `dirent/` and `compat/`; minimal `UTF8String` support,
+added after integration testing against Meerkat DSA showed `dish` rejecting
+results containing them; a `LICENSE` transcribed from Volume 1; and the manual
+PDFs, `docker/`, `k8s/`, `tests/` and `include/`.
+
+The result builds. Against the same gcc 14 compile that gives pristine 8.0.5
+one error in `compat/general.c`, nineteen in `compat/tailor.c` and one in
+`psap/pe2ps.c`, Wildboar gives **none in any of the three** once the Makefile's
+own `-D` flags are supplied. That is the single strongest reason Septet starts
+here rather than from pristine.
+
+What it does not have: any of the 8.0.5 patches, being rooted at base 8.0 —
+including all three Solaris configuration files.
+
+## Septet, 2026
+
+Forked from `Wildboar-Software/isode` at `cc6b946`, 24 October 2026.
+
+The aim is a maintained ISODE: modern Linux and BSD first, built with cmake and
+properly packaged, while remaining buildable on the vintage platforms the suite
+was written for. See [plan.md](plan.md) for the tree layout and the order of
+work, and [README.md](README.md) for what Septet is.
+
+The name is not derived from ISODE deliberately: Isode Ltd trades today in this
+same category, so a name like `openisode` would be confusing in the one market
+where confusion matters. The heritage belongs in this file instead.

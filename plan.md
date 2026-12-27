@@ -242,7 +242,7 @@ git merge --allow-unrelated-histories upstream/develop
 All 340 upstream commits stay real ancestors, so `git merge upstream/develop`
 keeps working, attribution survives, and Septet stays one repository with the
 docs beside the tree they describe. Only `README.md` collides; `CLAUDE.md`,
-`fork.md`, `isonet.md` and `port/` are clear.
+`plan.md`, `isonet.md` and `port/` are clear.
 
 Then **build it unmodified** by its own Docker/Ubuntu path and run its Unity
 tests. Everything after this changes files, and without a known-good reference

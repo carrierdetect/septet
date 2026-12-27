@@ -1,23 +1,29 @@
 # Septet: project brief
 
-An attempt to put an ISO/OSI networking stack on Plan 9: CLNS and TP4
-below, the ISODE application suite above. Period-correct 1980s networking
-on an operating system that was, in part, a reaction against it. The
-application half has since grown a second aim of its own: a maintained fork
-of ISODE 8 that still builds on Plan 9 and vintage UNIX as well as on
-modern Linux and BSD.
+A maintained fork of ISODE 8, the OSI upper-layer suite: modern Linux and
+BSD first, properly built and packaged, with the vintage platforms the suite
+was written for kept buildable. **[README.md](README.md)** says what it is,
+**[plan.md](plan.md)** holds the tree layout and the order of work, and
+**[history.md](history.md)** records where the code comes from.
 
-As of 27 December 2026 the two halves sit at opposite ends. Above, fifteen
-ISODE modules build under APE on Plan 9 4e and `xtsapd` answers an ISO 8073
-class 0 connection request with a Connection Confirm over RFC 1006 — from a
-probe written here from the standards, not a third-party peer, so it is not
-yet interoperation. `port/` holds those patches and the build tooling;
-**[fork.md](fork.md)** is where the fork goes next. Below, CLNS and TP4 are
-still unwritten.
+Below the application suite sit the OSI lower layers — CLNS, ES-IS and TP4 —
+which remain an aim of the wider ISO/OSI work here and are still unwritten.
+ISODE needs none of them in order to run, which is the point set out under
+"The one thing to understand first" below and is worth understanding early.
+
+The project reached this point sideways. It began as an experiment in
+building ISODE on Plan 9, which went further than expected: as of 27 December
+2026 fifteen modules build under APE on Plan 9 4e and `xtsapd` answers an ISO
+8073 class 0 connection request with a Connection Confirm over RFC 1006 —
+from a probe written here from the standards, not a third-party peer, so it
+is not yet interoperation. That work lives in `port/` and was its own reward.
+It is not what Septet is for: a maintained ISODE was always the real aim, and
+Plan 9 is one vintage target among several rather than the point of the
+exercise.
 
 **[isonet.md](isonet.md)** is the source review the project started from and
-is still the substance; read it before anything else here. This file is the
-brief, not the detail.
+remains the substance on the lower layers. This file is the brief, not the
+detail.
 
 ## Status markers
 

@@ -1,0 +1,70 @@
+# Septet
+
+A maintained fork of **ISODE**, the ISO Development Environment: an
+implementation of the OSI upper layers — ACSE, ROSE, RTSE, the presentation and
+session layers, the ASN.1 compilers `pepy` and `pepsy`, and the `quipu` X.500
+directory.
+
+Septet aims to be an ISODE that still works: built and packaged properly on
+modern Linux and BSD, and still buildable on the platforms the suite was
+originally written for.
+
+## Why
+
+ISODE 8.0, released on 19 June 1992, was the last public release. It is a large
+and careful piece of work that implements standards still in use, and it has
+been effectively unbuildable for a long time: it is pre-ANSI C, and the idioms
+it leans on are ones modern compilers now reject as errors rather than warn
+about.
+
+Two revivals got it most of the way back. Francis ANDRE imported the tree in
+2016 and reformatted it; Jonathan Wilbur carried it from 2022 to 2026 through
+the conversion to prototypes and `stdarg.h`, and the result compiles cleanly
+under gcc 14. Septet continues from there, and the full lineage — along with
+the licensing position, the whereabouts of the manual, and why there was never
+an ISODE 9.x — is in **[history.md](history.md)**.
+
+## Status
+
+**Early.** The fork itself has not yet been taken; the planning is done and the
+work is sequenced. Nothing here is usable yet.
+
+- **[plan.md](plan.md)** — the tree layout, the build strategy for straddling
+  modern and vintage platforms, and the order of work.
+- **[history.md](history.md)** — where the code comes from and what is known
+  about its licensing.
+- **[isonet.md](isonet.md)** — a review of the ISO/OSI networking sources this
+  project started from, including the lower layers.
+- **`port/`** — patches and tooling from an experiment in building ISODE 8.0
+  under Plan 9's APE. It served its purpose as a proof that the suite still
+  runs; its general fixes fold into the tree, and the rest is kept for the
+  build traps it documents.
+
+## Platforms
+
+Modern Linux and BSD are the primary targets and the only ones gated by CI,
+with cmake, packaging and the test suite. Solaris, AIX and Plan 9 are kept
+buildable through ISODE's existing per-platform configuration, which is what it
+was designed for; they get the libraries and daemons, checked by hand. The
+tiers and what each promises are set out in [plan.md](plan.md).
+
+## Licence
+
+ISODE is openly available but **is not in the public domain**, a point often
+got wrong. It may be used, copied, modified and distributed without fee,
+including commercially, provided the per-file notice is retained unaltered,
+contributors' names are not used in publicity without permission, and all
+contributors are held harmless. The terms are effectively BSD-3-Clause; they
+come from the Preface to *The ISO Development Environment: User's Manual,
+Volume 1*, and are reproduced in `LICENSE`. See [history.md](history.md) for
+the provenance.
+
+New code written for Septet is BSD-3-Clause.
+
+## Credit
+
+ISODE was principally the work of **Marshall T. Rose**, with contributions from
+The MITRE Corporation, The Northrop Corporation, NYSERNet, Performance Systems
+International, University College London, The University of Nottingham, X-Tel
+Services and The Wollongong Group. The revivals Septet builds on are
+**Francis ANDRE**'s and **Jonathan M. Wilbur**'s.
