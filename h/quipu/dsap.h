@@ -1,0 +1,302 @@
+/* dsap.h - include file for directory service users (DS-USER) */
+
+#ifndef	_DSAP_
+#define	_DSAP_
+
+#ifndef	_MANIFEST_
+#include "manifest.h"
+#endif
+#ifndef	_GENERAL_
+#include "general.h"
+#endif
+
+#ifndef	_RoSAP_
+#include "rosap.h"		/* definitions for ROSE-USERs */
+#endif
+
+#ifndef	_RoNot_
+#include "ronot.h"		/* definitions for RoBIND-USERs */
+#endif
+
+#include "tsap.h"
+#include "quipu/common.h"
+#include "quipu/dsargument.h"
+
+/* An additional value for "asyn" parameters for interruptibility */
+#define ROS_INTR	-1
+
+/* Values used to convey response type throughout DSAP library */
+#define DS_RESULT	1
+#define DS_ERROR	2
+#define DS_REJECT	3
+
+struct DSAPstart {		/* D-BIND.INDICATION */
+	int	    ds_sd;		/* association descriptor */
+
+	int	    ds_ctx;		/* Directory protocol type */
+#define DS_CTX_X500_DAP	1
+#define DS_CTX_X500_DSP	2
+#define DS_CTX_QUIPU_DSP 3	/* Quipu has its own DSP context */
+#define DS_CTX_INTERNET_DSP 4	/* Internet also has its own DSP context */
+
+	int     ds_pctx_id;		/* Context identifier of directory AS */
+
+	struct AcSAPstart ds_start;	/* info from A-CONNECT.INDICATION */
+
+	struct ds_bind_arg ds_bind_arg; /* Decoded bind argument */
+};
+#define	DSFREE(ds) { \
+    ACSFREE (&(ds) -> ds_start); \
+    bind_arg_free (&(ds) -> ds_bind_arg); \
+}
+
+struct DSAPconnect {
+	int	    dc_sd;		/* association descriptor */
+
+	int	    dc_ctx;		/* Directory protocol type */
+
+	int     ds_pctx_id;		/* Context identifier of directory AS */
+
+	struct AcSAPconnect dc_connect;/* info from A-CONNECT.CONFIRMATION */
+
+	int	    dc_result;		/* result */
+	/* Uses general DS response type definitiions */
+
+	union {
+		struct ds_bind_arg	  dc_bind_res;
+		struct ds_bind_error	  dc_bind_err;
+	} dc_un;
+};
+#ifndef DCFREE
+#define	DCFREE(dc) { \
+    ACCFREE (&(dc) -> dc_connect); \
+    switch ((dc) -> dc_result) { \
+	case DS_RESULT: \
+	    bind_arg_free (&(dc) -> dc_un.dc_bind_res); \
+	    break; \
+	case DS_ERROR: \
+	    break; \
+	default: \
+	    break; \
+    } \
+}
+#endif
+
+struct DSAPrelease {		/* D-UNBIND.CONFIRMATION */
+	int	    dr_affirmative;	/* T   = connection released
+				   NIL = request refused */
+
+	int	    dr_reason;		/* reason for result */
+	/* Takes values from acr_reason */
+};
+
+struct DSAPabort {		/* D-ABORT.INDICATION */
+	int	    da_source;		/* abort source */
+#define	DA_USER		0	/* directory-user */
+#define	DA_PROVIDER	1	/* directory-provider */
+#define	DA_LOCAL	2	/*   local DPM */
+
+	int	    da_reason;		/* reason for failure */
+#define DA_NO_REASON	0	/* Ain't no reason to some things */
+#define DA_RO_BIND	1	/* Error from RO BIND routine called */
+#define DA_ROS		2	/* Error from ROS routine called */
+#define DA_ARG_ENC 	3	/* Error encoding argument */
+#define DA_RES_ENC 	4	/* Error encoding result */
+#define DA_ERR_ENC 	5	/* Error encoding error */
+#define DA_ARG_DEC 	6	/* Error decoding argument */
+#define DA_RES_DEC	7	/* Error decoding result */
+#define DA_ERR_DEC 	8	/* Error decoding error */
+#define DA_APP_CONTEXT	9	/* Unexpected application context */
+#define DA_PCDL		10	/* Unacceptable presentation context list */
+
+	/* diagnostics from provider */
+#define	DA_SIZE	512
+	int	    da_cc;		/* length */
+	char    da_data[DA_SIZE];	/* data */
+};
+
+struct DSAPinvoke {
+	int			  dx_id;	/* Operation identifier */
+	struct ds_op_arg	  dx_arg;	/* Decoded argument */
+};
+#define DXFREE(dx) \
+    op_arg_free (&((dx)->dx_arg))
+
+struct DSAPresult {
+	int			  dr_id;
+	struct ds_op_res	  dr_res;	/* Decoded argument */
+};
+#ifndef DRFREE
+#define DRFREE(dr) \
+    op_res_free (&((dr)->dr_res))
+#endif
+
+struct DSAPerror {
+	int			  de_id;
+	struct DSError	  de_err;	/* Decoded error */
+};
+#ifndef DEFREE
+#define DEFREE(de) \
+    op_res_free (&((de)->de_err))
+#endif
+
+struct DSAPpreject {
+	int	  dp_id;	/* Operation id or -1 */
+
+	int	    dp_source;		/* same values as DSAPabort.da_source */
+
+	int	    dp_reason;		/* reason for failure */
+#define DP_NO_REASON	0	/* Ain't no reason to some things */
+#define DP_ROS		1	/* ROSE error */
+#define DP_INVOKE	2	/* Failure during invocation */
+#define DP_RESULT	3	/* Failure during result */
+#define DP_ERROR	4	/* Failure during error */
+
+	/* diagnostics from provider */
+#define	DP_SIZE	512
+	int	    dp_cc;		/* length */
+	char    dp_data[DP_SIZE];	/* data */
+};
+
+struct DSAPfinish {
+	int	  df_reason;	/* Reason for unbinding */
+};
+#define DFFREE(df)
+
+struct DSAPindication {
+	int	    di_type;
+#define DI_INVOKE	1	/* DAP operation invocation received */
+#define DI_RESULT	2	/* DAP operation result received */
+#define DI_ERROR	3	/* DAP operation error received */
+#define DI_PREJECT	4	/* DAP operation rejected */
+#define	DI_FINISH	5	/* DAP UnBind received */
+#define	DI_ABORT	6	/* DAP association lost */
+	union {
+		struct DSAPinvoke	di_un_invoke;
+		struct DSAPerror	di_un_error;
+		/* This is used at the same time as the error struct in searches
+			struct DSAPresult	di_un_result;
+		*/
+		struct DSAPpreject	di_un_preject;
+		struct DSAPfinish	di_un_finish;
+		struct DSAPabort	di_un_abort;
+	} di_un;
+	struct DSAPresult	di_res;
+
+#define di_invoke di_un.di_un_invoke
+	/*
+	#define di_result di_un.di_un_result
+	*/
+#define di_error di_un.di_un_error
+#define di_preject di_un.di_un_preject
+#define di_finish di_un.di_un_finish
+#define di_abort di_un.di_un_abort
+};
+
+int	dsapreject (struct DSAPindication *di, ...);
+
+#ifndef	lint
+#ifndef	__STDC__
+#define	copyDSAPdata(base,len,d) \
+{ \
+    (void) copy_capped (base, d -> d/**/_data, (ptrdiff_t) (len), \
+			sizeof d -> d/**/_data, &d -> d/**/_cc); \
+}
+#else
+#define	copyDSAPdata(base,len,d) \
+{ \
+    (void) copy_capped (base, d -> d##_data, (ptrdiff_t) (len), \
+			sizeof d -> d##_data, &d -> d##_cc); \
+}
+#endif
+#else
+#define	copyDSAPdata(base,len,d)	bcopy (base, (char *) d, len)
+#endif
+
+extern char *dsapversion;
+
+int	DBindInit (int vecp, char **vec, struct DSAPstart *ds, struct DSAPindication *di);		/* D-BIND.INDICATION */
+
+int	DAsynBindRequest (void);	/* D-BIND.REQUEST (ARGUMENT) */
+int	DAsynBindRetry(void);	/* D-BIND-RETRY.REQUEST */
+
+int	DBindResult (int sd, OID context, AEI respondtitle, struct PSAPaddr *respondaddr, struct PSAPctxlist *ctxlist, int defctxresult, int prequirements, int srequirements, long isn, int settings, struct SSAPref *ref, struct ds_bind_arg *bind_res, int pctx_id, struct DSAPindication *di);		/* D-BIND.RESPONSE (RESULT) */
+int	DBindError (int sd, OID context, AEI respondtitle, struct PSAPaddr *respondaddr, struct PSAPctxlist *ctxlist, int defctxresult, int prequirements, int srequirements, long isn, int settings, struct SSAPref *ref, struct ds_bind_error *bind_err, int pctx_id, struct DSAPindication *di);		/* D-BIND.RESPONSE (ERROR) */
+int	DBindReject (struct DSAPstart *ds, int status, int reason, struct DSAPindication *di);		/* D-BIND.RESPONSE (REJECT) */
+
+int DUnBindRequest (int sd, int secs, struct DSAPrelease *dr, struct DSAPindication *di);	/* D-UNBIND.REQUEST */
+int DUnBindRetry (int sd, int secs, struct DSAPrelease *dr, struct DSAPindication *di);	/* D-BIND-RETRY.REQUEST (pseudo) */
+int	DUnBindResponse (void);	/* D-BIND.RESPONSE (RESULT) */
+
+int IspInvokeRequest (int sd, int id, struct ds_op_arg *arg, struct DSAPindication *di);
+int QspInvokeRequest (int sd, int id, struct ds_op_arg *arg, struct DSAPindication *di);
+
+char   *DErrString (void);		/* return DSAP error code in string form */
+
+int	dsaplose (struct DSAPindication *di, ...);
+
+int	select_context (OID app_ctx);
+int judge_ctxlist (struct PSAPctxlist *req_ctxlist, struct PSAPctxlist *ok_ctxlist);
+int find_ctx_id(struct PSAPctxlist * pcdl, OID ctx_oid);
+int check_dap_ctxlist (struct PSAPctxlist *ctxlist);
+int check_dsp_ctxlist (struct PSAPctxlist *ctxlist);
+int check_qsp_ctxlist (struct PSAPctxlist *ctxlist);
+int check_isp_ctxlist (struct PSAPctxlist *ctxlist);
+
+int ronot2dsaplose (struct DSAPindication * di, char * event, struct RoNOTindication * rni);
+int ros2dsaplose (struct DSAPindication *di, char *event, struct RoSAPpreject *rop);
+int ros2dsapreject (struct DSAPindication *di, char *event, struct RoSAPureject *rou);
+
+int DRejectRequest (int sd, int reason, int id);
+int DUAbortRequest (int sd, struct DSAPindication *di);
+int DRejectRequest (int sd, int reason, int id);
+
+void dsp_cache (struct DSArgument *arg, struct DSResult *res, char ctx, DN binddn);
+
+int td_log (struct TSAPdisconnect *td, char *event);
+void free_oid_table (void);
+
+int DWaitRequest (int ctx, int sd, int secs, struct DSAPindication *di);
+int DspAsynBindRequest (
+	struct PSAPaddr *calledaddr,
+	struct ds_bind_arg *bindarg,
+	int qos_maxtime,
+	struct DSAPconnect *dc,
+	struct DSAPindication *di,
+	int async
+);
+int QspAsynBindRequest (
+	struct PSAPaddr *calledaddr,
+	struct ds_bind_arg *bindarg,
+	int qos_maxtime,
+	struct DSAPconnect *dc,
+	struct DSAPindication *di,
+	int async
+);
+int DspAsynBindRetry (int sd, int do_next_nsap, struct DSAPconnect *dc, struct DSAPindication *di);
+int QspAsynBindRetry (int sd, int do_next_nsap, struct DSAPconnect *dc, struct DSAPindication *di);
+int IspAsynBindRequest (
+	struct PSAPaddr *calledaddr,
+	struct ds_bind_arg *bindarg,
+	int qos_maxtime,
+	struct DSAPconnect *dc,
+	struct DSAPindication *di,
+	int async
+);
+int IspAsynBindRetry (int sd, int do_next_nsap, struct DSAPconnect *dc, struct DSAPindication *di);
+int DUnBindAccept (int sd, struct DSAPindication *di);
+int DUnBindReject (int sd, int status, int reason, struct DSAPindication *di);
+int DapInvokeRequest (int sd, int id, struct DSArgument *arg, struct DSAPindication *di);
+int DspInvokeRequest (int sd, int id, struct ds_op_arg *arg, struct DSAPindication *di);
+int QspInvokeRequest (int sd, int id, struct ds_op_arg *arg, struct DSAPindication *di);
+int IspInvokeRequest (int sd, int id, struct ds_op_arg *arg, struct DSAPindication *di);
+int DapResultRequest (int sd, int id, struct DSResult *res, struct DSAPindication *di);
+int DspResultRequest (int sd, int id, struct ds_op_res *res, struct DSAPindication *di);
+int QspResultRequest (int sd, int id, struct ds_op_res *res, struct DSAPindication *di);
+int IspResultRequest (int sd, int id, struct ds_op_res *res, struct DSAPindication *di);
+int DapErrorRequest (int sd, int id, struct DSError *err, struct DSAPindication *di);
+int DspErrorRequest (int sd, int id, struct DSError *err, struct DSAPindication *di);
+int QspErrorRequest (int sd, int id, struct DSError *err, struct DSAPindication *di);
+int IspErrorRequest (int sd, int id, struct DSError *err, struct DSAPindication *di);
+
+#endif

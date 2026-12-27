@@ -1,0 +1,76 @@
+/* Linked list for string storage. */
+#include <stdlib.h>
+#include <string.h>
+#include "util.h"
+#include "sequence.h"
+void add_string_to_seq(char *string, stringCell *sequence);
+stringCell copy_string_seq(stringCell sequence);
+static void delete_from_seq(char *string, stringCell *sequence);
+void free_string_seq(stringCell *sequence);
+
+
+/*
+ * Insert a string into a sequence.
+ */
+void add_string_to_seq(char *string, stringCell *sequence) {
+	stringCell head = cell_alloc();
+	head->string = copy_string(string);
+	head->next = *sequence;
+	*sequence = head;
+}
+
+stringCell copy_string_seq(stringCell sequence) {
+	stringCell curr;
+	stringCell head;
+
+	if (sequence == NULLStrCell)
+		return NULLStrCell;
+	if (sequence != NULLStrCell)
+		head = curr = cell_alloc();
+	curr->next = NULLStrCell;
+	curr->string = copy_string(sequence->string);
+	sequence = sequence->next;
+	while (sequence != NULLStrCell) {
+		curr = curr->next = cell_alloc();
+		curr->next = NULLStrCell;
+		curr->string = copy_string(sequence->string);
+		sequence = sequence->next;
+	}
+	return head;
+}
+
+/*
+ * Delete a string from a sequence.
+ */
+void delete_from_seq(char *string, stringCell *sequence) {
+	stringCell curr_cell = *sequence;
+	stringCell last_cell = NULLStrCell;
+
+	while (curr_cell != NULLStrCell && strcmp(curr_cell->string, string) != 0) {
+		last_cell = curr_cell;
+		curr_cell = curr_cell->next;
+	}
+	if (curr_cell != NULLStrCell) {
+		if (last_cell == NULLStrCell)
+			*sequence = curr_cell->next;
+		else
+			last_cell->next = curr_cell->next;
+		curr_cell->next = NULLStrCell;
+		free_string_seq(&curr_cell);
+	}
+}
+
+/*
+ * Free a string sequence.
+ */
+void free_string_seq(stringCell *sequence) {
+	stringCell next_cell, curr_cell = *sequence;
+
+	while (curr_cell != NULLStrCell) {
+		free(curr_cell->string);
+		next_cell = curr_cell->next;
+		free((char *) curr_cell);
+		curr_cell = next_cell;
+	}
+	*sequence = NULLStrCell;
+}

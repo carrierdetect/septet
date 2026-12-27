@@ -1,0 +1,78 @@
+###############################################################################
+#
+# isotailor - ISODE tailoring file
+#
+#	This file is purposely not installed; it is an example only!
+#
+#
+# 
+#
+#
+# 
+#
+#
+#
+#
+# sync
+#
+#
+# rel7_2
+#
+#
+# "Release
+#
+#
+#
+# 
+# 
+###############################################################################
+
+###############################################################################
+#
+# Syntax:
+#
+#	<variable> : <value>
+#
+#	Arbitrary whitespace separates the two items
+#
+#	For the xsaplevels, <value> consists of any of the following
+#	(seperated by whitespace):
+#
+#		none		- does nothing
+#
+#		fatal		- fatal errors
+#
+#		exceptions	- exceptional events
+#
+#		notice		- informational notices
+#
+#				  remaining levels available under -DDEBUG
+#
+#		pdus		- PDU printing
+#
+#		trace		- program tracing
+#
+#		debug		- full debugging
+#
+#		all		- all of the above
+#
+###############################################################################
+
+compatlevel:	all
+compatfile:	-
+addrlevel:	all
+addrfile:	-
+tsaplevel:	all
+tsapfile:	-
+ssaplevel:	all
+ssapfile:	-
+psaplevel:	all
+psapfile:	-
+psap2level:	all
+psap2file:	-
+acsaplevel:	all
+acsapfile:	-
+rtsaplevel:	all
+rtsapfile:	-
+rosaplevel:	all
+rosapfile:	-

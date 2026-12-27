@@ -1,0 +1,285 @@
+/* util.c - General utility routines */
+
+#include <string.h>
+#include "quipu/util.h"
+#include "quipu/commonarg.h"
+#include "quipu/malloc.h"
+#include "tsap.h"
+#include <stdarg.h>
+#include <stdlib.h>
+
+extern LLog * log_dsap;
+extern char dsa_mode;
+
+char *SkipSpace (char *ptr) {
+	if (ptr == NULLCP)
+		return (NULLCP);
+	while ( isascii(*ptr) && isspace (*ptr))
+		ptr++;
+	return (ptr);
+}
+
+void StripSpace (char *b)
+/* copy b to a less spaces and comments */
+{
+	char *a;
+
+	if (*b == COMMENT ) {
+		*b = 0;
+		return;
+	}
+	while (isascii(*b) && (! isspace(*b)) && (*b))
+		b++;
+	if (!*b)
+		return;         /* nothing needs doing */
+	a = b;
+	for (;;) {
+		if (isascii(*b) && isspace (*b))
+			b++;
+		else if ( (!*b) || (*b == COMMENT))
+			break;
+		else
+			*a++ = *b++;
+	}
+	*a = 0;
+}
+
+void StripSpace2 (char *b)
+/* copy b to a less spaces and comments */
+{
+	char *a;
+
+	while (isascii(*b) && (! isspace(*b)) && (*b))
+		b++;
+	if (!*b)
+		return;         /* nothing needs doing */
+	a = b;
+	for (;;) {
+		if (isascii(*b) && isspace (*b))
+			b++;
+		else if (!*b)
+			break;
+		else
+			*a++ = *b++;
+	}
+	*a = 0;
+}
+
+char *TidyString2 (char *a) {
+	char * b;
+	char * c;
+	int i = 0;
+
+	/* removing multiple and trailing spaces */
+	c = a, b = a;
+	while (*a) {
+		if (isascii(*a) && isspace (*a)) {
+			*b = ' ';       /* make sure not a tab etc */
+			a++;
+			while (isascii(*a) && isspace (*a)) {
+				a++;
+				i = 1;
+			}
+			if (*a)
+				b++;
+			else
+				break;
+		}
+		if (i)
+			*b = *a;
+		a++, b++;
+	}
+	*b = 0;
+	if (*--b == '\n')
+		*b-- = 0;
+	if (*b == ' ')
+		*b = 0;
+	return (c);
+}
+
+char *TidyString (char *a) {
+	char * b;
+	char * c;
+	int i = 0;
+
+	if (!*a)
+		return (a);
+	/* remove white space from front of string */
+	while (isascii(*a) && isspace (*a))
+		a++;
+	/* removing multiple and trailing spaces */
+	c = a, b = a;
+	while (*a) {
+		if (isascii(*a) && isspace (*a)) {
+			*b = ' ';       /* make sure not a tab etc */
+			a++;
+			while (isascii(*a) && isspace (*a)) {
+				a++;
+				i = 1;
+			}
+			if (*a)
+				b++;
+			else
+				break;
+		}
+		if (i)
+			*b = *a;
+		a++, b++;
+	}
+	*b = 0;
+	if (*--b == '\n')
+		*b-- = 0;
+	if (*b == ' ')
+		*b = 0;
+	return (c);
+}
+
+int test_prim_pe (PE pe, PElementClass class, PElementID id)
+{
+	if (pe == NULLPE)
+		return FALSE;
+	if (pe->pe_form != PE_FORM_PRIM) {
+		LLOG (log_dsap,LLOG_EXCEPTIONS,("Primative Attribute Value expected"));
+		return FALSE;
+	}
+	if ( PE_ID (pe -> pe_class, pe -> pe_id) != PE_ID (class, id) ) {
+		LLOG (log_dsap,LLOG_EXCEPTIONS,("Bad class/ID in Attribute Value"));
+		return FALSE;
+	}
+	return (TRUE);
+}
+
+#ifndef lint
+void ps_printf (PS ps, char *fmt, ...) {
+	extern int std_flush (PS ps);
+	va_list ap;
+	va_start (ap, fmt);
+#ifdef VSPRINTF
+	if (ps->ps_flushP == std_flush) {
+		if (vfprintf ((FILE *)ps->ps_addr, fmt, ap) == EOF)
+			ps->ps_errno = PS_ERR_IO;
+	} else
+#endif
+	{
+		char buffer [8192]; 	/* How big should this go !!! */
+		_asprintf (buffer,NULLCP, fmt,ap);
+		ps_print (ps,buffer);
+	}
+	va_end (ap);
+}
+#else
+/* VARARGS2 */
+void ps_printf (PS ps, char *fmt) {
+	ps_printf (ps,fmt);
+}
+#endif
+
+void fatal (int code, char *fmt) {
+	if (dsa_mode)
+		log_dsap -> ll_syslog = LLOG_FATAL;
+	LLOG (log_dsap,LLOG_FATAL,("Quipu failure (%d): %s",code,fmt));
+	stop_listeners ();
+	fflush (stdout);
+	fprintf (stderr,"Quipu failure (%d): %s\n",code,fmt);
+	exit (code);
+}
+
+static PS ps = NULLPS;
+
+void pslog (LLog *lp, int event, char *str, void (*func) (PS, caddr_t, int), caddr_t ptr) {
+	/* log info to pstream */
+	if (!(lp -> ll_events & event))
+		return;
+	if (ps == NULL
+			&& (((ps = ps_alloc (str_open)) == NULLPS)
+				|| str_setup (ps, NULLCP, BUFSIZ, 0) == NOTOK)) {
+		if (ps)
+			ps_free (ps), ps = NULLPS;
+		return;
+	}
+	(*func) (ps,ptr,EDBOUT);
+	ps_print (ps, " ");
+	*--ps -> ps_ptr = 0, ps -> ps_cnt++;
+	LLOG (lp,event,("%s: %s",str,ps->ps_base));
+	ps->ps_cnt = ps->ps_bufsiz;
+	ps->ps_ptr = ps->ps_base;
+}
+
+int stop_listeners (void) {
+	struct TSAPdisconnect	  td_s;
+	struct TSAPdisconnect	* td = &(td_s);
+
+	/* close all listeners */
+	TNetClose (NULLTA,td);
+}
+
+int quipu_pe_cmp (PE a, PE b)
+{
+	char *p,*q;
+	int j,i;
+
+	/* based on ISODE pe_cmp */
+	if ( a == NULLPE) {
+		if ( b == NULLPE )
+			return (0);
+		else
+			return (1);
+	}
+	if ( b == NULLPE)
+		return (-1);
+	if (a->pe_class != b->pe_class)
+		if (a->pe_class >  b->pe_class)
+			return (1) ;
+		else
+			return (-1);
+	if (a->pe_form != b->pe_form)
+		if (a->pe_form >  b->pe_form)
+			return (1) ;
+		else
+			return (-1);
+	if (a->pe_id != b->pe_id)
+		if (a->pe_id >  b->pe_id)
+			return (1) ;
+		else
+			return (-1);
+	switch ( a->pe_form ) {
+	case PE_FORM_ICONS:
+		if (a->pe_ilen != a->pe_ilen)
+			return (a->pe_ilen > b->pe_ilen ? 1 : -1);
+	case PE_FORM_PRIM:
+		if ( (i=a->pe_len) != b->pe_len)
+			if (  i > b->pe_len )
+				return (1);
+			else
+				return (-1);
+		p = (char *) a->pe_prim;
+		q = (char *) b->pe_prim;
+		for (j=0; j<i; j++) {
+			if (*p != *q)
+				if ( *p > *q )
+					return (1);
+				else
+					return (-1);
+			p++;
+			q++;
+		}
+		return (0) ;
+
+	case PE_FORM_CONS:
+		for (a=a->pe_cons,b=b->pe_cons; a; a=a->pe_next,b=b->pe_next)
+			if ((i = quipu_pe_cmp (a,b)) != 0)
+				return (i);
+		return (b ? 1 : 0);
+	default:
+		return (1);
+	}
+}
+
+struct acl_info *(*acl_fn)(void) = NULL;
+
+struct acl_info *acl_dflt (void) {
+	if (acl_fn == NULL)
+		return ((struct acl_info *) NULL);
+	else
+		return ((struct acl_info *)(*acl_fn)());
+}

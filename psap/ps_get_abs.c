@@ -1,0 +1,64 @@
+/* ps_get_abs.c - get absolute length */
+
+#include <stdio.h>
+#include "psap.h"
+
+int	ps_len_strategy = PS_LEN_SPAG;
+static int  ps_get_id (PE pe);
+static int  ps_get_len (PE pe);
+
+int ps_get_abs (PE pe) {
+	PElementLen len;
+	PE p;
+
+	switch (pe -> pe_form) {
+	case PE_FORM_PRIM:
+		len = pe -> pe_len;
+		break;
+	case PE_FORM_CONS:
+		len = 0;
+		for (p = pe -> pe_cons; p; p = p -> pe_next)
+			len += ps_get_abs (p);
+		switch (ps_len_strategy) {
+		case PS_LEN_SPAG:
+		default:
+			if (len <= PE_LEN_SMAX) {
+				pe -> pe_len = len;
+				break;
+			}		/* else fall */
+		case PS_LEN_INDF:
+			pe -> pe_len = PE_LEN_INDF;
+			len += 2;	/* for EOC */
+			break;
+		case PS_LEN_LONG:
+			pe -> pe_len = len;
+			break;
+		}
+		break;
+	case PE_FORM_ICONS:
+		return pe -> pe_len;
+	}
+	return (ps_get_id (pe) + ps_get_len (pe) + len);
+}
+
+static int ps_get_id (PE pe) {
+	int    i;
+	PElementID id;
+
+	if ((id = pe -> pe_id) < PE_ID_XTND)
+		return 1;
+	for (i = 1; id != 0; id >>= PE_ID_SHIFT)
+		i++;
+	return i;
+}
+
+static int ps_get_len (PE pe) {
+	int    i;
+	PElementLen len;
+
+	if ((len = pe -> pe_len) == PE_LEN_INDF || len <= PE_LEN_SMAX)
+		return 1;
+	for (i = 1; len > 0; len >>= 8)
+		i++;
+	return i;
+}

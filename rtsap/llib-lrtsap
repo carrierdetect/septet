@@ -1,0 +1,185 @@
+/* llib-lrtsap - lint library for -lrtsap */
+
+/* 
+ * 
+ *
+ *
+ * 
+ *
+ *
+ *
+ */
+
+
+
+
+
+#include "rtsap.h"
+
+/*    RTSE primitives */
+
+/* RT-OPEN.INDICATION */
+
+int	RtInit_Aux (int vecp, char **vec, struct RtSAPstart *rts, struct RtSAPindication *rti, OID oid)
+{
+    return RtInit_Aux (vecp, vec, rts, rti, oid);
+}
+
+/* RT-OPEN.RESPONSE */
+
+int	RtOpenResponse (int sd, int status, OID context, AEI respondtitle, struct PSAPaddr *respondaddr,
+	struct PSAPctxlist *ctxlist, int defctxresult, PE data, struct RtSAPindication *rti)
+{
+    return RtOpenResponse (sd, status, context, respondtitle, respondaddr,
+	ctxlist, defctxresult, data, rti);
+}
+
+/* RT-OPEN.REQUEST */
+
+int	RtOpenRequest2 (int mode, int turn, OID context, AEI callingtitle, AEI calledtitle,
+	struct PSAPaddr *callingaddr, struct PSAPaddr *calledaddr, struct PSAPctxlist *ctxlist, OID defctxname, PE data, struct QOStype *qos, OID oid,
+	struct RtSAPconnect *rtc, struct RtSAPindication *rti)
+{
+    return RtOpenRequest2 (mode, turn, context, callingtitle, calledtitle,
+	callingaddr, calledaddr, ctxlist, defctxname, data, qos, oid,
+	rtc, rti);
+}
+
+/* RT-CLOSE.REQUEST */
+
+int	RtCloseRequest (int sd, int reason, PE data, struct AcSAPrelease *acr, struct RtSAPindication *rti)
+{
+    return RtCloseRequest (sd, reason, data, acr, rti);
+}
+
+/* RT-CLOSE.RESPONSE */
+
+int	RtCloseResponse (int sd, int reason, PE data, struct RtSAPindication *rti)
+{
+    return RtCloseResponse (sd, reason, data, rti);
+}
+
+/* RT-U-ABORT.REQUEST */
+
+int	RtUAbortRequest (int sd, PE data, struct RtSAPindication *rti)
+{
+    return RtUAbortRequest (sd, data, rti);
+}
+
+/*    X.410 primitives */
+
+/* SERVER only */
+
+int	RtExec (
+	struct SSAPstart *ss,
+	struct RtSAPindication *rti,
+	char *arg1,
+	char *arg2,
+	IFP hook,
+#ifndef	IAE
+	int (*setperms) (struct isoservent *)
+#else
+	int (*setperms) (struct IAEntry *)
+#endif
+)
+{
+    return RtExec (ss, rti, arg1, arg2, hook, setperms);
+}
+
+/* .. */
+
+int	RtBInit (int vecp, char **vec, struct RtSAPstart *rts, struct RtSAPindication *rti)
+{
+    return RtBInit (vecp, vec, rts, rti);
+}
+
+/* RT-BEGIN.RESPONSE (X.410 OPEN.RESPONSE) */
+
+int	RtBeginResponse (int sd, int status, PE data, struct RtSAPindication *rti)
+{
+    return RtBeginResponse (sd, status, data, rti);
+}
+
+/* RT-BEGIN.REQUEST (X.410 OPEN.REQUEST) */
+
+int	RtBeginRequest2 (struct RtSAPaddr *called, struct RtSAPaddr *calling, int mode, int turn, PE data, struct RtSAPconnect *rtc, struct RtSAPindication *rti)
+{
+    return RtBeginRequest2 (called, calling, mode, turn, data, rtc, rti);
+}
+
+/* RT-END.REQUEST (X.410 CLOSE.REQUEST) */
+
+int	RtEndRequest (int sd, struct RtSAPindication *rti)
+{
+    return RtEndRequest (sd, rti);
+}
+
+/* RT-END.RESPONSE (X.410 CLOSE.RESPONSE) */
+
+int	RtEndResponse (int sd, struct RtSAPindication *rti)
+{
+    return RtEndResponse (sd, rti);
+}
+
+/* RT-TURN-PLEASE.REQUEST */
+
+int	RtPTurnRequest (int sd, int priority, struct RtSAPindication *rti)
+{
+    return RtPTurnRequest (sd, priority, rti);
+}
+
+/* RT-TURN-GIVE.REQUEST */
+
+int	RtGTurnRequest (int sd, struct RtSAPindication *rti)
+{
+    return RtGTurnRequest (sd, rti);
+}
+
+/* RT-TRANSFER.REQUEST */
+
+int	RtTransferRequest (int sd, PE data, int secs, struct RtSAPindication *rti)
+{
+    return RtTransferRequest (sd, data, secs, rti);
+}
+
+/* RT-WAIT.REQUEST (pseudo) */
+
+int	RtWaitRequest (int sd, int secs, struct RtSAPindication *rti)
+{
+    return RtWaitRequest (sd, secs, rti);
+}
+
+/* define vectors for INDICATION events */
+
+int	RtSetIndications (int sd, int (*indication)(int sd, struct RtSAPindication *rti), struct RtSAPindication *rti)
+{
+    return RtSetIndications (sd, indication, rti);
+}
+
+/* map association descriptors for select() */
+
+int	RtSelectMask (int sd, fd_set *mask, int *nfds, struct RtSAPindication *rti)
+{
+    return RtSelectMask (sd, mask, nfds, rti);
+}
+
+/* set downtrans upcall */
+
+int	RtSetDownTrans (int sd, int (*fnx)(int sd, char **base, int *len, int size, long ssn, long ack, struct RtSAPindication *rti), struct RtSAPindication *rti)
+{
+    return RtSetDownTrans (sd, fnx, rti);
+}
+
+/* set uptrans upcall */
+
+int	RtSetUpTrans (int sd, int (*fnx)(int sd, int type, caddr_t addr, struct RtSAPindication *rti), struct RtSAPindication *rti)
+{
+    return RtSetUpTrans (sd, fnx, rti);
+}
+
+/* return RtSAP error code in string form */
+
+char   *RtErrString (int c)
+{
+    return RtErrString (c);
+}

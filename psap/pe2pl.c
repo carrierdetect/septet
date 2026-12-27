@@ -1,0 +1,193 @@
+/* pe2pl.c - presentation element to presentation list */
+
+/* Presentation lists are a human-readable, unambiguous way of describing
+   a presentation element.
+
+    SYNTAX:		list	::	"(" class code arguments ")"
+
+			class	::	"UNIV" / "APPL" / "CONT" / "PRIV"
+
+			code	::	name / number
+
+			name	::	letter (letter / digit / dash)*
+
+			number	::	"0x" [0-f] [0-f]* /
+					"0" [0-7] [0-7]* /
+					[1-9] [0-9]* /
+					"\"" (IA5 subset)* "\""
+
+			arguments::	primitive / constructor
+
+			primitive::	number number*
+
+			constructor::	list*
+
+   NOTE WELL:	A single "number" must be representable in no more than
+		(sizeof (int)) bytes.
+ */
+
+#include <ctype.h>
+#include <stdio.h>
+#include <string.h>
+#include <stdint.h>
+#include "psap.h"
+
+static int pe2pl_aux (PS ps, PE pe, int level);
+
+#define	bf_write()	\
+    do { \
+	int _n; \
+	if (sizet2int (strlen (buffer), &_n) != 0 \
+	    || ps_write (ps, (PElementData) buffer, _n) == NOTOK) \
+		return NOTOK; \
+    } while (0)
+
+int pe2pl (PS ps, PE pe) {
+	int     result;
+
+	if ((result = pe2pl_aux (ps, pe, 0)) != NOTOK)
+		result = ps_flush (ps);
+	return result;
+}
+
+static int pe2pl_aux (PS ps, PE pe, int level) {
+	int    i,
+		   ia5,
+		   ia5ok;
+	char  *bp;
+	char    buffer[BUFSIZ];
+	PE	    p;
+	PElementID id;
+	PElementData dp,
+				 ep,
+				 fp,
+				 gp;
+
+	sprintf (buffer, "%*s( %s ",
+			 level * 4, "", pe_classlist[pe -> pe_class]);
+	bf_write ();
+	switch (pe -> pe_class) {
+	case PE_CLASS_UNIV:
+		if ((int)(id = pe -> pe_id) < pe_maxuniv && (bp = pe_univlist[id])) {
+			{
+				int n;
+
+				if (sizet2int (strlen (bp), &n) != 0
+						|| ps_write (ps, (PElementData) bp, n) == NOTOK)
+					return NOTOK;
+			}
+		} else
+			goto no_code;
+		break;
+	case PE_CLASS_APPL:
+		if ((int)(id = pe -> pe_id) < pe_maxappl && (bp = pe_applist[id])) {
+			{
+				int n;
+
+				if (sizet2int (strlen (bp), &n) != 0
+						|| ps_write (ps, (PElementData) bp, n) == NOTOK)
+					return NOTOK;
+			}
+		} else
+			goto no_code;
+	case PE_CLASS_PRIV:
+		if ((int)(id = pe -> pe_id) < pe_maxpriv && (bp = pe_privlist[id])) {
+			{
+				int n;
+
+				if (sizet2int (strlen (bp), &n) != 0
+						|| ps_write (ps, (PElementData) bp, n) == NOTOK)
+					return NOTOK;
+			}
+		}			/* else fall */
+	case PE_CLASS_CONT:
+no_code:
+		;
+		sprintf (buffer, "0x%x", pe -> pe_id);
+		bf_write ();
+		break;
+	}
+	level++;
+	switch (pe -> pe_form) {
+	case PE_FORM_PRIM:
+	case PE_FORM_ICONS:
+		sprintf (buffer, " 0x%x%c",
+				 pe -> pe_len, pe -> pe_len ? '\n' : ' ');
+		bf_write ();
+		if (pe -> pe_len) {
+			ia5ok = 0;
+			if (pe -> pe_form == PE_FORM_PRIM
+					&& pe -> pe_class == PE_CLASS_UNIV)
+				switch (pe -> pe_id) {
+				case PE_PRIM_OCTS:
+				case PE_DEFN_IA5S:
+				case PE_DEFN_NUMS:
+				case PE_DEFN_PRTS:
+				case PE_DEFN_T61S:
+				case PE_DEFN_VTXS:
+				case PE_DEFN_VISS:
+				case PE_DEFN_GENT:
+				case PE_DEFN_UTCT:
+				case PE_DEFN_GFXS:
+				case PE_PRIM_ODE:
+				case PE_DEFN_GENS:
+					ia5ok = 1;
+					break;
+				default:
+					break;
+				}
+			for (ep = (dp = pe -> pe_prim) + pe -> pe_len; dp < ep;) {
+				if (min_len_cap (ep - dp, sizeof (int), &i) != 0)
+					return NOTOK;
+				if (ia5 = ia5ok) {
+					for (gp = (fp = dp) + i; fp < gp; fp++) {
+						switch (*fp) {
+						case ' ':
+							continue;
+						case '"':
+							break;
+						default:
+							if (iscntrl ((uint8_t) *fp)
+									|| isspace ((uint8_t) *fp)
+									|| (*fp & 0x80))
+								break;
+							continue;
+						}
+						ia5 = 0;
+						break;
+					}
+				}
+				sprintf (buffer, ia5 ? "%*s\"" : "%*s0x",
+						 level * 4, "");
+				bp = buffer + strlen (buffer);
+				while (i-- > 0) {
+					sprintf (bp, ia5 ? (i ? "%c" : "%c\"\n")
+							 : (i ? "%02x" : "%02x\n"), *dp++);
+					bp += strlen (bp);
+				}
+				bf_write ();
+			}
+		} else
+			level = 1;
+		break;
+	case PE_FORM_CONS:
+		if (p = pe -> pe_cons) {
+			if (ps_write (ps, (PElementData) "\n", (PElementLen) 1)
+					== NOTOK)
+				return NOTOK;
+			for (p = pe -> pe_cons; p; p = p -> pe_next)
+				if (pe2pl_aux (ps, p, level) == NOTOK)
+					return NOTOK;
+		} else {
+			if (ps_write (ps, (PElementData) " ", (PElementLen) 1)
+					== NOTOK)
+				return NOTOK;
+			level = 1;
+		}
+		break;
+	}
+	level--;
+	sprintf (buffer, "%*s)\n", level * 4, "");
+	bf_write ();
+	return OK;
+}

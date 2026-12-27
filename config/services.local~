@@ -1,0 +1,51 @@
+###############################################################################
+#
+# isoservices - ISODE Services Database
+#
+#	Mappings between services, selectors, and programs
+#
+#
+# 
+#
+#
+# 
+#
+#
+#
+#
+# sync
+#
+#
+# rel7_2
+#
+#
+# "Release
+#
+#
+#
+# 
+# 
+###############################################################################
+
+
+###############################################################################
+#
+# Syntax:
+#
+#	<provider>/<entity> <selector> <arg0> <arg1> ... <argn>
+#
+#	Each token is separated by LWSP, though double-quotes may be
+#	used to prevent separation
+#
+###############################################################################
+
+
+###############################################################################
+# locally defined services
+#	(this section is usually empty...)
+###############################################################################
+
+
+
+# local additions end here (do not remove this line)
+

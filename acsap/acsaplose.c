@@ -1,0 +1,100 @@
+/* acsaplose.c - ACPM: you lose */
+
+#include <stdio.h>
+#include <stdarg.h>
+#include <string.h>
+#include <strings.h>
+#include "ACS-types.h"
+#define	ACSE
+#include "acpkt.h"
+#include "tailor.h"
+#include "pvpdu.h"
+
+static int _acsaplose (
+	struct AcSAPindication *aci,
+	int reason,
+	char *what,
+	char *fmt,
+	va_list ap
+);
+
+int	acpktlose (struct assocblk*acb, ...) {
+	int	    reason,
+			result;
+	PE	    pe;
+	struct AcSAPindication *aci;
+	struct PSAPindication   pis;
+	struct type_ACS_ABRT__apdu pdus;
+	struct type_ACS_ABRT__apdu *pdu = &pdus;
+	va_list ap;
+
+	va_start (ap, acb);
+	aci = va_arg (ap, struct AcSAPindication *);
+	reason = va_arg (ap, int);
+	result = _acsaplose (aci, reason, NULLCP, NULLCP, ap);
+	va_end (ap);
+	if (acb == NULLACB || acb -> acb_fd == NOTOK)
+		return result;
+	if (acb -> acb_sversion == 1) {
+		if (PUAbortRequest (acb -> acb_fd, NULLPEP, 0, &pis) != NOTOK)
+			acb -> acb_fd = NOTOK;
+		return result;
+	}
+	pdu -> abort__source = int_ACS_abort__source_acse__service__provider;
+	pdu -> user__information = NULL;
+	pe = NULLPE;
+	if (encode_ACS_ABRT__apdu (&pe, 1, 0, NULLCP, pdu) != NOTOK) {
+		pe -> pe_context = acb -> acb_id;
+		PLOGP (acsap_log,ACS_ACSE__apdu, pe, "ABRT-apdu", 0);
+		if (PUAbortRequest (acb -> acb_fd, &pe, 1, &pis) != NOTOK)
+			acb -> acb_fd = NOTOK;
+	}
+	if (pe)
+		pe_free (pe);
+	return result;
+}
+
+int	acsaplose (struct AcSAPindication*aci, ...) {
+	int	    reason,
+			result;
+	char 	*what, *fmt;
+	va_list ap;
+
+	va_start (ap, aci);
+
+	reason = va_arg (ap, int);
+	what = va_arg (ap, char *);
+	fmt = va_arg (ap, char *);
+
+	result = _acsaplose (aci, reason, what, fmt, ap);
+
+	va_end (ap);
+
+	return result;
+}
+
+static int _acsaplose (
+	struct AcSAPindication *aci,
+	int reason,
+	char *what,
+	char *fmt,
+	va_list ap
+) {
+	char  *bp;
+	char    buffer[BUFSIZ];
+	struct AcSAPabort *aca;
+
+	if (aci) {
+		bzero ((char *) aci, sizeof *aci);
+		aci -> aci_type = ACI_ABORT;
+		aca = &aci -> aci_abort;
+		bp = buffer;
+		_asprintf (bp, what, fmt, ap);
+		bp += strlen (bp);
+		aca -> aca_source = ACA_LOCAL;
+		aca -> aca_reason = reason;
+		copyAcSAPdata (buffer, bp - buffer, aca);
+	}
+
+	return NOTOK;
+}

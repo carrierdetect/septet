@@ -1,0 +1,93 @@
+/* logger.h - logging routines */
+#ifndef	_LOGGER_
+#define	_LOGGER_
+
+#include "manifest.h"
+#include <stdarg.h>
+#ifdef PEPSY_VERSION
+#include "pepsy.h"
+#endif
+
+typedef struct  ll_struct {
+    char   *ll_file;		/* path name to logging file */
+
+    char   *ll_hdr;		/* text to put in opening line */
+    char   *ll_dhdr;		/* dynamic header - changes */
+
+    int	    ll_events;		/* interesting events */
+#define	LLOG_NONE	0
+#define	LLOG_FATAL	0x01	/*   fatal errors */
+#define	LLOG_EXCEPTIONS	0x02	/*   exceptional events */
+#define	LLOG_NOTICE	0x04	/*   informational notices */
+#define	LLOG_PDUS	0x08	/*   PDU printing */
+#define	LLOG_TRACE	0x10	/*   program tracing */
+#define	LLOG_DEBUG	0x20	/*   full debugging */
+#define	LLOG_ALL	0xff
+#define	LLOG_MASK \
+    "\020\01FATAL\02EXCEPTIONS\03NOTICE\04PDUS\05TRACE\06DEBUG"
+
+    int	    ll_syslog;		/* interesting events to send to syslog */
+				/*   takes same values as ll_events */
+
+    int     ll_msize;		/* max size for log, in Kbytes */
+
+    int     ll_stat;		/* assorted switches */
+#define	LLOGNIL		0x00
+#define	LLOGCLS		0x01	/*   keep log closed, except when writing */
+#define	LLOGCRT		0x02	/*   create log if necessary */
+#define	LLOGZER		0x04	/*   truncate log when limits reached */
+#define	LLOGERR		0x08    /*   log closed due to (soft) error */
+#define	LLOGTTY		0x10	/*   also log to stderr */
+#define	LLOGHDR		0x20    /*   static header allocated */
+#define	LLOGDHR		0x40    /*   dynamic header allocated */
+
+    int     ll_fd;		/* file descriptor */
+} LLog;
+
+#define	SLOG(lp,event,what,args) \
+if (lp -> ll_events & (event)) { \
+    (void) ll_log (lp, event, what, "%s", ll_preset args); \
+} \
+else
+
+#ifndef	LLOG
+#define	LLOG(lp,event,args)	SLOG (lp, event, NULLCP, args)
+#endif
+
+#ifdef	DEBUG
+#define	DLOG(lp,event,args)	SLOG (lp, event, NULLCP, args)
+#else
+#define	DLOG(lp,event,args)
+#endif
+
+int	ll_log (LLog*, ...);
+int	ll_printf (LLog*, ...);
+char   *ll_preset (char*, ...);
+
+int	ll_open (LLog *lp);
+int	_ll_log (LLog *lp, int event, char *what, char *fmt, va_list ap);
+int	ll_close (LLog *lp);
+
+void ll_hdinit (LLog *lp, char *prefix);
+void ll_dbinit (LLog *lp, char *prefix);
+
+int	ll_printf (LLog*, ...);
+int	ll_sync (LLog *lp);
+
+char *ll_preset (char* fmt, ...);
+
+int	ll_check (LLog *lp);
+
+int	ll_defmhdr (char *bufferp, char *headerp, char *dheaderp);
+int (*ll_setmhdr (int (*make_header_routine)(char *, char *, char *)))(char *, char *, char *);
+#endif
+
+/******************************/
+/* should be removed finally: */
+/******************************/
+
+#ifdef ULTRIX_X25_DEMSA
+/* for Trace Information of module names */
+#include <stdio.h>
+char our_global_buffer[BUFSIZ];
+#endif

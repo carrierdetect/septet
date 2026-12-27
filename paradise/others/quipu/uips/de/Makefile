@@ -1,0 +1,98 @@
+###############################################################################
+#   Instructions to Make, for compilation of PARADISE de interface
+###############################################################################
+
+###############################################################################
+# Programs and Libraries
+###############################################################################
+
+LIBES	=	$(TOPDIR)libdsap.a $(TOPDIR)libisode.a
+LLIBS   =	$(TOPDIR)llib-ldsap $(TOPDIR)llib-lisode
+
+###############################################################################
+# FILES
+###############################################################################
+
+CFILES	=	de.c bind.c init.c util.c filter.c people.c ou.c org.c loc.c \
+                country.c cname.c video.c list.c atts.c pager.c mapatt.c  \
+		dehelp.c rawinput.c mapphone.c fixedfilt.c ufnp.c deufn.c
+
+OFILES	=	de.o bind.o init.o util.o filter.o people.o ou.o org.o loc.o \
+                country.o cname.o video.o list.o atts.o pager.o mapatt.o \
+		dehelp.o rawinput.o mapphone.o fixedfilt.o ufnp.o deufn.o
+
+HFILES  =       bind.h config.h destrings.h namelist.h util.h \
+                cnamelist.h demanifest.h filter.h types.h mapatts.h \
+		mapphone.h query.h
+
+DEFILES =       debrowse decricket deex2 deorginfo dewelcome decommands \
+                dedept dehelp deperson dewildcards decountry deex1 deorg \
+       		detailor determtypes
+
+##############################################################
+# Here it is...
+##############################################################
+
+all:            de
+inst-all:       inst-de help
+install:        inst-all clean
+lint:           l-de
+
+###################################################################
+# de
+###################################################################
+
+inst-de:	$(BINDIR)de
+
+$(BINDIR)de:	xde
+		- if [ -f $@ ]; then cp $@ zxde; fi
+		-rm -f $@
+		cp xde $@
+		-@ls -gls $@
+		-@echo ""
+
+de:		xde
+		cp xde $@
+
+xde:		$(OFILES) $(LIBES)
+		$(LDCC) $(LDFLAGS) -o $@ $(OFILES) \
+			$(LIBDSAP) $(LIBISODE) $(LSOCKET) -ltermcap
+
+l-de:;		$(LINT) $(LFLAGS) $(CFILES) $(LLIBS) \
+			| grep -v "warning: possible pointer alignment problem"
+
+help:		$(ETCDIR)de/detailor
+		-cp -r etc/* $(ETCDIR)de
+		-@ls -gls $(ETCDIR)de
+
+$(ETCDIR)de/detailor: detailor
+		-mkdir $(ETCDIR)de
+		if [ -s $@ ]; \
+		    then exit 0; \
+		    else cp detailor $@; ls -gls $@; \
+		fi
+		if ln $(ETCDIR)de/detailor $(ETCDIR)de/detailor.old; \
+		    then rm -f $@ ; cp detailor $@; ls -gls $@; \
+		    else exit 0; \
+		fi
+
+detailor:
+
+##############################################################
+# termhelp
+##############################################################
+
+termhelp:	/etc/termcap
+		./dotermhelp
+		touch $@
+
+##############################################################
+# clean
+##############################################################
+
+clean:;         rm -f *.ph *.o *.a a.out _* x* z* *.orig core 
+		rm -f termhelp de/determtypes.orig
+
+grind:;         
+
+true:;

@@ -1,0 +1,74 @@
+/* pe_free.c - free a presentation element */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include "psap.h"
+#include "tailor.h"
+
+void pe_free (PE pe) {
+	PE p, q;
+	struct qbuf *qb, *qp;
+
+	if (!pe)
+		abort ();
+
+	if( pe->pe_refcnt < 0) {
+		DLOG (psap_log, LLOG_DEBUG,
+			  ("WARNING: duplicately free'd pe 0x%x!", pe));
+		return;
+	}
+
+	if (pe -> pe_refcnt-- > 0)
+		return;
+
+	switch (pe -> pe_form) {
+	case PE_FORM_PRIM:
+	case PE_FORM_ICONS:
+		if (pe -> pe_prim && !pe -> pe_inline)
+			PEDfree (pe -> pe_prim);
+		else if (pe -> pe_inline && Hqb) {
+			if(Fqb && (--Qbrefs == 0)) {
+				for (qb = Fqb; qb && (qb != Hqb); qb = qp) {
+					qp = qb -> qb_forw;
+					free ((char *) qb);
+				}
+				if (!qb)
+					abort ();
+				Fqb = Hqb = NULL;
+			}
+		}
+		break;
+
+	case PE_FORM_CONS:
+		for (p = pe -> pe_cons; p; p = q) {
+			q = p -> pe_next;
+			pe_free (p);
+		}
+		break;
+
+	default:
+		abort();
+		/* NOTREACHED */
+	}
+
+	if (pe -> pe_realbase)
+		free (pe -> pe_realbase);
+
+	pe_frees++;
+	pe -> pe_next = pe_list;
+	pe_list = pe;
+#ifdef	DEBUG
+	if (psap_log -> ll_events & LLOG_DEBUG) {
+		PE     *pep;
+
+		for (pep = &pe_active; p = *pep; pep = &p -> pe_link)
+			if (p == pe) {
+				*pep = p -> pe_link;
+				break;
+			}
+		if (!p)
+			DLOG (psap_log, LLOG_DEBUG,
+				  ("WARNING: free'd pe (0x%x) not on active list", pe));
+	}
+#endif
+}

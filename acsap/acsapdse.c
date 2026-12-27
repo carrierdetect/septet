@@ -1,0 +1,78 @@
+/* acsapdse.c - application entity info -- directory service interface */
+
+#include <stdio.h>
+#include <string.h>
+#include <strings.h>
+#include "DSE-types.h"
+#include "psap.h"
+#include "isoaddrs.h"
+#include "tailor.h"
+#include "acsap.h"
+#include "pvpdu.h"
+
+AEI str2aei_dse (char *string, char *context, int ontty, char *userdn, char *passwd);
+struct PSAPaddr *aei2addr_dse (AEI aei);
+
+static AEInfo aeis;
+static struct PSAPaddr pas;
+
+extern	PE    name2value_dase (char *name, char *context, int ontty, char *userdn, char *passwd, PE *real_name);
+
+PE	(*acsap_lookup) (char *name, char *context, int ontty, char *userdn, char *passwd, PE *real_name) = name2value_dase;
+
+AEI
+str2aei_dse (char *string, char *context, int ontty, char *userdn, char *passwd) {
+	char   *alias,
+		   name[BUFSIZ];
+	PE	    pe;
+	AEI aei = &aeis;
+	struct PSAPaddr *pa = &pas;
+	static int first_time = 1;
+
+	if (first_time)
+		first_time = 0;
+	else {
+		AEIFREE (aei);
+	}
+	bzero ((char *) aei, sizeof *aei);
+
+	if ((alias = alias2name (string)) == NULL)
+		alias = string;
+	strcpy (name, alias);
+
+	if (acsap_lookup == NULL) {
+		PY_advise (NULLCP, "str2aei_dse: acsap_lookup function not set");
+		SLOG (addr_log, LLOG_EXCEPTIONS, NULLCP, ("%s", PY_pepy));
+		return NULLAEI;
+	}
+
+	bzero ((char *) pa, sizeof *pa);
+	if (pe = (*acsap_lookup) (name, context, ontty, userdn, passwd,
+							  &aei -> aei_ap_title)) {
+		if (parse_DSE_PSAPaddr (pe, 1, NULL, NULLVP, (char *) pa) == NOTOK) {
+			SLOG (addr_log, LLOG_EXCEPTIONS, NULLCP,
+				  ("parse of presentationAddress failed: %s", PY_pepy));
+		} else
+			PLOG (addr_log, print_DSE_PSAPaddr, pe, "address", 1);
+
+		pe_free (pe);
+	} else
+		SLOG (addr_log, LLOG_EXCEPTIONS, NULLCP,
+			  ("directory returns no value"));
+
+	return (aei -> aei_ap_title ? aei : NULLAEI);
+}
+
+struct PSAPaddr *
+aei2addr_dse (AEI aei) {
+	struct PSAPaddr *pa;
+
+	if (aei != &aeis) {
+		SLOG (addr_log, LLOG_EXCEPTIONS, NULLCP,
+			  ("aei2addr_dse cache miss on %s", sprintaei (aei)));
+
+		return NULLPA;
+	}
+
+	return ((pa = &pas) -> pa_addr.sa_addr.ta_naddr > 0 ? pa : NULLPA);
+}

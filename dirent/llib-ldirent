@@ -1,0 +1,97 @@
+/* llib-ldirent - lint library for -ldirent */
+
+/* 
+ * 
+ *
+ *
+ * 
+ *
+ *
+ *
+ */
+
+/*
+ * This package was generously supplied by Doug Gwyn.  It is a public domain
+ * implementation of the SVR3 directory access routines.
+ *
+ * I have slightly edited the package to produce a stand-alone library
+ * (normally it updates libc.a).  The reason for this, is that the package
+ * is used primarily for ISODE's ftam responder, and it's too much heartburn
+ * to ask someone to reload libc.a just for that (sorry, doug!)
+ *
+ * I've also prepended a "_" to the names to avoid any conflicts with routines
+ * which might already be installed (especially for lint)
+ *
+ */
+
+
+
+#include "general.h"
+#include "manifest.h"
+#include "usr.dirent.h"
+
+
+#ifndef	GETDENTS
+/* open a directory stream */
+
+DIR    *opendir (char *name)
+{
+    return opendir (name);
+}
+
+
+/* read next entry from a directory stream */
+
+struct dirent *readdir (DIR *dp)
+{
+    return readdir (dp);
+}
+
+
+/* report directory stream position */
+
+off_t	telldir (DIR *dp)
+{
+    return telldir (dp);
+}
+
+
+/* reposition a directory stream */
+
+void	seekdir (DIR *dp, off_t loc)
+{
+    seekdir (dp, loc);
+}
+
+
+/* rewind a directory stream */
+
+void	rewinddir (DIR *dp)
+{
+    rewinddir (dp);
+}
+
+
+/* close a directory stream */
+
+int	closedir (DIR *dp)
+{
+    return closedir (dp);
+}
+
+
+/* get directory entries in a FS independent format */
+
+int	getdents (int fd, char *buffer, unsigned int n)
+{
+    return getdents (fd, buffer, n);
+}
+
+#endif
+
+/* get current working directory name */
+
+char   *getcwd (char *buffer, size_t n)
+{
+    return getcwd (buffer, n);
+}

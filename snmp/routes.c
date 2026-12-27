@@ -1,0 +1,440 @@
+/* routes.c - MIB support of the routing tables */
+/*
+ * Contributed by NYSERNet Inc.  This work was partially supported by the
+ * U.S. Defense Advanced Research Projects Agency and the Rome Air Development
+ * Center of the U.S. Air Force Systems Command under contract number
+ * F30602-88-C-0016.
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include "mib.h"
+#include "interfaces.h"
+#include "routes.h"
+static int _read_routes(void);
+
+
+int routeNumber = 0;
+struct rtetab  *rts = NULL;
+static struct rtetab **rtp;
+
+struct rtetab *rts_inet = NULL;
+#ifdef	BSD44
+struct rtetab *rts_iso = NULL;
+#endif
+
+static	int	first_time = 1;
+int	flush_rt_cache = 0;
+
+static int  get_route (struct rtentry *re);
+
+#ifdef LINUX
+static int _read_routes(void)
+{
+	FILE *f;
+	char line[256];
+	char ifname[20];
+	struct rtentry re;
+	int result;
+
+	f = fopen ("/proc/net/route", "r");
+	if (!f) {
+		advise (LLOG_EXCEPTIONS, "failed", "open /proc/net/route");
+		return NOTOK;
+	}
+	fgets(line, sizeof(line), f); /* header */
+	rts = NULL; rtp = &rts;
+	result = OK;
+	while (fgets(line, sizeof(line), f)) {
+		struct interface *is;
+		sscanf(line, "%20s %x %x %hx %hx %lx",
+				ifname,
+				&((struct sockaddr_in *) &re.rt_dst)->sin_addr.s_addr,
+				&((struct sockaddr_in *) &re.rt_gateway)->sin_addr.s_addr,
+				&re.rt_flags,
+				&re.rt_refcnt,
+				&re.rt_use);
+		for (is = ifs; is; is = is -> ifn_next) {
+			if (strncmp (is -> ifn_interface.ac_if.if_name, ifname, sizeof (ifname)) == 0) {
+				re.rt_ifp = &is -> ifn_interface.ac_if;
+				break;
+			}
+		}
+		if (get_route (&re) == NOTOK) {
+			result = NOTOK;
+			break;
+		}
+	}
+	fclose (f);
+	return result;
+}
+#endif
+
+int	get_routes (int offset) {
+	int   i;
+	int	    rthashsize,
+			tblsize;
+#ifdef	ultrix
+	struct rtentry **rtaddr,
+			   **rtnet,
+			   **rthost;
+#elif !defined(LINUX)
+	struct mbuf **rtaddr,
+			   **rtnet,
+			   **rthost;
+	struct nlist nzs;
+	struct nlist *nz = &nzs;
+#endif
+	struct rtetab  *rt,
+			   *rp;
+	static   int lastq = -1;
+
+	if (quantum == lastq)
+		return OK;
+	if (!flush_rt_cache
+			&& offset == type_SNMP_PDUs_get__next__request
+			&& quantum == lastq + 1) {			/* XXX: caching! */
+		lastq = quantum;
+		return OK;
+	}
+	lastq = quantum, flush_rt_cache = 0;
+	for (rt = rts; rt; rt = rp) {
+		rp = rt -> rt_next;
+		free ((char *) rt);
+	}
+	rts = rts_inet = NULL;
+#ifdef	BSD44
+	rts_iso = NULL;
+#endif
+	rtp = &rts, routeNumber = 0;
+#ifdef	BSD44
+	if (nl[N_RADIX_NODE_HEAD].n_value) {
+		if (get_radix_nodes () == NOTOK)
+			goto out1;
+		goto sort_routes;
+	}
+#endif
+#ifndef LINUX
+	if (getkmem (nl + N_RTHASHSIZE, (caddr_t) &rthashsize, sizeof rthashsize)
+			== NOTOK)
+		return NOTOK;
+	if (rthashsize == 0)		/* XXX: why is this? */
+		rthashsize = 8;
+	tblsize = rthashsize * sizeof *rtaddr;
+#ifdef	ultrix
+	if ((rtnet = (struct rtentry **) malloc ((unsigned) (tblsize))) == NULL
+			|| (rthost = (struct rtentry **) malloc ((unsigned) (tblsize)))
+			== NULL)
+#else
+	if ((rtnet = (struct mbuf **) malloc ((unsigned) (tblsize))) == NULL
+			|| (rthost = (struct mbuf **) malloc ((unsigned) (tblsize)))
+			== NULL)
+#endif
+		adios (NULLCP, "out of memory");
+	if (getkmem (nl + N_RTNET, (caddr_t) rtnet, tblsize) == NOTOK
+			|| getkmem (nl + N_RTHOST, (caddr_t) rthost, tblsize) == NOTOK)
+		goto out2;
+	nz -> n_name = "struct route";
+	for (rtaddr = rtnet; rtaddr; rtaddr = rthost, rthost = NULL) {
+		for (i = 0; i < rthashsize; i++) {
+#ifdef	ultrix
+			struct rtentry ree;
+			struct rtentry *re;
+			for (re = rtaddr[i];
+					nz -> n_value = (unsigned long) re;
+					re = ree.rt_next) {
+				if (getkmem (nz, (char *) &ree, sizeof ree) == NOTOK)
+					goto out2;
+				if (get_route (&ree) == NOTOK)
+					goto out2;
+#else
+			struct mbuf *m;
+			struct mbuf    ms;
+			struct rtentry *re;
+			for (m = rtaddr[i];
+					nz -> n_value = (unsigned long) m;
+					m = ms.m_next) {
+				if (getkmem (nz, (char *) &ms, sizeof ms) == NOTOK)
+					goto out2;
+#ifndef	BSD44
+				re = mtod (&ms, struct rtentry *);
+#else
+				re = (struct rtentry *) ms.m_dat;
+#endif
+				if (get_route (re) == NOTOK)
+					goto out2;
+#endif
+			}
+		}
+		free ((char *) rtaddr);
+	}
+#else
+	if (_read_routes() != OK)
+		advise (LLOG_EXCEPTIONS, "failed", "read routing table");
+#endif
+#ifdef	BSD44
+sort_routes:
+	;
+#endif
+	if (routeNumber > 1)
+		sort_rtetab ();
+	first_time = 0;
+	return OK;
+out2:
+	;
+#ifndef LINUX
+	free ((char *) rtnet);
+	free ((char *) rthost);
+#endif
+#ifdef	BSD44
+out1:
+	;
+#endif
+	for (rt = rts; rt; rt = rp) {
+		rp = rt -> rt_next;
+		free ((char *) rt);
+	}
+	rts = rts_inet = NULL;
+#ifdef	BSD44
+	rts_iso = NULL;
+#endif
+	return NOTOK;
+}
+
+static int  rt_compar (const void *p, const void *q) {
+	int	    i;
+	struct rtetab **a = (struct rtetab **) p;
+	struct rtetab **b = (struct rtetab **) q;
+
+	if ((i = (*a) -> rt_dst.sa.sa_family - (*b) -> rt_dst.sa.sa_family))
+		return (i > 0 ? 1 : -1);
+	return elem_cmp ((*a) -> rt_instance, (*a) -> rt_insize,
+					 (*b) -> rt_instance, (*b) -> rt_insize);
+}
+
+void sort_rtetab (void);
+void sort_rtetab (void) {
+	struct rtetab  *rt,
+			   **base,
+			   **rte;
+
+	if ((base = (struct rtetab **)
+				malloc_nmemb (routeNumber, sizeof *base))
+			== NULL)
+		adios (NULLCP, "out of memory");
+	rte = base;
+	for (rt = rts; rt; rt = rt -> rt_next)
+		*rte++ = rt;
+	{
+		size_t n;
+
+		if (int2sizet (routeNumber, &n) != 0)
+			adios (NULLCP, "too many routes");
+		qsort ((char *) base, n, sizeof *base, rt_compar);
+	}
+	rtp = base;
+	rt = rts = *rtp++;
+	rts_inet = NULL;
+#ifdef	BSD44
+	rts_iso = NULL;
+#endif
+	while (rtp < rte) {
+		switch (rt -> rt_dst.sa.sa_family) {
+		case AF_INET:
+			if (rts_inet == NULL)
+				rts_inet = rt;
+			break;
+#ifdef	BSD44
+		case AF_ISO:
+			if (rts_iso == NULL)
+				rts_iso = rt;
+			break;
+#endif
+		}
+		rt -> rt_next = *rtp;
+		rt = *rtp++;
+	}
+	switch (rt -> rt_dst.sa.sa_family) {
+	case AF_INET:
+		if (rts_inet == NULL)
+			rts_inet = rt;
+		break;
+#ifdef	BSD44
+	case AF_ISO:
+		if (rts_iso == NULL)
+			rts_iso = rt;
+		break;
+#endif
+	}
+	rt -> rt_next = NULL;
+	free ((char *) base);
+}
+
+static int  get_route (struct rtentry *re) {
+	struct rtetab *rt,
+			   *rz;
+#ifdef	BSD44
+	union sockaddr_un rtsock;
+	struct nlist nzs;
+	struct nlist *nz = &nzs;
+#endif
+	OIDentifier	oids;
+
+#ifdef	BSD44
+	nz -> n_name = "union sockaddr_un",
+		  nz -> n_value = (unsigned long) rt_key (re);
+	if (getkmem (nz, (caddr_t) &rtsock, sizeof rtsock) == NOTOK)
+		return NOTOK;
+#endif
+	if ((rt = (struct rtetab *) calloc (1, sizeof *rt)) == NULL)
+		adios (NULLCP, "out of memory");
+	rt -> rt_rt = *re;	    /* struct copy */
+#ifndef	BSD44
+	rt -> rt_dst.sa = re -> rt_dst;		/* struct copy */
+	rt -> rt_gateway.sa = re -> rt_gateway;	/* .. */
+#else
+	rt -> rt_dst = rtsock;			/* struct copy */
+	nz -> n_name = "union sockaddr_un",
+		  nz -> n_value = (unsigned long) re -> rt_gateway;
+	if (getkmem (nz, (caddr_t) &rt -> rt_gateway, sizeof rt -> rt_gateway)
+			== NOTOK)
+		return NOTOK;
+#endif
+	rt -> rt_type = (rt -> rt_rt.rt_flags & RTF_GATEWAY)
+					? TYPE_REMOTE : TYPE_DIRECT;
+	switch (rt -> rt_dst.sa.sa_family) {
+	case AF_INET:
+		rt -> rt_insize =
+			ipaddr2oid (rt -> rt_instance, &rt -> rt_dst.un_in.sin_addr);
+		if (rts_inet == NULL)	/* in case routeNumber == 1 */
+			rts_inet = rt;
+		break;
+#ifdef	BSD44
+	case AF_ISO:
+		rt -> rt_insize =
+			clnpaddr2oid (rt -> rt_instance,
+						  &rt -> rt_dst.un_iso.siso_addr);
+		if (rts_iso == NULL)	/* in case routeNumber == 1 */
+			rts_iso = rt;
+		break;
+#endif
+
+	default:
+		bzero ((char *) rt -> rt_instance, sizeof rt -> rt_instance);
+		rt -> rt_insize = 0;
+		break;
+	}
+	for (rz = rts; rz; rz = rz -> rt_next)
+		if (rz -> rt_dst.sa.sa_family == rt -> rt_dst.sa.sa_family
+				&& elem_cmp (rz -> rt_instance, rz -> rt_insize,
+							 rt -> rt_instance, rt -> rt_insize) == 0)
+			break;
+	if (rz) {
+		if (first_time) {
+			oids.oid_elements = rt -> rt_instance;
+			oids.oid_nelem = rt -> rt_insize;
+			advise (LLOG_EXCEPTIONS, NULLCP,
+					"duplicate routes for destination %d/%s",
+					rt -> rt_dst.sa.sa_family, sprintoid (&oids));
+		}
+		if (int2uint (++rz -> rt_magic, &rt -> rt_instance[rt -> rt_insize]) != 0)
+			adios (NULLCP, "route instance overflow");
+		rt -> rt_insize++;
+	}
+	*rtp = rt, rtp = &rt -> rt_next, routeNumber++;
+	if (debug && first_time) {
+		oids.oid_elements = rt -> rt_instance;
+		oids.oid_nelem = rt -> rt_insize;
+		advise (LLOG_DEBUG, NULLCP,
+				"add route: %d/%s on interface 0x%x with flags %d",
+				rt -> rt_dst.sa.sa_family, sprintoid (&oids), re -> rt_ifp,
+				re -> rt_flags);
+	}
+	return OK;
+}
+
+#ifdef	BSD44
+static int  get_radix_nodes (void) {
+	struct radix_node_head *rnh,
+			   head;
+	struct nlist nzs;
+	struct nlist *nz = &nzs;
+
+	if (getkmem (nl + N_RADIX_NODE_HEAD, (caddr_t) &rnh, sizeof rnh) == NOTOK)
+		return NOTOK;
+	while (rnh) {
+		nz -> n_name = "struct radix_node_head",
+			  nz -> n_value = (unsigned long) rnh;
+		if (getkmem (nz, (caddr_t) &head, sizeof head) == NOTOK)
+			return NOTOK;
+		rnh = head.rnh_next;
+		if (head.rnh_af == AF_UNSPEC)
+			continue;
+		if (get_radix_node (head.rnh_treetop) == NOTOK)
+			return NOTOK;
+	}
+	return OK;
+}
+
+static int  get_radix_node (struct radix_node *rn) {
+	struct radix_node rnode;
+	struct rtentry rtentry;
+	struct nlist nzs;
+	struct nlist *nz = &nzs;
+
+	for (;;) {
+		nz -> n_name = "struct radix_node",
+			  nz -> n_value = (unsigned long) rn;
+		if (getkmem (nz, (caddr_t) &rnode, sizeof rnode) == NOTOK)
+			return NOTOK;
+		if (rnode.rn_b < 0) {
+			if (!(rnode.rn_flags & RNF_ROOT)) {
+				nz -> n_name = "struct rtentry",
+					  nz -> n_value = (unsigned long) rn;
+				if (getkmem (nz, (caddr_t) &rtentry, sizeof rtentry) == NOTOK)
+					return NOTOK;
+				if (get_route (&rtentry) == NOTOK)
+					return NOTOK;
+			}
+			if (rn = rnode.rn_dupedkey)
+				continue;
+		} else {
+			if (get_radix_node (rnode.rn_l) == NOTOK
+					|| get_radix_node (rnode.rn_r) == NOTOK)
+				return NOTOK;
+		}
+		return OK;
+	}
+}
+#endif
+
+struct rtetab *get_rtent (unsigned int *ip, int len, struct rtetab *head, int isnext);
+struct rtetab *get_rtent (unsigned int *ip, int len, struct rtetab *head, int isnext) {
+	int	    family;
+	struct rtetab *rt;
+
+	if (head)
+		family = head -> rt_dst.sa.sa_family;
+	for (rt = head; rt; rt = rt -> rt_next)
+		if (rt -> rt_dst.sa.sa_family != family)
+			break;
+		else
+			switch (elem_cmp (rt -> rt_instance, rt -> rt_insize, ip, len)) {
+			case 0:
+				if (!isnext)
+					return rt;
+				if ((rt = rt -> rt_next) == NULL
+						|| rt -> rt_dst.sa.sa_family != family)
+					goto out;
+			/* else fall... */
+
+			case 1:
+				return (isnext ? rt : NULL);
+			}
+out:
+	;
+	flush_rt_cache = 1;
+	return NULL;
+}

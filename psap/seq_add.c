@@ -1,0 +1,30 @@
+/* seq_add.c - add an element to a sequence */
+
+#include <stdio.h>
+#include "psap.h"
+
+int seq_add (PE pe, PE r, int i) {
+	PE	   *p,
+	 q;
+
+	if (r == NULLPE)
+		return pe_seterr (pe, PE_ERR_NMEM, NOTOK);
+
+	if (i < 0)
+		i = pe -> pe_cardinal;
+	for (p = &pe -> pe_cons; q = *p; p = &q -> pe_next)
+		if (q -> pe_offset == i) {
+			r -> pe_next = q -> pe_next;
+			pe_free (q);
+			break;
+		} else if (q -> pe_offset > i) {
+			r -> pe_next = q;
+			break;
+		}
+
+	*p = r;
+	if ((r -> pe_offset = i) >= pe -> pe_cardinal)
+		pe -> pe_cardinal = i + 1;
+
+	return OK;
+}

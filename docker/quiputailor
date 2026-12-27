@@ -1,0 +1,6 @@
+oidtable	oidtable
+mydsaname	cn=toucan
+treedir     /var/db/
+logdir		/tmp/
+dsaplog		level=all sflags=tty
+update 		off

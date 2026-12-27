@@ -1,0 +1,146 @@
+/* llib-lrosap - lint library for -lrosap */
+
+/* 
+ * 
+ *
+ *
+ * Based on an TCP-based implementation by George Michaelson of University
+ * College London.
+ *
+ * 
+ *
+ *
+ *
+ */
+
+
+
+
+
+#include "rosap.h"
+
+
+/* SERVER only */
+
+int	RoExec (struct SSAPstart *ss, struct RoSAPindication *roi, char *arg1, char *arg2, IFP hook, IFP setperms)
+{
+    return RoExec (ss, roi, arg1, arg2, hook, setperms);
+}
+
+/* RO-BEGIN.INDICATION */
+
+int	RoInit (int vecp, char **vec, struct RoSAPstart *ros, struct RoSAPindication *roi)
+{
+    return RoInit (vecp, vec, ros, roi);
+}
+
+/* RO-BEGIN.RESPONSE */
+
+int	RoBeginResponse (int sd, int status, PE data, struct RoSAPindication *roi)
+{
+    return RoBeginResponse (sd, status, data, roi);
+}
+
+/* RO-BEGIN.REQUEST */
+
+int	RoBeginRequest (struct RoSAPaddr *called, PE data, struct RoSAPconnect *roc, struct RoSAPindication *roi)
+{
+    return RoBeginRequest (called, data, roc, roi);
+}
+
+/* RO-INVOKE.REQUEST */
+
+int	RoInvokeRequest (int sd, int op, int class, PE args, int invokeID, int *linkedID, int priority, struct RoSAPindication *roi)
+{
+    return RoInvokeRequest (sd, op, class, args, invokeID, linkedID, priority,
+		roi);
+}
+
+/* RO-RESULT.REQUEST */
+
+int	RoResultRequest (int sd, int invokeID, int op, PE result, int priority, struct RoSAPindication *roi)
+{
+    return RoResultRequest (sd, invokeID, op, result, priority, roi);
+}
+
+/* RO-ERROR.REQUEST */
+
+int	RoErrorRequest (int sd, int invokeID, int error, PE params, int priority, struct RoSAPindication *roi)
+{
+    return RoErrorRequest (sd, invokeID, error, params, priority, roi);
+}
+
+/* RO-U-REJECT.REQUEST */
+
+int	RoURejectRequest (int sd, int *invokeID, int reason, int priority, struct RoSAPindication *roi)
+{
+    return RoURejectRequest (sd, invokeID, reason, priority, roi);
+}
+
+/* RO-INVOKE.REQUEST (interruptable) */
+
+int	RoIntrRequest (int sd, int op, PE args, int invokeID, int *linkedID, int priority, struct RoSAPindication *roi)
+{
+    return RoIntrRequest (sd, op, args, invokeID, linkedID, priority, roi);
+}
+
+/* RO-WAIT.REQUEST (pseudo) */
+
+int	RoWaitRequest (int sd, int secs, struct RoSAPindication *roi)
+{
+    return RoWaitRequest (sd, secs, roi);
+}
+
+/* RO-END.REQUEST */
+
+int	RoEndRequest (int sd, int priority, struct RoSAPindication *roi)
+{
+    return RoEndRequest (sd, priority, roi);
+}
+
+/* RO-END.RESPONSE */
+
+int	RoEndResponse (int sd, struct RoSAPindication *roi)
+{
+    return RoEndResponse (sd, roi);
+}
+
+
+/* define vectors for INDICATION events */
+
+int	RoSetIndications (int sd, IFP indication, struct RoSAPindication *roi)
+{
+    return RoSetIndications (sd, indication, roi);
+}
+
+
+/* map association descriptors for select() */
+
+int	RoSelectMask (int sd, fd_set *mask, int *nfds, struct RoSAPindication *roi)
+{
+    return RoSelectMask (sd, mask, nfds, roi);
+}
+
+
+/* bind underlying service */
+
+int	RoSetService (int sd, IFP bfunc, struct RoSAPindication *roi)
+{
+    return RoSetService (sd, bfunc, roi);
+}
+
+
+/* modify underyling service */
+
+int	RoSetThorn (int sd, struct RoSAPindication *roi)
+{
+    return RoSetThorn (sd, roi);
+}
+
+
+/* return RoSAP error code in string form */
+
+char   *RoErrString (int c)
+{
+    return RoErrString (c);
+}

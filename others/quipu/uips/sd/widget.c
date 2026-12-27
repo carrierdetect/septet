@@ -1,0 +1,786 @@
+/* widget.c - Provides the screen and widget code */
+
+/*
+ * 
+ */
+
+/*    This file has been modified by Damanjit Mahl @ Brunel University
+ */
+
+/*****************************************************************************/
+/* File:	widget.c
+/* Author:	Paul Sharpe @ GEC Research, Hirst Research Centre.
+/* Date:	August 12, 1988.
+/* Function:	Provides the screen and widget code.
+/*
+/* DISCLAIMER:
+/* This source file is deemed to be public domain: any person may use the
+/* code in any way, on two simple provisos -
+/*   1 - That this header remains in this file,
+/*   2 - It is accepted that neither the author, nor the authors employees
+/*       accept any responsibility for the use, abuse or misuse of the
+/*       contained code.
+/* No guarantee is made by the author to provide maintainance or up-grading
+/* of this source. However, any adaptations made to this file will be viewed
+/* at least with interest.
+/*****************************************************************************/
+
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#ifdef notanymore	/* SYS 5 symbol clashes with curses... */
+#include <sgtty.h>
+#endif
+#include "widget.h"
+#include <setjmp.h>
+#include <signal.h>
+#include "general.h"
+void setwidgets(WIDGET *thesewdgts, int y);
+
+
+#if defined(SYS5) || defined (_AIX)
+/* doupdate() call not in BSD curses */
+#define QUICKREFRESH
+#endif
+
+#ifdef QUICKREFRESH
+#define wrefresh(x)	wnoutrefresh(x)
+#ifdef refresh
+#undef refresh
+#endif
+#define refresh		doupdate
+#endif /* QUICKREFRESH */
+
+extern char *filtvalue[];
+extern unsigned int typeindx;
+extern int *av_typeindx;
+
+void get_listed_object(char number, WIDGET *wdgt), scrollbar(int command);
+
+struct active {
+	int		count;
+	WIDGET	*widgets[MAXACTIVE];
+	char	lastindex[MAXACTIVE];
+	WINDOW	*text[MAXACTIVE];
+} activelist;
+
+char command;
+WINDOW *Text;
+int text_height;
+jmp_buf	env;
+
+void initwidgets (void) {
+	initscr();
+	noecho();
+	crmode();
+	Text = stdscr;
+	typetoggled = 0;
+	activelist.count = 0;
+}
+
+void textfresh (void) {
+	wrefresh (Text);
+}
+
+void setwidgets(WIDGET *thesewdgts, int y) {
+	currwidgets = thesewdgts;
+	lowy = posnwidgets(thesewdgts, y);
+	Text = newwin(LINES-1-lowy, COLS-3, lowy, 3);
+	text_height = LINES-1-lowy;
+#ifndef QUICKREFRESH
+	refresh();
+#endif /* QUICKREFRESH */
+	scrollok(Text, FALSE);
+	wrefresh(Text);
+	makewidgets(thesewdgts);
+	activewidget(thesewdgts, Text);
+	rfrshwidgets(thesewdgts);
+}
+
+int linec (void) {
+	return (int) LINES;
+}
+
+int gety (void) {
+	int y,x;
+	getyx(Text, y, x);
+	/* Get rid of lint warning */
+	x = x + 1;
+	return y + lowy;
+}
+
+/* Determine the positions of the widgets: return the lowest point */
+int posnwidgets(WIDGET thesewdgts[], int starty) {
+	int	cnt = 0, x = 0, hght = WDGTHGHT;
+
+	/* If no explicit position provided, put on the next level */
+	if (starty < 0)
+		starty = lowesty();
+	/* Set the position of the widgets, as dynamically as possible */
+	while (thesewdgts[cnt].type != FINISH) {
+		if (thesewdgts[cnt].type != DUMMY) {
+			/* If the widget is a scrollbar put on a new line */
+			if (thesewdgts[cnt].type == SCROLLBAR) {
+				starty += WDGTHGHT;
+				hght = LINES - starty;
+				x = 0;
+			} else
+				/* If the initial structure y-value is CRNL, put on a new line */
+				if (thesewdgts[cnt].y == CRNL) {
+					starty += WDGTHGHT;
+					hght = WDGTHGHT;
+					x = 0;
+				}
+			/* If we ain't got a width, make one based on the type/label-length */
+			if (thesewdgts[cnt].wdth <= 0)
+				setwdgtwdth(&thesewdgts[cnt], x);
+			/* If the widget won't fit, start a new line of widgets */
+			if (x + thesewdgts[cnt].wdth > COLS) {
+				starty += WDGTHGHT;
+				x =  0;
+			}
+			thesewdgts[cnt].x = x;
+			thesewdgts[cnt].y = starty;
+			thesewdgts[cnt].hght = hght;
+			x += thesewdgts[cnt].wdth;
+			++cnt;
+		} else
+			++cnt;
+	}
+	return(starty);
+}
+
+/* Create the widgets: return the number of widgets */
+void makewidgets(WIDGET wdgts[]) {
+	int		cnt = 0;
+	WIDGET		*wdgt;
+
+	/* Now try to make, box and label the widget windows */
+	while (wdgts[cnt].type != FINISH) {
+		if (wdgts[cnt].type != DUMMY) {
+			wdgt = &wdgts[cnt++];
+			wdgt->wndw = newwin(wdgt->hght,wdgt->wdth,wdgt->y,wdgt->x);
+			boxwdgt(wdgt, '-', '|');
+			printwdgt(wdgt);
+		} else ++cnt;
+	}
+}
+
+/* Set a widgets width, based on the TYPE of widget and label length */
+void setwdgtwdth(WIDGET *wdgt, int currx) {
+	char	expand;
+	int	len = -1, cnt = -1;
+
+	if (expand = (wdgt->wdth == EXPAND))
+		wdgt->wdth = COLS - currx;
+	switch (wdgt->type) {
+	case LABEL:
+		len = strlen(wdgt->label) + 2;
+		if (wdgt->wdth < len)
+			if (expand)
+				wdgt->wdth = COLS;
+			else
+				wdgt->wdth = len;
+		break;
+
+	case DIALOG:
+		len = strlen(wdgt->label) + 2;
+		if (wdgt->dstrlen > DIALOGLEN)
+			len += DIALOGLEN;
+		else
+			len += wdgt->dstrlen;
+		if (wdgt->wdth < len) {
+			if (expand)
+				wdgt->wdth = COLS;
+			else
+				wdgt->wdth = len;
+		}
+		break;
+	case TOGGLE:
+		if (wdgt->tvalues == (char **)NULL)
+			wdgt->wdth = strlen(wdgt->label) + 2;
+		else {
+			while(wdgt->tvalues[++cnt] != (char *)NULL)
+				if ((int)strlen(wdgt->tvalues[cnt]) > len)
+					len = strlen(wdgt->tvalues[cnt]);
+			wdgt->wdth = strlen(wdgt->label) + len + 2;
+		}
+		break;
+	default:
+		wdgt->wdth = strlen(wdgt->label) + 2;
+		break;
+	}
+}
+
+/* Erase and remove the widgets, decrementing the activelist counter */
+void killwidgets(WIDGET *thesewdgts) {
+	int	cnt = 0;
+
+	while (thesewdgts[cnt].type != FINISH)
+		if (thesewdgts[cnt].type != DUMMY) {
+			wclear(thesewdgts[cnt].wndw);
+			wrefresh(thesewdgts[cnt++].wndw);
+		} else ++cnt;
+	cnt = 0;
+#ifndef QUICKREFRESH
+	wclear(Text);
+#endif /* QUICKREFRESH */
+	wrefresh(Text);
+	while (thesewdgts[cnt].type != FINISH)
+		if (thesewdgts[cnt].type != DUMMY)
+			delwin(thesewdgts[cnt++].wndw);
+		else ++cnt;
+	delwin(Text);
+	deleteactive();
+	Text = activelist.text[activelist.count-1];
+	if (Text != (WINDOW *)NULL)
+		wrefresh(Text);
+}
+
+/* THESE FUNCTIONS MANIPULATE THE ACTIVELIST ARRAY OF WIDGETS */
+
+/* This should check that the number of active widgets is not excessive, or
+ * have the activelist really as a linked list.
+ */
+void activewidget(WIDGET wdgts[], WINDOW *text) {
+	activelist.widgets[activelist.count] = wdgts;
+	activelist.text[activelist.count]    = Text;
+	++(activelist.count);
+}
+
+void deleteactive (void) {
+	if (activelist.count > 0)
+		--(activelist.count);
+}
+
+void activeindex (int indx) {
+	activelist.lastindex[activelist.count - 1] = indx;
+}
+
+/* Refresh each of the active widgets and the current text window */
+void redraw (void) {
+	int	i;
+
+#ifndef QUICKREFRESH
+	clearok(curscr,TRUE);
+#endif /* QUICKREFRESH */
+	for (i=0; i<activelist.count; i++)
+		rfrshwidgets(activelist.widgets[i]);
+	wrefresh(Text);
+}
+
+void rfrshwidgets(WIDGET *thesewdgts) {
+	int	i = 0;
+
+	while(thesewdgts[i].wndw != (WINDOW *)NULL && thesewdgts[i].type != DUMMY) {
+		touchwin(thesewdgts[i].wndw);
+		wrefresh(thesewdgts[i++].wndw);
+	}
+}
+
+/* Draw a perimeter box around WDGT, with horizontal char XCH etc */
+void boxwdgt(WIDGET *wdgt, char xch, char ych) {
+	int x, y;
+
+	mvwaddch(wdgt->wndw, 0, 0, '.');
+	for (x = 1; x < wdgt->wdth-1; x++)
+		waddch(wdgt->wndw, xch);
+	waddch(wdgt->wndw, '.');
+	mvwaddch(wdgt->wndw, 1, 0, ych);
+	for (y = 1; y < wdgt->hght-1; y++) {
+		mvwaddch(wdgt->wndw, y, 0, ych);
+		mvwaddch(wdgt->wndw, y, wdgt->wdth-1, ych);
+	}
+	mvwaddch(wdgt->wndw, wdgt->hght-1, 0, '`');
+	for (x = 1; x < wdgt->wdth-1; x++)
+		waddch(wdgt->wndw, xch);
+	waddch(wdgt->wndw, '\'');
+}
+
+/* THESE ROUTINES PRINT THE INDIVIDUAL WIDGET BOXES */
+
+/* Print a widgets label, dependant on the widget type */
+void printwdgt(WIDGET *wdgt) {
+	switch(wdgt->type) {
+
+	case LABEL:
+		printlabel(wdgt);
+		break;
+
+	case DIALOG:
+		printdialog(wdgt);
+		break;
+
+	case TOGGLE:
+		printtoggle(wdgt);
+		break;
+
+	default :
+		printcommand(wdgt);
+		break;
+	}
+}
+
+void printbar (int list_size, int first, int display_num) {
+	WIDGET * wdgt;
+	int cnt, bar_size, bar_pos=0, space_size;
+
+	for(cnt = 0; currwidgets[cnt].type != SCROLLBAR; cnt++) ;
+	wdgt = &currwidgets[cnt];
+	wclear(wdgt->wndw);
+	boxwdgt(wdgt, '-', '|');
+	space_size = wdgt->hght - 4;
+	if(display_num == list_size) {
+		bar_size = space_size;
+		bar_pos = 1;
+	} else {
+		bar_size = (display_num*space_size)/(list_size+1);
+		bar_size = bar_size? bar_size: 1;
+		while(!((list_size*bar_pos)/(first*(space_size+1)))) bar_pos++;
+	}
+	while((bar_size + bar_pos - 1) > space_size) {
+		bar_size--;
+	}
+	for(cnt = 0; cnt < bar_size; cnt++)
+		mvwaddch(wdgt->wndw, cnt+1+bar_pos, 1, '*');
+	mvwaddch(wdgt->wndw, 1, 1, ']');
+	mvwaddch(wdgt->wndw, wdgt->hght-2, 1, '[');
+	wrefresh(wdgt->wndw);
+}
+
+/* Print a LABEL widgets label string, dependant on the justification char */
+void printlabel(WIDGET *wdgt) {
+	int	x, labellen, wdgtlen;
+
+	labellen = strlen(wdgt->label);
+	wdgtlen = wdgt->wdth - 2;
+	if (labellen > wdgtlen)
+		wdgt->label[wdgtlen] = '\0';
+	if (wdgt->callch & CENTRE)
+		x = (wdgtlen - labellen)/2;
+	else if (wdgt->callch & LEFT)
+		x = 0;
+	else if (wdgt->callch & RIGHT)	x = wdgtlen - labellen;
+	mvwaddstr(wdgt->wndw,1,1+x,wdgt->label);
+	wrefresh(wdgt->wndw);
+}
+
+/* Print a DIALOG widget label: if it don't all fit, show the last part */
+void printdialog(WIDGET *wdgt) {
+	int	length, maxlen;
+	char	*showptr;
+
+	wclear(wdgt->wndw);
+	boxwdgt(wdgt, '-', '|');
+	if (wdgt->dstr != (char *)NULL) {
+		length = strlen(wdgt->dstr);
+		maxlen = wdgt->wdth - 4 - strlen(wdgt->label);
+		if (length > maxlen)
+			showptr = &(wdgt->dstr[length - maxlen]);
+		else
+			showptr = wdgt->dstr;
+		mvwprintw(wdgt->wndw, 1, 1, "%s%c%s",wdgt->label,
+				  (length > maxlen)?'<':' ',showptr);
+	}
+	wrefresh(wdgt->wndw);
+}
+
+/* Print a TOGGLE widget label, and the current toggle value */
+void printtoggle(WIDGET *wdgt) {
+	wclear(wdgt->wndw);
+	boxwdgt(wdgt, '-', '|');
+	if (wdgt->tvalues == (char **)NULL)
+		return;
+	mvwaddstr(wdgt->wndw,1,1,wdgt->label);
+	waddstr(wdgt->wndw,wdgt->tvalues[wdgt->tindx]);
+	wclrtoeol(wdgt->wndw);
+	mvwaddch(wdgt->wndw,1,wdgt->wdth-1,'|');
+	wrefresh(wdgt->wndw);
+}
+
+/* Print a COMMAND widget label */
+void printcommand(WIDGET *wdgt) {
+	mvwaddstr(wdgt->wndw,1,1,wdgt->label);
+	wrefresh(wdgt->wndw);
+}
+
+/* THESE ROUTINES GET AND REACT TO A USERS INPUT FROM THE KEYBOARD */
+
+/* Loop forever, calling widget callback functions when activated */
+void interact (void) {
+	int	ch, indx;
+	void		int_quit(int sig), jumpback(void);
+
+	for (;;) {
+		/* Get a character input, and set the interrupt jump vector */
+		setjmp(env);
+		signal(SIGINT, int_quit);
+		move(0,0);
+		wrefresh(Text);
+		refresh();
+		ch = getchar();
+		if (isupper(ch))
+			ch = tolower(ch);
+		signal(SIGINT, jumpback);
+		/* Allow the user to refresh the entire screen, with a CTRL-L */
+		if (ch == '\014') {
+			redraw();
+			scrollbar('\0');
+			continue;
+		}
+		/* Search through the current widgets for one matching that required */
+		command = ch;
+		indx = findactiveinput(ch);
+		if (indx >= 0)
+			docallback(indx);
+		ch = 0;
+	}
+}
+
+/* Find a callback 'ch' from the currently active set of widgets */
+int findactiveinput (int ch) {
+	int	indx;
+	WIDGET	*wdgts;
+
+	if (ch > 'z' || ch < 'a') {
+		switch (ch) {
+		case '1':
+		case '2':
+		case '3':
+		case '4':
+		case '5':
+		case '6':
+		case '7':
+		case '8':
+		case '9':
+			ch = '*';
+			break;
+		case '[':
+		case ']':
+			ch = '%';
+			break;
+		case '?':
+			ch = 'h';
+			break;
+		}
+	}
+	/* See whether the 'ch' exists in the currently active widgets */
+	wdgts = activelist.widgets[activelist.count - 1];
+	indx = getwidgetindex(wdgts, ch);
+	if (indx >= 0)
+		return(indx);
+	/* If not, check the previously active widgets, if possible */
+	if (activelist.count <= 1)
+		return(-1);
+	indx = getwidgetindex(activelist.widgets[activelist.count - 2], ch);
+	if (indx >= 0) {
+		killwidgets(activelist.widgets[activelist.count - 1]);
+		return(indx);
+	}
+	return(-1);
+}
+
+void docallback (int indx) {
+	WIDGET	*wdgts;
+
+	activeindex(indx);
+	wdgts = activelist.widgets[activelist.count - 1];
+	switch (wdgts[indx].type) {
+
+	case DIALOG:
+		if (command >= '1' && command <= '9')
+			get_listed_object (command, &wdgts[indx]);
+		else {
+			dialog(&wdgts[indx]);
+			(*wdgts[indx].callfn)();
+		}
+		break;
+
+	case TOGGLE:
+		toggle(&wdgts[indx]);
+		(*wdgts[indx].callfn)();
+		break;
+
+	case SCROLLBAR :
+		scrollbar(command);
+		break;
+
+	default:
+		(*wdgts[indx].callfn)();
+		break;
+	}
+}
+
+/* THESE ROUTINES SEARCH THE ACTIVE WIDGET SET FOR ONE SPECIFIED WIDGET */
+
+/* Find a widget based on the call-back character */
+WIDGET *getwidget(WIDGET wdgts[], int callch) {
+	int	indx;
+
+	indx = getwidgetindex(wdgts, callch);
+	if (indx >= 0) return(&(wdgts[indx]));
+	return((WIDGET *)NULL);
+}
+
+int getwidgetindex(WIDGET wdgts[], int callch) {
+	int	cnt = 0;
+
+	while (wdgts[cnt].type != FINISH) {
+		if (callch == wdgts[cnt].callch)  break;
+		++cnt;
+	}
+	if (wdgts[cnt].type != FINISH) return(cnt);
+	return(-1);
+}
+
+/* THESE ROUTINES MANIPULATE THE DIALOG WIDGETS */
+
+void dialog(WIDGET *wdgt) {
+	int		i, length, labellen, maxlen;
+	char		ch, *endptr, *showptr;
+	char		*blanks;
+
+	labellen = strlen(wdgt->label);	/* The length of the prompt string  */
+	length = strlen(wdgt->dstr);	/* The length of the current string */
+	maxlen = wdgt->wdth - 4 - labellen;	/* The maximum length of shown str  */
+	blanks = malloc((unsigned)(maxlen + 2));
+	for (i=0; i<maxlen; i++)
+		blanks[i] = ' ';
+	blanks[i] = '\0';
+	endptr = &(wdgt->dstr[length]);	/* The next character pos'n to fill */
+	*endptr = '\0';
+	if (length > maxlen)
+		showptr = &(wdgt->dstr[length - maxlen]);
+	else
+		showptr = wdgt->dstr;
+	mvwprintw(wdgt->wndw, 1, 1, "%s%c%s", wdgt->label,
+			  (length > maxlen)? '<' : ' ',
+			  showptr);
+	wrefresh(wdgt->wndw);
+#ifdef QUICKREFRESH
+	doupdate ();
+#endif /* QUICKREFRESH */
+	while ((ch = getchar() & 127) != '\n' && ch != '\r' && ch != '\f') {
+		if (ch == '\014') {			/* Allow for redrawing */
+			redraw();
+			continue;
+		}
+		if (ch == '\b' || ch == 127) {	/* Delete a character, with wrapping */
+			if (length == 0)
+				continue;
+			*(--endptr) = '\0';		/* Make the last character NULL */
+			if (showptr > wdgt->dstr)	/* We have parts of the string hidden */
+				--showptr;
+			--length;
+			if (length < maxlen) {	/* Only need to erase one character */
+				waddstr(wdgt->wndw,"\b \b");
+				wrefresh(wdgt->wndw);
+#ifdef QUICKREFRESH
+				doupdate ();
+#endif /* QUICKREFRESH */
+				continue;
+			}
+			/* We'll have to erase everything */
+			wprintw(wdgt->wndw, "\r|%s%c%s \b", wdgt->label,
+					(length <= maxlen)? ' ' : '<',
+					showptr);
+			wrefresh(wdgt->wndw);
+#ifdef QUICKREFRESH
+			doupdate ();
+#endif /* QUICKREFRESH */
+			continue;
+		}
+		if (ch == 21) {		/* ^U to delete the entire line of text */
+			length = 0;
+			endptr = wdgt->dstr;
+			*endptr = '\0';
+			showptr = wdgt->dstr;
+			wprintw(wdgt->wndw, "\r|%s %s\r|%s ", wdgt->label, blanks,
+					wdgt->label);
+			wrefresh(wdgt->wndw);
+#ifdef QUICKREFRESH
+			doupdate ();
+#endif /* QUICKREFRESH */
+			continue;
+		}
+		/* Otherwise, add the character if there is room and it ain't a control code */
+		if (length == 1024 || ch < 32)
+			continue;
+		if (length == wdgt->dstrlen) {
+			*endptr++ = ch;
+			*endptr = '\0';
+			setdialogstr(wdgt, showptr, wdgt->dstrlen);
+#ifdef QUICKREFRESH
+			doupdate ();
+#endif /* QUICKREFRESH */
+			continue;
+		}
+		*endptr++ = ch;
+		*endptr = '\0';
+		if (++length <= maxlen) {	/* Just add this character to the end */
+			waddch(wdgt->wndw, ch);
+			wrefresh(wdgt->wndw);
+#ifdef QUICKREFRESH
+			doupdate ();
+#endif /* QUICKREFRESH */
+			continue;
+		}
+		++showptr;
+		wprintw(wdgt->wndw, "\r|%s<%s", wdgt->label, showptr);
+		wrefresh(wdgt->wndw);
+#ifdef QUICKREFRESH
+		doupdate ();
+#endif /* QUICKREFRESH */
+	}
+	free(blanks);
+}
+
+void setdialogstr(WIDGET *wdgt, char *dstr, int maxlen) {
+	if (wdgt->type != DIALOG) return;
+	wdgt->dstr = dstr;
+	wdgt->dstrlen = maxlen;
+}
+
+int getdialogstr(WIDGET *wdgt, char str[])		/* 'str' must be long enough... */ {
+	if (wdgt->type != DIALOG || wdgt->dstr == (char *)NULL) return(FALSE);
+	strcpy(str, wdgt->dstr);
+	return(TRUE);
+}
+
+/* THESE ROUTINES MANIPULATE THE TOGGLE WIDGETS */
+
+void toggle(WIDGET *wdgt) {
+	WIDGET *vwdgt;
+	int av_indx;
+
+	if (wdgt->tvalues == (char **)NULL)
+		return;
+	if (wdgt == getwidget(currwidgets, 't')) {
+		typetoggled = 1;
+		vwdgt = getwidget(currwidgets, 's');
+		strcpy(filtvalue[wdgt->tindx], vwdgt->dstr);
+		av_indx = 0;
+		while (av_typeindx[av_indx] != wdgt->tindx && av_typeindx[av_indx] >= 0)
+			av_indx++;
+		if (av_typeindx[av_indx] == wdgt->tindx)
+			av_indx++;
+		if (av_typeindx[av_indx] < 0)
+			av_indx = 0;
+		wdgt->tindx = av_typeindx[av_indx];
+		strcpy(vwdgt->dstr, filtvalue[wdgt->tindx]);
+		typeindx = wdgt->tindx;
+		printdialog(vwdgt);
+	}
+	printtoggle(wdgt);
+}
+
+void settogglstrs(WIDGET *wdgt, char **togglstrs, int togglindx) {
+	if (wdgt->type != TOGGLE)
+		return;
+	wdgt->tvalues = togglstrs;
+	wdgt->tindx = togglindx;
+}
+
+int settogglindx(WIDGET *wdgt, int indx) {
+	int	i;
+
+	if (wdgt->type != TOGGLE || wdgt->tvalues == (char **)NULL)
+		return(FALSE);
+	for (i=0; i<indx; i++)
+		if (wdgt->tvalues[i] == (char *)NULL)
+			break;
+	if (i != indx)		/* There ain't that many toggle strings */
+		return(FALSE);
+	wdgt->tindx = indx;
+	return(TRUE);
+}
+
+int gettogglindx(WIDGET *wdgt) {
+	if (wdgt->type != TOGGLE || wdgt->tvalues == (char **)NULL)
+		return(-1);
+	return(wdgt->tindx);
+}
+
+int gettogglstr(WIDGET *wdgt, char str[])		/* 'str' must be long enough... */ {
+	if (wdgt->type != TOGGLE || wdgt->tvalues == (char **)NULL)
+		return(FALSE);
+	strcpy(str, wdgt->tvalues[wdgt->tindx]);
+	return(TRUE);
+}
+
+/* THESE ROUTINES MANIPULATE THE LABEL WIDGETS */
+
+void setlabel(WIDGET *wdgt, char *label) {
+	wdgt->label = label;
+}
+
+void getlabel(WIDGET *wdgt, char label[])		/* 'label' must be long enough... */ {
+	strcpy(label, wdgt->label);
+}
+
+/* MISCELLANEOUS FUNCTIONS */
+
+/* Try to locate the bottom of the last set of widgets displayed */
+int lowesty (void) {
+	int		cnt = 0;
+	WIDGET		*wdgts;
+
+	if (activelist.count <= 0)  return(0);
+	wdgts = activelist.widgets[activelist.count - 1];
+	while (wdgts[cnt].type != FINISH) ++cnt;
+	if (cnt == 0) return(0);
+	return((wdgts[cnt-1].y) + WDGTHGHT);
+}
+
+/* This satisfies the generalised printing structure */
+void wprint(WINDOW *here, char *fmt, char *a,char *b,char *c,char *d,char *e,char *f,char *g,char *h,char *i,char *j) {
+	wprintw(Text,fmt,a,b,c,d,e,f,g,h,i,j);
+	wrefresh(Text);
+}
+
+/* This can be called as a way for an application to print text */
+/* VARARGS1 */
+void tprint (char *fmt, char *a, char *b, char *c, char *d, char *e, char *f, char *g, char *h, char *i, char *j) {
+	wprintw(Text,fmt,a,b,c,d,e,f,g,h,i,j);
+	wrefresh(Text);
+}
+
+void xprint (char *fmt) {
+	wprintw(Text, "%s", fmt);
+}
+
+void xprintint (char *fmt, int a) {
+	wprintw(Text,fmt, a);
+}
+
+void cleartext (void) {
+#ifndef QUICKREFRESH
+	clearok (Text,TRUE);
+#endif /* QUICKREFRESH */
+	wclear (Text);
+}
+
+/* Jump back to the interact function only on an interrupt */
+void jumpback (void) {
+	waddstr(Text,"\n*** Interrupted ***\n");
+	wrefresh(Text);
+	longjmp(env, TRUE);
+}
+
+/* This is used as a declaration, when no function callback is required */
+void nullfn (void) {
+}
+
+/* This is used by widgets that just want to kill the current level */
+void quitfn (void) {
+	wclear(Text);
+	wrefresh(Text);
+	killwidgets(activelist.widgets[activelist.count - 1]);
+}
+
+void endwidgets (void) {
+	move(LINES-1, 0);
+	refresh();
+	endwin();
+}

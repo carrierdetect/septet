@@ -1,0 +1,48 @@
+/* psapminor2.c - PPM: respond to minorsyncs */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <signal.h>
+#include "ppkt.h"
+
+/* P-MINOR-SYNC.RESPONSE */
+
+int PMinSyncResponse (int sd, long ssn, PE *data, int ndata, struct PSAPindication *pi) {
+	SBV	    smask;
+	int     len,
+			result;
+	char   *base,
+		   *realbase;
+	struct psapblk *pb;
+	struct SSAPindication   sis;
+	struct SSAPabort  *sa = &sis.si_abort;
+
+	toomuchP (data, ndata, NPDATA, "minorsync");
+	missingP (pi);
+	smask = sigioblock ();
+	psapPsig (pb, sd);
+	if ((result = info2ssdu (pb, pi, data, ndata, &realbase, &base, &len,
+							 "P-MINOR-SYNC user-data", PPDU_NONE)) != OK)
+		goto out2;
+	if ((result = SMinSyncResponse (sd, ssn, base, len, &sis)) == NOTOK)
+		if (SC_FATAL (sa -> sa_reason))
+			ss2pslose (pb, pi, "SMinSyncResponse", sa);
+		else {
+			ss2pslose (NULLPB, pi, "SMinSyncResponse", sa);
+			goto out1;
+		}
+out2:
+	;
+	if (result == NOTOK)
+		freepblk (pb);
+	else if (result == DONE)
+		result = NOTOK;
+out1:
+	;
+	if (realbase)
+		free (realbase);
+	else if (base)
+		free (base);
+	sigiomask (smask);
+	return result;
+}

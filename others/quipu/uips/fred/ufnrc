@@ -1,0 +1,25 @@
+###############################################################################
+#
+# ufnrc - System-wide UFN tailoring file
+# 
+# 
+#
+#
+# 
+#
+#
+#
+# 
+###############################################################################
+
+1:	c=@(country)@o=@(organization)
+	c=@(country)
+	-
+
+2:	c=@(country)
+	c=@(country)@o=@(organization)
+	-
+
+3,+:	-
+	c=@(country)
+	c=@(country)@o=@(organization)

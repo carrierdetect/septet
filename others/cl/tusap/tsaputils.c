@@ -1,0 +1,109 @@
+/* tsaputils.c - common service routines to tsap unit data */
+#define	selmask(fd,m,n) \
+{ \
+    FD_SET (fd, &(m)); \
+    if ((fd) >= (n)) \
+	(n) = (fd) + 1; \
+}
+
+#ifdef HULA
+
+#include <stdlib.h>
+#include <signal.h>
+#include <search.h>
+#include <sys/select.h>
+#include "tpkt.h"
+#include "tsap.h"
+#include "tusap.h"
+#include "isoservent.h"
+#include "tailor.h"
+
+static int tu_once_only = 0;
+static struct tsapblk tusapque;
+static struct tsapblk *TuHead = &tusapque;
+
+#ifndef	SIGPOLL
+#ifndef TPid
+static int TPid = NOTOK;
+#endif
+#endif
+
+/* INTERNAL */
+
+struct tsapblk *
+	newtublk () {
+	struct tsapblk *tb;
+
+	tb = (struct tsapblk   *) calloc (1, sizeof *tb);
+	if (tb == NULL)
+		return NULL;
+	tb -> tb_fd = NOTOK;
+	tb -> tb_qbuf.qb_forw = tb -> tb_qbuf.qb_back = &tb -> tb_qbuf;
+	if (tu_once_only == 0) {
+		TuHead -> tb_forw = TuHead -> tb_back = TuHead;
+		tu_once_only++;
+	}
+	insque (tb, TuHead -> tb_back);
+	return tb;
+}
+
+int freetublk (struct tsapblk *tb) {
+	SBV     smask;
+	struct qbuf *qb,
+			   *qp;
+#ifndef	SIGPOLL
+	struct TSAPdisconnect   tds;
+#endif
+
+	if (tb == NULL)
+		return;
+	smask = sigioblock ();
+#ifdef HULA
+	if (tb -> tb_flags & TB_CLNS) {
+		if (*tb -> tb_UnitDataClose)
+			(*tb -> tb_UnitDataClose) (tb -> tb_fd);
+		tb -> tb_fd = NOTOK;
+	}
+#endif
+	if (tb -> tb_fd != NOTOK)
+		(*tb -> tb_closefnx) (tb -> tb_fd);
+	if (tb -> tb_retry)
+		freetpkt (tb -> tb_retry);
+#ifndef	SIGPOLL
+	if ((tb -> tb_flags & TB_ASYN) && TPid > OK) {
+		kill (TPid, SIGTERM);
+		TPid = NOTOK;
+	}
+#endif
+	for (qb = tb -> tb_qbuf.qb_forw; qb != &tb -> tb_qbuf; qb = qp) {
+		qp = qb -> qb_forw;
+		remque (qb);
+		free ((char *) qb);
+	}
+	remque (tb);
+	free ((char *) tb);
+#ifndef	SIGPOLL
+	for (tb = TuHead -> tb_forw; tb != TuHead; tb = tb -> tb_forw)
+		if (tb -> tb_fd != NOTOK && (tb -> tb_flags & TB_ASYN)) {
+			if (tb -> tb_flags & TB_CLNS)
+				/*  TUnitDataWakeUp (tb); */
+				;
+			break;
+		}
+#endif
+	sigiomask (smask);
+}
+
+struct tsapblk *
+findtublk (int sd) {
+	struct tsapblk *tb;
+
+	if (tu_once_only == 0)
+		return NULL;
+	for (tb = TuHead -> tb_forw; tb != TuHead; tb = tb -> tb_forw)
+		if (tb -> tb_fd == sd)
+			return tb;
+	return NULL;
+}
+
+#endif

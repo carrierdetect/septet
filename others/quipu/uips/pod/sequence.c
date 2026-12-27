@@ -1,0 +1,38 @@
+#include <stdlib.h>
+#include <string.h>
+#include "general.h"
+#include <sys/types.h>
+#include "sequence.h"
+
+void add_seq (str_seq *seq, char *str) {
+	str_seq curr;
+
+	if (*seq) {
+		for (curr = *seq; curr->next; curr = curr->next) ;
+		curr->next = (struct str_seq *) malloc (sizeof (struct str_seq));
+		curr = curr->next;
+	} else {
+		curr = (struct str_seq *) malloc (sizeof (struct str_seq));
+		*seq = curr;
+	}
+	curr->dname = (char *) malloc ((unsigned int) (strlen(str) + 1));
+	strcpy(curr->dname, str);
+	curr->next = 0;
+}
+
+char *get_from_seq (int seq_num, str_seq seq_ptr) {
+	for (; seq_num > 1 && seq_ptr; seq_ptr = seq_ptr->next, seq_num--) {}
+	if (seq_ptr) return seq_ptr->dname;
+	else return 0;
+}
+
+void free_seq (str_seq seq_ptr) {
+	str_seq next_seq;
+
+	while (seq_ptr) {
+		free((char *) (seq_ptr->dname));
+		next_seq = seq_ptr->next;
+		free((char *) seq_ptr);
+		seq_ptr = next_seq;
+	}
+}

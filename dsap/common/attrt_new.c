@@ -1,0 +1,36 @@
+#include <ctype.h>
+#include <string.h>
+#include "quipu/util.h"
+#include "quipu/name.h"
+
+char *get_oid (char *str);
+int add_entry_aux (char *a, caddr_t b, int c, char *d);
+extern int attrNumEntries;
+extern oid_table_attr attrOIDTable [];
+
+AttributeType AttrT_new (char *name) {
+	oid_table * Current;
+	oid_table_attr  *res;
+
+	while (isascii(*name) && isspace (*name))
+		name++;
+	if ((res = name2attr (name)) == NULLTABLE_ATTR) {
+		/* attribute not in tables, add as "ASN" if possible */
+		char * ptr;
+		OID oid;
+		if ((ptr = get_oid (name)) == NULLCP)
+			return (NULLTABLE_ATTR);
+		Current = &attrOIDTable[attrNumEntries].oa_ot;
+		Current->ot_name = strdup(name);
+		add_entry_aux (Current->ot_name,(caddr_t)&attrOIDTable[attrNumEntries],2,NULLCP);
+		Current->ot_stroid = strdup(ptr);
+		oid = str2oid (Current->ot_stroid);
+		if (oid == NULLOID)
+			Current->ot_oid = NULLOID;
+		else
+			Current->ot_oid = oid_cpy (oid);
+		attrOIDTable[attrNumEntries].oa_syntax = 0;
+		return (&attrOIDTable[attrNumEntries++]);
+	}
+	return (res);
+}

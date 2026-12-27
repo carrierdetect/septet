@@ -1,0 +1,23 @@
+###############################################################################
+#
+# fredrc - System-wide fred tailoring file
+# 
+# 
+#
+#
+# 
+#
+#
+#
+# 
+###############################################################################
+
+area			"@c=@(country)@o=@(organization)"
+area	organization	"@c=@(country)"
+area	unit		"@c=@(country)@o=@(organization)"
+area	locality	"@"
+area	person		"@c=@(country)@o=@(organization)"
+area	dsa		"@c=@(country)"
+area	role		"@c=@(country)@o=@(organization)"
+
+set	manager		"@(mailbox)"
