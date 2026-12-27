@@ -1,4 +1,4 @@
-# ISODE fork: tree layout and build strategy
+# Septet: tree layout and build strategy
 
 `[proposed]` — nothing here is committed to yet. Supersedes the "keep the Plan 9
 port separate" option considered in `isonet.md`.
@@ -221,27 +221,96 @@ Rules for shared code, to go in `doc/porting.md`:
 
 Tier 1-only code is exempt and says so at the top of the file.
 
-## Fork mechanics
+## Order of work
 
-`[proposed]`
+`[proposed]` Phases, with the reason each sits where it does. The ordering
+constraints are real: each phase supplies something the next needs.
 
-1. Fork Wildboar at a recorded commit; keep an `upstream` remote for merges, and
-   expect to contribute the Plan 9 platform back as config number 35 — the
-   existing `config/` holds 34, so a new platform is the idiom there, not a
-   bolt-on.
-2. **Restore the per-file `NOTICE` blocks**, absent since
-   Wildboar's `clean up comments` of 2026-08-11: pristine 8.0 carries
-   them in 1,184 files, Wildboar in 1. Retaining them is the one
-   condition the licence imposes. Log it in `LICENSING.md` and raise it upstream.
-3. **Harvest the 8.0.5 patches**, which Wildboar lacks entirely, being rooted at
-   base 8.0. Priority is the Solaris 2 work (`/usr/ccs/bin/make` detection,
-   `config/solaris.*`) since Solaris is a target, then the POSIX changes
-   (`unistd.h`, `getdtablesize()` → `sysconf(_SC_OPEN_MAX)`), then the rest of
-   the 117 non-stdarg files file by file.
-4. Add `h/config.h.in` and the vocabulary check before any cmake work, so the
-   contract exists before either side is written against it.
-5. cmake for tier 1; keep the existing makefiles untouched until the generator
-   in place above is working.
+### Phase 0 — ground truth
+
+Merge upstream, preserving its history. **Do not rebase** either side: rebasing
+destroys the ancestry that makes later upstream merges work. Upstream's default
+branch is `develop`, not `main`, and the fork point to record is `cc6b946`
+(2026-10-24).
+
+```
+git remote add upstream https://github.com/Wildboar-Software/isode
+git fetch upstream
+git merge --allow-unrelated-histories upstream/develop
+```
+
+All 340 upstream commits stay real ancestors, so `git merge upstream/develop`
+keeps working, attribution survives, and Septet stays one repository with the
+docs beside the tree they describe. Only `README.md` collides; `CLAUDE.md`,
+`fork.md`, `isonet.md` and `port/` are clear.
+
+Then **build it unmodified** by its own Docker/Ubuntu path and run its Unity
+tests. Everything after this changes files, and without a known-good reference
+build later breakage cannot be attributed.
+
+### Phase 1 — licence hygiene, before any code change
+
+Restore the per-file `NOTICE` blocks from pristine 8.0 as one mechanical
+commit: they have been absent since Wildboar's `clean up comments` of
+2026-08-11, pristine carrying them in 1,184 files and Wildboar in 1, and
+retaining them is the one condition the licence imposes. Write `LICENSING.md`
+recording the provenance (`doc/volume1.pdf`), the terms and the restoration.
+Raise it upstream.
+
+First for a practical reason as much as a legal one: restored before any of our
+own edits, the diff stays mechanical, reviewable and cherry-pickable by
+upstream. Done later it becomes a whole-tree touch tangled with real changes.
+
+### Phase 2 — the cheap half of 8.0.5
+
+The 8.0.5 patches split sharply, and only one half is expensive:
+
+- `config/solaris.h`, `config/solaris.h.ucb`, `config/solaris.make` are **new
+  files**, so the astyle reformat cannot conflict with them. They drop in.
+- The POSIX changes (`unistd.h`, `getdtablesize()` → `sysconf(_SC_OPEN_MAX)`)
+  are some 48 lines and surgical.
+
+Together that is most of the value of 8.0.5 for a fraction of the work, and
+Solaris is a tier-2 target.
+
+### Phase 3 — the contract
+
+`h/config.h.in`, with the macro vocabulary extracted from every `config/*.h`
+then present, each macro documented, plus the CI grep for undeclared macros.
+Follows phase 2 because the Solaris headers are part of what the vocabulary is
+extracted from.
+
+### Phase 4 — prove the contract on the hardest platform
+
+`config/plan9.{h,make}`, `util/pcc9` and `compat/missing/*.c`, written against
+the vocabulary. Plan 9 is the sharpest available test of whether the vocabulary
+is complete: if the contract survives `8c`, cmake is straightforward.
+
+Land the port's **general** fixes as separate commits — the `extract.sh` paren
+bug, `ar q` → `ar r`, the missing `#!` lines — since those help every platform
+and should be cherry-pickable upstream, not buried in a Plan 9 commit.
+
+Expect to offer the Plan 9 platform upstream as config number 35; `config/`
+already holds 34, so a new platform is the idiom there, not a bolt-on.
+
+`port/` largely dissolves here: its patches become real commits and its config
+becomes `config/plan9.*`. Keep `port/README.md` as the record of the traps —
+`pcc` refusing `.o` input, `-s` consuming the following `-o`, the yacc
+skeleton's `yydebug` — since that knowledge is not reconstructible from the
+resulting code. Retire the rest.
+
+### Phase 5 — cmake
+
+Tier 1 only, then the `OBJS` generator and its CI check. The existing makefiles
+stay untouched until the generator works.
+
+### Phase 6 — packaging, CI, test expansion
+
+### Running throughout
+
+The file-by-file read of the 117 non-stdarg 8.0.5 changes. It is slow because
+the reformat forces a semantic comparison per file, and it blocks nothing after
+phase 2, so it should never sit on the critical path.
 
 ## Known hazards
 
