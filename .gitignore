@@ -17,9 +17,12 @@ h/config.h
 core.*
 *.local
 */*vrsn.c
-*/.l
-*/.y
-*/*-tables.c
+# No pattern for generated .l/.y or *_tables.c sources: hand-written grammars
+# (ftp-ftam/ftpcmd.y, others/idist/gram.y) and a tracked psap/pl_tables.c sit
+# alongside the generated ones, so the generated files are listed individually
+# further down instead. Three dead rules -- */.l, */.y and */*-tables.c, each a
+# typo matching nothing -- were removed from here; correcting them as written
+# would have ignored those tracked sources.
 
 # Compiled #
 ############
@@ -144,13 +147,18 @@ RemoteSystemsTempFiles/
 *.bak
 
 # ISODE
+#
+# pepy and pepsy generate sources, headers and .ph files named after ASN.1
+# modules, which are capitalised by convention: UNIV-types.h, FTAM-01.c,
+# PS_tables.c, DSE.ph, IMISC-ops.h and a dozen other shapes. The set is too
+# diverse and too open-ended to enumerate, so capital-initial names are ignored
+# wholesale -- but only below the top level, since no generated file lands at
+# the repository root. That keeps LICENSE, README.md and their companions from
+# each needing an exemption, which is how LICENSING.md came to be dropped
+# in silence.
 [A-Z]*
-!LICENSE
-!LICENSING.md
-!CHANGELOG.md
-!README.md
-!CLAUDE.md
-!AGENTS.md
+!/[A-Z]*
+!*/Makefile
 !Chart.yaml
 !tests/Makefile
 
