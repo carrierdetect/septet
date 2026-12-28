@@ -187,6 +187,17 @@ add_subdirectory(support)
 add_subdirectory(imisc)
 
 # ---------------------------------------------------------------------------
+# The other place the two builds meet
+# ---------------------------------------------------------------------------
+#
+# h/config.h is one; the object lists are the other, and the riskier of the
+# two, because each build compiles fine with its own copy and neither would
+# notice them drifting. The manifest records what cmake actually used, and
+# util/check-objs.py compares it against CFILES in each module's Makefile.
+
+septet_write_manifest("${PROJECT_BINARY_DIR}/septet-objects.txt")
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 
@@ -198,4 +209,5 @@ message(STATUS "  compiler:   ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}
 message(STATUS "  build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "  yacc:       ${SEPTET_YACC}")
 message(STATUS "  lex:        ${SEPTET_LEX}")
+message(STATUS "  objects:    ${PROJECT_BINARY_DIR}/septet-objects.txt")
 message(STATUS "")

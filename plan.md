@@ -883,6 +883,71 @@ printed no warnings. Deleting the four objects and rebuilding gave the same
 six. The lesson is the familiar one in a new shape: an empty result from an
 incremental build is not a result.
 
+#### 5d — keeping the object lists from drifting `[seen]`
+
+The second of the two places the builds meet, and the riskier one: a module
+names its objects in `CFILES` in its `Makefile` and again in its
+`CMakeLists.txt`, and nothing in either build would notice them drifting,
+because each builds perfectly well from its own copy. The first sign would be
+a function missing on Plan 9 that is present on Linux, months later and
+nowhere near the change that caused it.
+
+**This is a check, not the generator the plan called for, and that is a
+change of approach worth stating.** The plan above has
+`util/gen-legacy-makefiles.sh` rewrite each `Makefile`'s object line from
+cmake, with CI failing if the result differs from what is checked in. Two
+things argued against doing that first. ISODE's `CFILES` lines carry
+deliberate grouping -- `compat`'s are grouped by function family, across
+fourteen continuation lines -- and that grouping is information a generator
+would have to reproduce or destroy. And each line ends differently: `$(CTSAP)`
+here, `$(OSTRINGS)` there, generated tables named in a rule rather than in the
+list, so a mechanical rewrite has several ways to drop something quietly from
+a file that also has to keep its ISODE notice intact.
+
+The check closes the same hole, and when it fails it **prints the corrected
+`CFILES` line**, wrapped and with the `$(...)` items kept in place -- which is
+most of what the generator was for, with none of the ways to lose a file.
+Writing the generator stays open `[open]`, and is a smaller job once the
+check exists to verify its output.
+
+`util/check-objs.py` does not parse the `CMakeLists.txt` files. cmake writes
+`septet-objects.txt` at configure time from what it actually used, so a source
+list built from a variable or a loop -- `rosy`'s is one, and `pepy`'s 87
+generated files are another -- is read correctly rather than guessed at. The
+manifest separates three kinds per module: sources in the module's own
+directory, which `CFILES` should name exactly; sources generated into its
+build directory, which the `Makefile` names in rules instead; and sources
+`CFILES` has that the library does not hold.
+
+That third kind has exactly one member, and finding it was the check's first
+result. `pepsy/Makefile`'s `CFILES` includes `main.c`, which builds `pep`, a
+test driver that decodes a set of ASN.1 test tables and diffs the result
+against a checked-in `pep.output`. ISODE's own `all` target has `peptest`
+commented out, so neither build builds it; `OFILES` there is `$(LIBFILES)`
+plus `main.o`, and the library rule uses `LIBFILES`. So `CFILES` is the
+module's sources, for lint's sake, and not the library's object list -- the
+two coincide in every module but this one. Declared with `NOT_IN_LIBRARY` in
+`pepsy/CMakeLists.txt`, beside the source list, rather than taught to the
+checker. Building `pep` properly belongs with the test expansion in phase 6:
+it needs three more ASN.1 modules compiled and `main.c` built with `-DPRNT=1`,
+and it comes with a reference output, which makes it the closest thing ISODE
+has to a regression test for the ASN.1 runtime.
+
+Verified in both directions: with a source removed from `psap/CMakeLists.txt`
+and an invented one added to `tsap/Makefile`, the check reports each module,
+names the file and which side has it, prints the corrected line with
+`$(CTSAP)` still at the end, and exits 1 `[seen]`. Against the tree as it
+stands, all **13 libraries agree** `[seen]`.
+
+It also reports coverage, so that a module cmake does not build yet is
+visible rather than simply absent: 2 directories (`imisc`, `support`) that
+cmake builds as programs with no library of their own, and 8 (`ftam`,
+`ftam-ftp`, `ftam2`, `ftp-ftam`, `psap2-lpp`, `quipu`, `snmp`, `vt`) not yet
+built by cmake at all. Those 8 are what remains of the tree, and they are
+phase 6's business rather than phase 5's: `quipu` wants GDBM, `ftam` wants
+`dirent` working for real, and none of them is on the path between a socket
+and an association.
+
 ### Phase 6 — packaging, CI, test expansion
 
 CI is written from scratch. The `.github/workflows/build.yml` inherited in the

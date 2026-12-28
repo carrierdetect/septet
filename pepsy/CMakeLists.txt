@@ -73,8 +73,15 @@ target_link_libraries(xpepsy PRIVATE psap compat m)
 
 # main.c builds "pep", a test driver ISODE's own "all" target has commented
 # out. Left unbuilt here too, deliberately, rather than dropped: it is one of
-# the few things in the tree that exercises the runtime directly, and the
-# test expansion in phase 6 wants it.
+# the few things in the tree that exercises the runtime directly -- it decodes
+# a set of test tables and diffs the result against a checked-in pep.output --
+# and the test expansion in phase 6 wants it. It needs three more ASN.1
+# modules compiled (t1.py, t2.py, t3.py) and main.c built with -DPRNT=1, so it
+# arrives with the tests rather than before them.
+#
+# It is why this is the one module where CFILES holds a source the library
+# does not: CFILES is the module's sources, for lint's sake, and OFILES is
+# $(LIBFILES) plus main.o. Declared below so util/check-objs.py knows.
 
 # ---------------------------------------------------------------------------
 # The runtime library
@@ -106,6 +113,7 @@ add_custom_command(
 septet_library(pepsy
 	NO_STAMP
 	LINK psap compat
+	NOT_IN_LIBRARY main.c
 	SOURCES
 		enc.c dec.c fre.c prnt.c util.c
 		vprint.c pepsy_str.c py_advise.c
