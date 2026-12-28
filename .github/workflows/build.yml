@@ -202,7 +202,10 @@ jobs:
           set -e
           uname -a
           cc --version | head -1
-          echo "cpus: $(sysctl -n hw.ncpu)"
+          # By full path: /sbin is not on the PATH the action's shell gives us,
+          # and NetBSD keeps sysctl there. An interactive ssh login does have
+          # it, which is why building the tree by hand did not catch this.
+          echo "cpus: $(/sbin/sysctl -n hw.ncpu 2>/dev/null || echo 1)"
 
       - name: Configure
         run: cmake -B build -DCMAKE_BUILD_TYPE=Debug
@@ -217,7 +220,14 @@ jobs:
           echo
 
       - name: Build
-        run: cmake --build build -j"$(sysctl -n hw.ncpu)"
+        run: |
+          set -e
+          # Resolved into a variable and defaulted, so that a sysctl that
+          # cannot be found yields -j1 rather than a bare -j, which cmake
+          # rejects with exit 2 and a message that says nothing about why.
+          jobs=$(/sbin/sysctl -n hw.ncpu 2>/dev/null || echo 1)
+          echo "building with -j$jobs"
+          cmake --build build -j"$jobs"
 
       # util/check-build.py would do this, but the image has no python3, and
       # installing one to count files is not worth the minutes. The counts are
