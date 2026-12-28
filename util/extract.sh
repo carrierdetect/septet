@@ -18,10 +18,10 @@ trap "rm -f $tfile;exit" 1 2 15
 echo	'/%WARNING%/s//This file produced automatically, do not edit!/' > $tfile
 for i
 do
-	echo "/%BEGIN($i)%/d"
-	echo "/%END($i)%/d"
+	echo "/%BEGIN[(]$i[)]%/d"
+	echo "/%END[(]$i[)]%/d"
 done >> $tfile
 
-echo "/%BEGIN(.*)%/,/%END(.*)%/d" >> $tfile
+echo "/%BEGIN[(].*[)]%/,/%END[(].*[)]%/d" >> $tfile
 sed -f $tfile
 rm -f $tfile
