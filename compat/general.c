@@ -31,39 +31,23 @@ static int	_general_stub (void) {}
 
 /*    non-Berkeley UNIX */
 
-#if	!defined(BSDLIBC) || defined(BSD44)
-
-#ifndef	lint
-
-#include <search.h>
-
-void insque (struct qelem *elem, struct qelem *pred);
-void remque (struct qelem *elem);
-
-struct qelem {
-	struct qelem   *q_forw;
-	struct qelem   *q_back;
-	char	    q_data[1];	/* extensible */
-};
-
-void insque (struct qelem *elem, struct qelem *pred)
-{
-	if (pred -> q_forw)
-		pred -> q_forw -> q_back = elem;
-	elem -> q_forw = pred -> q_forw;
-	elem -> q_back = pred;
-	pred -> q_forw = elem;
-}
-
-void remque (struct qelem *elem)
-{
-	if (elem -> q_forw)
-		elem -> q_forw -> q_back = elem -> q_back;
-	elem -> q_back -> q_forw = elem -> q_forw;
-}
-
-#endif
-#endif
+/*
+ * insque(3)/remque(3) used to be supplied here, for a libc that was either
+ * not Berkeley's or was 4.4BSD's. Both halves of that test have stopped
+ * meaning anything useful.
+ *
+ * The replacement lives in compat/insque.c under MISSING_INSQUE, which cmake
+ * sets by probing for the function and the vintage platforms set in their own
+ * config header. That asks the question directly -- does this libc have it --
+ * instead of inferring it from a personality, and it is the polarity the rest
+ * of the tree now uses.
+ *
+ * Keeping this copy was actively harmful. Our NetBSD personality sets BSD44,
+ * so the `|| defined(BSD44)` arm compiled it on a system whose libc has a
+ * perfectly good insque(3) already -- and whose <search.h>, included right
+ * here, declares it as insque(void *, void *). Four conflicting-type errors,
+ * and the build stopped in compat, which is the first directory built.
+ */
 
 /* DUP2 */
 
