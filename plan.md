@@ -507,6 +507,42 @@ agrees with glibc's across 9 values including 1e-300 and 6.02e23,
 untested: it writes under `/sys/log` and falls back to stderr, so there is
 nothing here to assert.
 
+#### 4c — the platform fragment and the compiler wrapper `[seen]`
+
+`config/plan9.make` and `util/pcc9` are in. The fragment could not be applied
+as the port supplies it -- a patch against `config/linux.make` -- because the
+port was written against the 8.0.5 lineage and this tree is Wildboar's: the
+second hunk failed outright, `CC` being `cc` here rather than `gcc`, with
+`LEX` and `YACC` lines the port never saw. It was rebuilt from this tree's
+`linux.make` by applying the port's intent line by line. Every variable
+`linux.make` sets, `plan9.make` sets. ISODE's notice carries through, that
+file being a platform variant of an ISODE file rather than a new one.
+
+Two of the traps the port documents are now comments in the fragment itself,
+where whoever next debugs the build will meet them: `pcc`'s `-s` is not Unix's
+strip but takes an argument, so it swallows the following `-o` and the link
+writes nothing while exiting 0; and `8c` names its output for the architecture,
+so `-c` alone leaves `general.8` and never `general.o`.
+
+This step also found a hole in 3b's closure. `check-macros.py` scanned headers
+only, so a make fragment could introduce an undeclared macro through `-D` and
+the vocabulary would still report itself closed. It now scans `config/*.make`
+too, and caught `HAVE_SOCK_OPTS` from the Plan 9 CFLAGS on the first run.
+Nothing in this tree tests that macro; it is allowlisted as `[toolchain]`, the
+category for macros the platform's own headers consume, rather than dropped --
+the port built with it and there is no Plan 9 host here to learn what dropping
+it costs.
+
+#### 4d — the source patches and retiring `port/`
+
+Not started. Thirteen patches remain, against `h/internet.h`,
+`compat/getpassword.c`, `compat/asprintf.c`, `compat/Makefile`,
+`tsap/tsaplisten.c`, `support/isoc.c`, `pepy/*`, `rosy/*` and `util/*.sh`, plus
+the four `port/h/` headers. These are the riskiest part of the phase: they
+modify ISODE files that carry notices, several are `#ifdef PLAN9` insertions
+into shared code, and not one can be compiled on the platform they are for.
+They want their own pass.
+
 `port/` largely dissolves here: its patches become real commits and its config
 becomes `config/plan9.*`. Keep `port/README.md` as the record of the traps —
 `pcc` refusing `.o` input, `-s` consuming the following `-o`, the yacc

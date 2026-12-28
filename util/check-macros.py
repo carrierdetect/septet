@@ -20,6 +20,7 @@ IFLINE  = re.compile(r'^\s*#\s*(?:el)?if\s+(.*)$')
 DEFINED = re.compile(r'\bdefined\s*\(?\s*([A-Za-z_][A-Za-z0-9_]*)')
 IDENT   = re.compile(r'\b([A-Za-z_][A-Za-z0-9_]*)\b')
 CMAKEDEF= re.compile(r'^#cmakedefine\s+([A-Za-z_][A-Za-z0-9_]*)', re.M)
+DFLAG   = re.compile(r'-D([A-Za-z_][A-Za-z0-9_]*)')
 
 # The compiler's and the C library's own namespace, never ours to declare.
 RESERVED = re.compile(r'^_')
@@ -95,6 +96,21 @@ def main():
                 for m in scan(vocab_part)[0]:
                     if m not in known and not RESERVED.match(m):
                         defined_out.setdefault(m, rel)
+
+    # A make fragment answers the platform too, through -D. Scanning only
+    # headers left a hole: a fragment could introduce an undeclared macro and
+    # the vocabulary would still report itself closed.
+    for fn in sorted(os.listdir(os.path.join(root, 'config'))):
+        if not fn.endswith('.make'):
+            continue
+        rel = 'config/' + fn
+        try:
+            text = '\n'.join(read(os.path.join(root, 'config', fn)))
+        except OSError:
+            continue
+        for m in DFLAG.findall(text):
+            if m not in known and not RESERVED.match(m):
+                defined_out.setdefault(m, rel + ' (-D)')
 
     if defined_out:
         print('config headers defining macros outside the vocabulary:')

@@ -382,6 +382,16 @@ FALSE	[internal]
 NULL	[internal]
 EOF	[internal]
 
+# === toolchain: 1 ===
+# Consumed by the platform's own headers or compiler, not by ISODE. The
+# leading-underscore names in the same CFLAGS -- _POSIX_SOURCE,
+# _BSD_EXTENSION -- are exempt automatically; this one is not, so it is
+# listed. Nothing in this tree tests HAVE_SOCK_OPTS: it came with the Plan 9
+# port's CFLAGS, where APE's socket headers presumably want it. Kept rather
+# than dropped because the port built with it and there is no Plan 9 host
+# here to find out what dropping it costs.
+HAVE_SOCK_OPTS	[toolchain]
+
 # === workaround: 1 ===
 # Not vocabulary and not a feature. config/sys52-exos.h does
 #   #ifdef sgi / #define register
