@@ -39,7 +39,9 @@ CFILES	=	general.c logger.c select.c signals.c \
 		dgram.c \
 		camtec.c sunlink.c ubcx25.c \
 		ccurx25.c hpuxx25.c ultrix25.c x25addr.c \
-		isonsapsnpa.c char2bcd.c bcd2char.c
+		isonsapsnpa.c char2bcd.c bcd2char.c \
+		ecvt.c insque.c sigmask.c syslog.c \
+		plan9.c plan9yydebug.c
 OFILES =	general.o logger.o select.o signals.o \
 		asprintf.o explode.o implode.o isofiles.o isohost.o sel2str.o \
 			serror.o sprintb.o str2elem.o str2sel.o str2vec.o \
@@ -55,6 +57,8 @@ OFILES =	general.o logger.o select.o signals.o \
 		camtec.o sunlink.o ubcx25.o \
 		ccurx25.o hpuxx25.o ultrix25.o x25addr.o \
 		isonsapsnpa.o char2bcd.o bcd2char.o \
+		ecvt.o insque.o sigmask.o syslog.o \
+		plan9.o plan9yydebug.o \
 		$(OSTRINGS)
 
 inst-libcompat:	$(LIBDIR)libicompat.a $(LINTDIR)llib-licompat

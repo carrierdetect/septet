@@ -19,6 +19,16 @@
 /* No GETDENTS and no NFS: APE has POSIX <dirent.h>, not getdirentries(2). */
 
 /*
+ * Libc gaps. APE has none of these, so compat/ compiles Septet's versions.
+ * sigmask covers sigblock, sigsetmask and sigpause together: they share two
+ * static helpers, and three files would mean three copies of them.
+ */
+#define	MISSING_ECVT
+#define	MISSING_INSQUE
+#define	MISSING_SIGMASK
+#define	MISSING_SYSLOG
+
+/*
  * %FIXUPS%
  *
  * Everything above answers a question h/config.h.in declares. Everything

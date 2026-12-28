@@ -464,6 +464,49 @@ spelled after ISODE's own convention in `util/extract.sh`, and the check stops
 enforcing there. Verified in both directions: an invented macro above the
 marker still fails, the same macro below it passes.
 
+#### 4b — the libc gaps `[seen]`
+
+The port's seven `compat/p9*.c` files are now six in `compat/`, and the sort
+was not the one this plan assumed.
+
+Four are genuinely functions some platform lacks, and are named for the
+function: `compat/ecvt.c`, `insque.c`, `sigmask.c`, `syslog.c`. Three
+departures from what is written above:
+
+- **Flat, not `compat/missing/`.** ISODE's makefiles are flat and its suffix
+  rules do not cross directories. The goal was an invariant file list, and
+  that is met either way.
+- **`MISSING_` rather than `HAVE_`,** so that silence means do not compile.
+  With `HAVE_`, each of the 34 existing config headers would have to assert
+  the function is present or the link would find two definitions, and none of
+  those platforms can be tested from here. `SYSLOG` was unavailable as a bare
+  name in any case: `sys_tai.c` already has `#define SYSLOG 2` as a tailor
+  keyword, and `h/general.h` has `INSQUE` as a function-like macro.
+- **`sigmask.c` carries three functions,** not one file each. `sigblock`,
+  `sigsetmask` and `sigpause` share two static helpers; three files would mean
+  three copies of them.
+
+Two are Plan 9's own rather than a libc gap, so they are guarded by `PLAN9`:
+`compat/plan9.c` holds `snprint`, which is a Plan 9 name no other platform
+wants, and the `read`/`write` wrappers that exist to match ISODE's `IFP` shape.
+`compat/plan9yydebug.c` holds `int yydebug` **alone**, because an archive
+member is pulled in only to resolve a missing symbol and one holding both
+would collide with a module defining its own.
+
+This is not a change to ISODE's habit, as claimed further up: `compat/
+ultrix25.c` and `hpuxx25.c` are already in `CFILES` unconditionally with their
+contents behind `#ifdef X25`. The convention is ISODE's; it had simply never
+been applied to libc gaps.
+
+Verified: all six compile clean both ways; the full tree builds with 0 errors;
+all six are members of `libcompat.a` and each exports **zero** global symbols
+off-platform. The implementations were tested, not merely compiled -- `ecvt`
+agrees with glibc's across 9 values including 1e-300 and 6.02e23,
+`insque`/`remque` thread and unlink a three-element list correctly, and
+`sigblock`/`sigsetmask` round-trip a mask through `sigprocmask`. `syslog` is
+untested: it writes under `/sys/log` and falls back to stderr, so there is
+nothing here to assert.
+
 `port/` largely dissolves here: its patches become real commits and its config
 becomes `config/plan9.*`. Keep `port/README.md` as the record of the traps —
 `pcc` refusing `.o` input, `-s` consuming the following `-o`, the yacc

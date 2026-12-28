@@ -60,7 +60,7 @@
  * marker must be declared here; a header without the marker is checked
  * throughout.
  *
- * 52 macros: 50 boolean, 2 valued.
+ * 56 macros: 54 boolean, 2 valued.
  */
 
 #ifndef	_CONFIG_
@@ -123,6 +123,21 @@
 #cmakedefine	ASPRINTF
 
 #cmakedefine	DEBUG		/* compile debugging support [septet] */
+
+/* ------------------------------------------------------------------------ */
+/* 1b. C library gaps                                                        */
+/*                                                                           */
+/* The opposite polarity to the block above: each says "this platform does    */
+/* NOT have the function, compile Septet's". Silence means the platform has   */
+/* it, so the 34 config headers written before this convention need no        */
+/* change. The implementations live in compat/, compiled everywhere and       */
+/* empty wherever the macro is unset. [septet]                               */
+/* ------------------------------------------------------------------------ */
+
+#cmakedefine	MISSING_ECVT	/* compat/ecvt.c; pepsy, posy and rosy dump REALs with it */
+#cmakedefine	MISSING_INSQUE	/* compat/insque.c; tsaprovider.c and tp0ts.c thread queues */
+#cmakedefine	MISSING_SIGMASK	/* compat/sigmask.c; sigblock, sigsetmask and sigpause */
+#cmakedefine	MISSING_SYSLOG	/* compat/syslog.c; compat/logger.c logs through it */
 
 /* ------------------------------------------------------------------------ */
 /* 2. Network and transport                                                  */
