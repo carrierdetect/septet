@@ -223,12 +223,53 @@ is the only place the `SYS5` branches meet big-endian -- but the general
 byte-order question is answered elsewhere now, cheaply and per commit, and
 this guest drops down the queue accordingly.
 
-Plan 9 is the one that might yet move to a hosted runner. The image is small
-and Plan 9 is freely redistributable, so the obstacles are not legal -- they
-are that nothing exists to drive it. There is no sshd in a stock 4e install,
-so the run-these-steps-in-a-VM pattern has nothing to attach to, and the
-alternative is scripting the serial console. The local machine already does
-this, so it stays here until someone wants the problem.
+Plan 9 is the one that might yet move to a hosted runner, and the reason given
+in an earlier draft of this file was wrong. It said nothing existed to drive a
+Plan 9 guest, there being no sshd in a stock install, leaving the serial
+console as the only option. That overlooked the obvious: the Plan 9-native
+answer is not ssh at all, it is **rcpu**, driven from Unix by **drawterm**.
+
+And someone has just built it. `cross-platform-actions/9front-builder`
+produces a 9front image configured as a standalone cpu and auth server,
+serving rcpu on TCP 17019 with the auth server on 567, and the action has a
+`9front` branch to match. The pieces are real.
+
+They are also not finished, and not quite ours:
+
+- **Nothing is released.** The builder was created 30 November 2026, was last
+  pushed 26 December, has no releases, and the action's 9front support sits on
+  a branch rather than in a tag. Its most recent commits pin the action to
+  particular commits to work around things found that week. There is nothing
+  to depend on yet.
+- **One version, one architecture.** 9front fqid 11952, `x86-64` only.
+- **9front is not Plan 9 4th edition**, and the gap matters more here than it
+  looks. The compilers share a lineage, so most of the traps in
+  [plan9.md](plan9.md) would apply unchanged -- `pcc -s` eating the following
+  `-o`, `8c` naming its output for the architecture, no `ln`, `/dev/sysname`.
+  But 9front's APE has been extended since the fork, so the very thing that is
+  most Plan 9-specific in this tree may not be exercised at all: if 9front
+  supplies `ecvt`, `insque` or `syslog`, then a 9front build does not set
+  `MISSING_ECVT` and friends, `compat/ecvt.c` compiles to an empty translation
+  unit, and the code added in phase 4b is never reached. A 9front config would
+  be a different config header giving different answers -- `config/9front.h`,
+  honestly named, not `plan9.h` reused.
+
+So the asymmetry is the thing to hold on to: **a failure on 9front would be a
+real signal; a success would not prove 4e works.** That makes it a regression
+canary rather than evidence of support, which is worth having -- but worth
+having later, free, when it is released, rather than by adapting a
+fast-moving unreleased builder now.
+
+Adapting it to 4e specifically would mean a Packer template installing 4e
+rather than 9front, and a drawterm that still speaks `p9sk1`; 9front's own
+drawterm has moved to `dp9ik`. That is real work in somebody else's repository,
+for a payoff the local guest already provides.
+
+Plan 9 4e therefore stays local, as the authority. `[open]` Whether **9front
+is a target in its own right** is a separate question, and a fair one -- it is
+the living Plan 9, and this project is aimed at people who would run it. If it
+is, the builder becomes directly useful rather than a proxy, and deserves
+watching.
 
 Solaris stays local for a reason no amount of effort changes: the media is not
 ours to redistribute. An image cannot go into a public workflow, a container
