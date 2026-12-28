@@ -383,7 +383,7 @@ int tpkt2fd (struct tsapblk *tb, struct tsapkt *t, int (*writefnx)(struct tsapbl
 		   *outptr;
 	struct udvec  *uv;
 #ifdef LINUX
-	__sighandler_t pstat;
+	SIGHANDLER pstat;
 #else
 	SFP	    pstat;
 #endif
@@ -548,7 +548,7 @@ int tpkt2fd (struct tsapblk *tb, struct tsapkt *t, int (*writefnx)(struct tsapbl
 		tpkt2text (tsap_log, t, 0);
 #endif
 
-	pstat = signal (SIGPIPE, (__sighandler_t)SIG_IGN);
+	pstat = signal (SIGPIPE, (SIGHANDLER)SIG_IGN);
 	smask = sigioblock ();
 
 	i = (*writefnx) (tb, t, outptr, ilen);

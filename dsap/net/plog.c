@@ -23,7 +23,7 @@ static int SetROPS (int ad);
 extern	LLog	* log_dsap;
 
 #ifdef LINUX
-__sighandler_t	abort_vector = NULL;
+SIGHANDLER	abort_vector = NULL;
 #else
 SFP	abort_vector = NULL;
 #endif

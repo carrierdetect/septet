@@ -66,7 +66,7 @@ static void audio_print (
 	union wait status;
 #endif
 #ifdef LINUX
-	__sighandler_t pstat;
+	SIGHANDLER pstat;
 #else
 	SFP	    pstat;
 #endif
@@ -82,7 +82,7 @@ static void audio_print (
 		ps_print (ps,"ERROR: could not create pipe");
 		return;
 	}
-	pstat = signal (SIGPIPE, (__sighandler_t)SIG_IGN);
+	pstat = signal (SIGPIPE, (SIGHANDLER)SIG_IGN);
 	switch (childpid = fork()) {
 
 	case -1:

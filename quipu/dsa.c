@@ -97,7 +97,7 @@ struct task_act	* task_select(int *secs);
 char quipu_shutdown = FALSE;
 
 #ifdef LINUX
-extern __sighandler_t abort_vector;
+extern SIGHANDLER abort_vector;
 #else
 extern SFP abort_vector;
 #endif
@@ -282,20 +282,20 @@ no_copy:
 	* Do stop_dsa() on receiving a Ctrl-C
 	*/
 #ifdef LINUX
-	signal (SIGINT, (__sighandler_t)stop_dsa);
-	signal (SIGTERM,(__sighandler_t)stop_dsa);
-	signal (SIGHUP, (__sighandler_t)stop_dsa);
+	signal (SIGINT, (SIGHANDLER)stop_dsa);
+	signal (SIGTERM,(SIGHANDLER)stop_dsa);
+	signal (SIGHUP, (SIGHANDLER)stop_dsa);
 	/* now started don't stop on core dumps !!! */
-	signal (SIGQUIT, (__sighandler_t)attempt_restart);
-	signal (SIGILL,  (__sighandler_t)attempt_restart);
-	signal (SIGBUS,  (__sighandler_t)attempt_restart);
-	signal (SIGSEGV, (__sighandler_t)attempt_restart);
-	signal (SIGSYS,  (__sighandler_t)attempt_restart);
-	signal (SIGPIPE,  (__sighandler_t)attempt_restart);
+	signal (SIGQUIT, (SIGHANDLER)attempt_restart);
+	signal (SIGILL,  (SIGHANDLER)attempt_restart);
+	signal (SIGBUS,  (SIGHANDLER)attempt_restart);
+	signal (SIGSEGV, (SIGHANDLER)attempt_restart);
+	signal (SIGSYS,  (SIGHANDLER)attempt_restart);
+	signal (SIGPIPE,  (SIGHANDLER)attempt_restart);
 #ifdef	SIGUSR1
-	signal (SIGUSR1, (__sighandler_t)list_status);
+	signal (SIGUSR1, (SIGHANDLER)list_status);
 #ifdef	SIGUSR2
-	signal (SIGUSR2, (__sighandler_t)list_status2);
+	signal (SIGUSR2, (SIGHANDLER)list_status2);
 #endif
 #endif
 #else // LINUX
@@ -710,11 +710,11 @@ fork_ok:
 		for (sd = 0; sd < NSIG ; sd++)
 			signal (sd, SIG_DFL); /* to stop recursion */
 #ifdef LINUX
-		signal (SIGQUIT, (__sighandler_t)attempt_restart);
-		signal (SIGILL,  (__sighandler_t)attempt_restart);
-		signal (SIGBUS,  (__sighandler_t)attempt_restart);
-		signal (SIGSEGV, (__sighandler_t)attempt_restart);
-		signal (SIGSYS,  (__sighandler_t)attempt_restart);
+		signal (SIGQUIT, (SIGHANDLER)attempt_restart);
+		signal (SIGILL,  (SIGHANDLER)attempt_restart);
+		signal (SIGBUS,  (SIGHANDLER)attempt_restart);
+		signal (SIGSEGV, (SIGHANDLER)attempt_restart);
+		signal (SIGSYS,  (SIGHANDLER)attempt_restart);
 #else
 		signal (SIGQUIT, attempt_restart);
 		signal (SIGILL,  attempt_restart);

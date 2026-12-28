@@ -30,7 +30,7 @@ int RoIntrRequest (int sd, int op, PE args, int invokeID, int *linkedID, int pri
 			result;
 	fd_set  rfds;
 #ifdef LINUX
-	__sighandler_t istat;
+	SIGHANDLER istat;
 #else
 	SFP    istat;
 #endif
@@ -40,7 +40,7 @@ int RoIntrRequest (int sd, int op, PE args, int invokeID, int *linkedID, int pri
 		return NOTOK;
 
 	interrupted = 0;
-	istat = signal (SIGINT, (__sighandler_t)intrser);
+	istat = signal (SIGINT, (SIGHANDLER)intrser);
 
 	for (;;) {
 		nfds = 0;

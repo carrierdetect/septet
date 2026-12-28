@@ -346,7 +346,7 @@ static void vtd (int f, int p) {
 #endif
 #ifdef	SIGCHLD
 # ifdef LINUX
-	signal(SIGCHLD, (__sighandler_t)cleanup);
+	signal(SIGCHLD, (SIGHANDLER)cleanup);
 # else
 	signal(SIGCHLD, cleanup);
 # endif

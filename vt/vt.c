@@ -459,12 +459,12 @@ struct dispatch *getds (char *name) {
 
 void do_vt (void) {
 #ifdef LINUX
-	signal(SIGINT, (__sighandler_t)intr);
+	signal(SIGINT, (SIGHANDLER)intr);
 #else
 	signal(SIGINT, intr);
 #endif
 #ifdef LINUX
-	signal(SIGPIPE, (__sighandler_t)deadpeer);
+	signal(SIGPIPE, (SIGHANDLER)deadpeer);
 #else
 	signal(SIGPIPE, deadpeer);
 #endif

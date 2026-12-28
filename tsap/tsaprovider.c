@@ -23,7 +23,12 @@
 #include "tailor.h"
 #include "sys.file.h"
 #include <sys/stat.h>
-#include <asm/socket.h>
+/*
+ * <asm/socket.h> was included here. It is a Linux kernel header -- NetBSD has
+ * no asm/ -- and the SO_* constants it carries come from <sys/socket.h>,
+ * which is already included. The same include was removed from h/internet.h.
+ * [septet]
+ */
 
 #define	selmask(fd,m,n) \
 { \
@@ -49,7 +54,7 @@ int TDataRequest (int sd, char *data, int cc, struct TSAPdisconnect *td) {
 	SBV     smask,
 			imask;
 #ifdef LINUX
-	__sighandler_t istat;
+	SIGHANDLER istat;
 #else
 	SFP	    istat;
 #endif
@@ -92,7 +97,7 @@ int TExpdRequest (int sd, char *data, int cc, struct TSAPdisconnect *td) {
 	SBV     smask,
 			imask;
 #ifdef LINUX
-	__sighandler_t	    istat;
+	SIGHANDLER	    istat;
 #else
     SFP	    istat;
 #endif
@@ -141,7 +146,7 @@ int TWriteRequest (int sd, struct udvec *uv, struct TSAPdisconnect *td) {
 	SBV     smask,
 			imask;
 #ifdef LINUX
-	__sighandler_t	    istat;
+	SIGHANDLER	    istat;
 #else
     SFP	    istat;
 #endif
@@ -182,7 +187,7 @@ int TReadRequest (int sd, struct TSAPdata *tx, int secs, struct TSAPdisconnect *
 	SBV	    smask,
 			imask;
 #ifdef LINUX
-	__sighandler_t	    istat;
+	SIGHANDLER	    istat;
 #else
     SFP	    istat;
 #endif
@@ -282,7 +287,17 @@ int TDiscRequest (int sd, char *data, int cc, struct TSAPdisconnect *td) {
 #if defined(SVR4) || defined(LINUX)
 static void DATAser (int sig);
 #else
-static SFD DATAser (int sig, long int code, struct sigcontext *sc);
+/*
+ * The parameter list below was (int sig, long code, struct sigcontext *sc),
+ * the signature a 4.3BSD signal handler had before POSIX settled on one
+ * argument. It cannot be written portably any more: Linux declares struct
+ * sigcontext in <signal.h>, NetBSD replaced it with ucontext_t and declares
+ * nothing of the name, so the struct ends up declared inside each parameter
+ * list -- making every prototype and its definition two unrelated incomplete
+ * types, which is a conflicting-types error rather than a warning. No body
+ * here ever used the extra two arguments. [septet]
+ */
+static SFD DATAser (int sig);
 #endif
 
 int TSetIndications (
@@ -326,7 +341,7 @@ int TSetIndications (
 #if defined(SVR4) || defined(LINUX)
 	DATAser(0);
 #else
-	DATAser(0, 0L, ((struct sigcontext *) NULL));
+	DATAser(0);
 #endif
 
 	sigiomask (smask);
@@ -368,7 +383,7 @@ int TSelectMask (int sd, fd_set *mask, int *nfds, struct TSAPdisconnect *td) {
 #if defined(SVR4) || defined(LINUX)
 static void DATAser (int sig)
 #else
-static void DATAser (int sig, long int code, struct sigcontext *sc)
+static void DATAser (int sig)
 #endif
 {
 	int     n,
@@ -539,9 +554,9 @@ static int TWakeUp (struct tsapblk *tb, struct TSAPdisconnect *td) {
 	if (tb -> tb_flags & TB_ASYN) {
 		if (!inited) {
 #if defined(SVR4) || defined(LINUX)
-			signal (SIGPOLL, (__sighandler_t)DATAser);
+			signal (SIGPOLL, (SIGHANDLER)DATAser);
 #else
-			signal (SIGPOLL, (__sighandler_t)DATAser);
+			signal (SIGPOLL, (SIGHANDLER)DATAser);
 #endif
 			inited++;
 		}

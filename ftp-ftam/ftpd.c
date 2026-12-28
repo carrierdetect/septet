@@ -173,7 +173,7 @@ int main(int argc, char *argv[]) {
 		adios ("failed", "ftp/tcp port");
 	data_source.sin_port = htons(ntohs((uint16_t) sp->s_port) - 1);
 #ifdef LINUX
-	signal(SIGPIPE, (__sighandler_t)lostconn);
+	signal(SIGPIPE, (SIGHANDLER)lostconn);
 #else
 	signal(SIGPIPE, lostconn);
 #endif

@@ -69,7 +69,7 @@ static void arginit (char **vec);
 int main (int argc, char **argv, char **envp) {
 	int eof, status, vecp;
 #ifdef LINUX
-	__sighandler_t istat;
+	SIGHANDLER istat;
 #else
 	SFP istat;
 #endif
@@ -166,7 +166,7 @@ int main (int argc, char **argv, char **envp) {
 		}
 	} else {
 #ifdef LINUX
-		istat = signal (SIGINT, (__sighandler_t)intrser);
+		istat = signal (SIGINT, (SIGHANDLER)intrser);
 #else
 		istat = signal (SIGINT, intrser);
 #endif
@@ -210,7 +210,7 @@ int main (int argc, char **argv, char **envp) {
 		}
 
 #ifdef LINUX
-		signal (SIGINT, (__sighandler_t)istat);
+		signal (SIGINT, (SIGHANDLER)istat);
 #else
 		signal (SIGINT, istat);
 #endif

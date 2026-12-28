@@ -43,6 +43,19 @@
 #define	BSDSTRS
 #endif
 
+/*
+ * The type signal(3) takes and returns. glibc spells it SIGHANDLER and
+ * nothing else does: it is in the implementation's own namespace, so no other
+ * libc is obliged to provide it and NetBSD's does not. The casts through it
+ * were added to quieten pointer-type warnings on Linux, which worked, and
+ * made every one of them a compile error everywhere else.
+ *
+ * Declaring our own costs nothing and is portable by construction. A platform
+ * whose signal(3) predates prototypes will warn here rather than fail, which
+ * is the right way round.
+ */
+typedef void (*SIGHANDLER) (int);
+
 #ifdef  SVR4_UCB
 #ifndef SVR4
 #define SVR4

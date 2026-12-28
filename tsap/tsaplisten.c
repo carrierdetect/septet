@@ -53,7 +53,17 @@
 static int	TGetReadMask(fd_set *mask, int *nfds);
 static int	TGetWriteMask(fd_set *mask, int *nfds);
 static int	TNetCheck (int *vecp, char **vec, fd_set *ifds, fd_set *ofds, int nfds, struct TSAPdisconnect *td);
-static        SFD chldser (int sig, long code, struct sigcontext *sc);
+/*
+ * The parameter list below was (int sig, long code, struct sigcontext *sc),
+ * the signature a 4.3BSD signal handler had before POSIX settled on one
+ * argument. It cannot be written portably any more: Linux declares struct
+ * sigcontext in <signal.h>, NetBSD replaced it with ucontext_t and declares
+ * nothing of the name, so the struct ends up declared inside each parameter
+ * list -- making every prototype and its definition two unrelated incomplete
+ * types, which is a conflicting-types error rather than a warning. No body
+ * here ever used the extra two arguments. [septet]
+ */
+static        SFD chldser (int sig);
 static int x25_pass_to_child(int *vecp, char **vec, struct TSAPdisconnect *td);
 int Post_Exec(int argc, char **argv, char *info);
 int Pre_Exec(int argc, char **argv, char *info);
@@ -244,7 +254,7 @@ static int	chldhit;
 #if defined(SVR4) || defined(LINUX)
 static void	chldser (int sig);
 #else
-static SFD	chldser (int sig, long int code, struct sigcontext *sc);
+static SFD	chldser (int sig);
 #endif
 #endif
 
@@ -477,7 +487,7 @@ int	TNetAcceptAux (int *vecp, char **vec, int *newfd, struct TSAPaddr *ta, int n
 
 	if (!inited) {
 #if defined(BSD42) || defined(HPUX)
-		/* __sighandler_t is glibc's own name; this spelling is C. [septet] */
+		/* SIGHANDLER is glibc's own name; this spelling is C. [septet] */
 		signal (SIGCHLD, (void (*)(int))chldser);
 #else
 		signal (SIGCLD, SIG_IGN);
@@ -864,7 +874,7 @@ static void chldser (int sig)
 
 /* ARGSUSED */
 
-static	SFD chldser (int sig, long code, struct sigcontext *sc)
+static	SFD chldser (int sig)
 {
 #ifdef PLAN9
 	int	status;
@@ -892,7 +902,7 @@ static	SFD chldser (int sig, long code, struct sigcontext *sc)
 #ifdef HPUX
 #include <sys/wait.h>
 
-static        SFD chldser (int sig, long code, struct sigcontext *sc)
+static        SFD chldser (int sig)
 {
 	int status;
 	while (wait3 (&status, WNOHANG, (int *) NULL) > 0)

@@ -1059,7 +1059,7 @@ static int TDrain (struct tsapblk *tb, struct TSAPdisconnect *td) {
 	struct qbuf *qb;
 
 #ifdef LINUX
-	__sighandler_t pstat;
+	SIGHANDLER pstat;
 	ssize_t (*wfnx) (int, const void *, size_t) = (tb -> tb_flags & TB_X25)
 		? write_x25_socket
 		: write_tcp_socket;
@@ -1071,7 +1071,7 @@ static int TDrain (struct tsapblk *tb, struct TSAPdisconnect *td) {
 #endif
 	SBV	    smask;
 
-	pstat = signal (SIGPIPE, (__sighandler_t)SIG_IGN);
+	pstat = signal (SIGPIPE, (SIGHANDLER)SIG_IGN);
 	smask = sigioblock ();
 
 #ifdef	FIONBIO

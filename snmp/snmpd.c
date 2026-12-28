@@ -2597,7 +2597,7 @@ static void envinit (void) {
 	advise (LLOG_NOTICE, NULLCP, "starting");
 #ifdef	DEBUG
 #ifdef LINUX
-	signal (SIGHUP, (__sighandler_t)hupser);
+	signal (SIGHUP, (SIGHANDLER)hupser);
 #else
 	signal (SIGHUP, hupser);
 #endif

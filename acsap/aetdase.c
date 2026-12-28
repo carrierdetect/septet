@@ -62,7 +62,7 @@ PE name2value_dase (char *name, char *context, int ontty, char *userdn, char *pa
 	PE	    pe = NULLPE,
 			result = NULLPE;
 #ifdef LINUX
-	__sighandler_t istat;
+	SIGHANDLER istat;
 #else
 	SFP	    istat;
 #endif
@@ -72,7 +72,7 @@ PE name2value_dase (char *name, char *context, int ontty, char *userdn, char *pa
 	*real_name = NULLPE;
 
 	if (ontty) {
-		istat = signal (SIGINT, (__sighandler_t)intrser);
+		istat = signal (SIGINT, (SIGHANDLER)intrser);
 		interrupted = 0;
 	}
 

@@ -1490,7 +1490,7 @@ static SFD  hupser (int sig)
 {
 #ifndef	BSD42
 #ifdef LINUX
-	signal (sig, (__sighandler_t)hupser);
+	signal (sig, (SIGHANDLER)hupser);
 #else
 	signal (sig, hupser);
 #endif
@@ -1591,7 +1591,7 @@ static void envinit (void) {
 	advise (LLOG_NOTICE, NULLCP, "starting");
 #ifdef	IAE
 #ifdef LINUX
-	signal (SIGHUP, (__sighandler_t)hupser);
+	signal (SIGHUP, (SIGHANDLER)hupser);
 #else
 	signal (SIGHUP, hupser);
 #endif

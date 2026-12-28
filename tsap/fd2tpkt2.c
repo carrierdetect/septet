@@ -324,7 +324,7 @@ int tpkt2fd (struct tsapblk *tb, struct tsapkt *t, int (*writefnx)(struct tsapbl
 		   *outptr;
 	struct udvec  *uv;
 #ifdef LINUX
-	__sighandler_t pstat;
+	SIGHANDLER pstat;
 #else
 	SFP	    pstat;
 #endif

@@ -77,7 +77,7 @@ static	jmp_buf	intrenv;
 static	int	interrupted;
 
 #ifdef LINUX
-static __sighandler_t istat;
+static SIGHANDLER istat;
 #else
 static	SFP	istat;
 #endif
@@ -170,7 +170,7 @@ int main (int argc, char **argv, char **envp) {
 		goto were_out_of_here;
 	}
 #ifdef LINUX
-	istat = signal (SIGINT, (__sighandler_t) intrser);
+	istat = signal (SIGINT, (SIGHANDLER) intrser);
 #else
 	istat = signal (SIGINT, intrser);
 #endif

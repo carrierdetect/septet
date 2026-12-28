@@ -58,7 +58,7 @@ char *getpassword (char *prompt) {
 	struct termios oldtty, newtty;
 #endif
 #ifdef LINUX
-	__sighandler_t istat;
+	SIGHANDLER istat;
 #else
 	SFP	    istat;
 #endif

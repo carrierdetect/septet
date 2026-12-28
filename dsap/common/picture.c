@@ -48,7 +48,7 @@ char *show_picture (char *picture, char *picture_process, int len) {
 	char    * cp;
 	char	* argv[NVEC];
 #ifdef LINUX
-	__sighandler_t pstat;
+	SIGHANDLER pstat;
 #else
 	SFP	pstat;
 #endif

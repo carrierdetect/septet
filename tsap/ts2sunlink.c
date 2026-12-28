@@ -303,7 +303,7 @@ static int TAccept (struct tsapblk *tb, int responding, char *data, int cc, stru
 	int	    result;
 	struct tp4pkt *tp;
 #ifdef LINUX
-	__sighandler_t pstat;
+	SIGHANDLER pstat;
 #else
 	SFP	    pstat;
 #endif
@@ -371,7 +371,7 @@ static int TWrite (struct tsapblk *tb, struct udvec *uv, int expedited, struct T
 	struct iovec *vv,
 			   *wv;
 #ifdef LINUX
-	__sighandler_t pstat;
+	SIGHANDLER pstat;
 #else
 	SFP	    pstat;
 #endif
@@ -568,7 +568,7 @@ static int TDrain (struct tsapblk *tb, struct TSAPdisconnect *td) {
 	struct iovec vvs;
 	struct iovec *vv = &vvs;
 #ifdef LINUX
-	__sighandler_t pstat;
+	SIGHANDLER pstat;
 #else
 	SFP	    pstat;
 #endif
@@ -748,7 +748,7 @@ static int TDisconnect (struct tsapblk *tb, char *data, int cc, struct TSAPdisco
 	int	    result;
 	struct tp4pkt *tp;
 #ifdef LINUX
-	__sighandler_t pstat;
+	SIGHANDLER pstat;
 #else
 	SFP	    pstat;
 #endif

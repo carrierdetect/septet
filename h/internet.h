@@ -23,7 +23,13 @@
 /* SOCKETS */
 
 #include "sys/socket.h"
-#include "asm/socket.h"
+/*
+ * <asm/socket.h> was included here unconditionally from 2016, during the
+ * first Linux port. It is a Linux kernel header: NetBSD has no asm/ at all,
+ * and the SO_* constants it carries are the ones <sys/socket.h> is required
+ * to define anyway. Removing it changes nothing on Linux and is the
+ * difference between building and not building everywhere else.
+ */
 #include "netinet/in.h"
 #include "arpa/inet.h"
 

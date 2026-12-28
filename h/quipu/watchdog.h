@@ -8,7 +8,7 @@ void watch_dog_reset (void);
 void watch_dog_final_reset (void);
 void watch_dog_final (
     #ifdef LINUX
-        __sighandler_t fn
+        SIGHANDLER fn
     #else
         int (*fn) (int)
     #endif

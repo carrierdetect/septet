@@ -424,7 +424,7 @@ STATIC int TWrite (struct tsapblk *tb, struct udvec *uv, int expedited, struct T
 	struct iovec *vv,
 			   *wv;
 #ifdef LINUX
-	__sighandler_t pstat;
+	SIGHANDLER pstat;
 #else
 	SFP	    pstat;
 #endif
@@ -573,7 +573,7 @@ STATIC int TDrain (struct tsapblk *tb, struct TSAPdisconnect *td) {
 	struct iovec vvs;
 	struct iovec *vv = &vvs;
 #ifdef LINUX
-	__sighandler_t pstat;
+	SIGHANDLER pstat;
 #else
 	SFP	    pstat;
 #endif

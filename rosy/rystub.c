@@ -57,7 +57,7 @@ int	RyStub (
 			opclass,
 			result;
 #ifdef LINUX
-	__sighandler_t istat;
+	SIGHANDLER istat;
 #else
 	SFP	    istat;
 #endif
@@ -71,7 +71,7 @@ int	RyStub (
 	missingP (roi);
 	if ((opclass = class) == ROS_INTR) {
 		interrupted = 0;
-		istat = signal (SIGINT, (__sighandler_t)intrser);
+		istat = signal (SIGINT, (SIGHANDLER)intrser);
 		opclass = ROS_ASYNC;
 	}
 	result = RyOpInvoke (sd, ryo, op, in, (caddr_t *) NULL, rfx, efx,
@@ -147,7 +147,7 @@ again:
 	}
 
 	if (class == ROS_INTR)
-		signal (SIGINT, (__sighandler_t)istat);
+		signal (SIGINT, (SIGHANDLER)istat);
 	return result;
 }
 

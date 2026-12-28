@@ -130,7 +130,7 @@ SFD alarm_sig (int sd)
 	if (frompipe && (waiting >= cache_time))
 		dish_quit (SIGHUP);
 #ifdef LINUX
-	signal (SIGALRM, (__sighandler_t)alarm_sig);
+	signal (SIGALRM, (SIGHANDLER)alarm_sig);
 #else
 	signal (SIGALRM, alarm_sig);
 #endif
@@ -140,7 +140,7 @@ SFD alarm_sig (int sd)
 void set_alarm (void) {
 	waiting = 0;
 #ifdef LINUX
-	signal (SIGALRM, (__sighandler_t)alarm_sig);
+	signal (SIGALRM, (SIGHANDLER)alarm_sig);
 #else
 	signal (SIGALRM, alarm_sig);
 #endif
@@ -164,7 +164,7 @@ SFD bind_sig (int sd)
 
 void bind_alarm (void) {
 #ifdef LINUX
-	signal (SIGALRM, (__sighandler_t)bind_sig);
+	signal (SIGALRM, (SIGHANDLER)bind_sig);
 #else
 	signal (SIGALRM, bind_sig);
 #endif

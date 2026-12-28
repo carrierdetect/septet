@@ -168,13 +168,13 @@ int dish_init (int argc, char **argv) {
 
 	dish_cmd_init();
 #ifdef LINUX
-	signal (SIGHUP, (__sighandler_t)dish_quit);
-	signal (SIGQUIT, (__sighandler_t)dish_quit);
-	signal (SIGILL, (__sighandler_t)dish_quit);
-	signal (SIGBUS, (__sighandler_t)dish_quit);
-	signal (SIGSEGV, (__sighandler_t)dish_quit);
-	signal (SIGSYS, (__sighandler_t)dish_quit);
-	signal (SIGTERM, (__sighandler_t)dish_quit);
+	signal (SIGHUP, (SIGHANDLER)dish_quit);
+	signal (SIGQUIT, (SIGHANDLER)dish_quit);
+	signal (SIGILL, (SIGHANDLER)dish_quit);
+	signal (SIGBUS, (SIGHANDLER)dish_quit);
+	signal (SIGSEGV, (SIGHANDLER)dish_quit);
+	signal (SIGSYS, (SIGHANDLER)dish_quit);
+	signal (SIGTERM, (SIGHANDLER)dish_quit);
 #else
 	signal (SIGHUP,	dish_quit);
 	signal (SIGQUIT,	dish_quit);
@@ -339,7 +339,7 @@ int do_dish (void) {
 	gnu_gets_setup();
 #endif
 #ifdef LINUX
-	signal (SIGINT, (__sighandler_t)dish_intr);
+	signal (SIGINT, (SIGHANDLER)dish_intr);
 #else
 	signal (SIGINT, dish_intr);
 #endif

@@ -928,7 +928,7 @@ static int watchdogfinal = FALSE;
 
 void watch_dog_final (
 #ifdef LINUX
-	__sighandler_t fn
+	SIGHANDLER fn
 #else
 	SFP fn
 #endif
