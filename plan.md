@@ -1020,6 +1020,70 @@ retro networking on vintage hardware, the chart deployed Wildboar's image from
 a registry Septet does not control, and its own seeding ConfigMap was mounted
 where the dead path above meant nothing would read it.
 
+#### 6a — the tier 1 build check `[seen]`
+
+`.github/workflows/build.yml`, on push to `main` and on every pull request.
+It builds Linux with cmake, asserts the artefacts, runs the four checks, and
+then runs two things that test the output rather than the compile. Green in 54
+seconds of wall clock.
+
+The plan above was written before phase 5 and assumed this job would have to
+work around `./make`'s exit status. It does not: the cmake build fails
+honestly. The warning stays in the workflow anyway, because the trap is one
+commit away from returning the moment anyone adds a job for the legacy build.
+
+`util/check-build.py` carries the 14 libraries and 13 programs as an explicit
+list rather than reading them back out of the build. Deriving the list from
+the build cannot fail, and so cannot notice a target that quietly stopped
+being built -- which is the one failure an exit status will never report.
+
+Beyond compiling, two assertions that the output works:
+
+- `pepytest` decodes both ASN.1 test vectors, which exercises what the
+  compilers generated rather than only that it linked.
+- `pp` reads `test<n>.pe` and `test<n>.pl` -- the same data encoded, and as a
+  pretty listing -- so the two must print identically. That covers the decoder
+  and both input syntaxes without a stored expected output, which is the kind
+  of fixture that rots quietly and then gets deleted in annoyance.
+
+`ubuntu-latest` floats deliberately. This project exists because modern
+compilers reject 1992 C, so a new toolchain breaking the tree is the signal
+and not the noise; pinning would hide exactly what we most want reported.
+Superseded runs are cancelled, because billing rounds each job up to a whole
+minute against a 2,000-minute allowance.
+
+**Three runs were needed, and the two failures were both real.**
+
+The first failed at `check-macros.py`, which walks the repository and excluded
+no build directory -- so it was reading generated code as ISODE source.
+bison's `yacc.c` tests `INT_MAX`, `YYSTYPE` and `PTRDIFF_MAX`; flex's `lex.c`
+tests `YY_NO_INPUT`; cmake's own compiler probe tests `XENIX`, `SDCC`,
+`MPRAS`, `SCO_SV` and `WIN32`. Twenty macros nobody here wrote, every one of
+which would have had to be allowlisted to quieten the check, destroying the
+point of a closed vocabulary. It was failing locally too and had been read as
+passing, because the output went through `tail -2` -- which showed the closing
+hint lines instead of the verdict -- and the exit status printed afterwards
+was the pipeline's, not the script's. Both are mistakes this file and
+[AGENTS.md](AGENTS.md) already warn about, which is worth recording: a warning
+you have written yourself is not the same as a habit.
+
+Pruning by directory name would have been the wrong fix, since a build tree
+may be `build/`, `build-plan9/` or anything a person picks. `CMakeCache.txt`
+identifies one wherever it sits, so that is the test.
+
+The second failed at `check-notices.py` with its own shallow-clone guard, and
+for exactly the reason that guard names: `actions/checkout` clones at depth 1,
+so the 1992 import commit was not there to compare against. `fetch-depth: 0`
+is the price of a check that cannot be done from a snapshot -- nothing can
+tell that a file has lost something without the version that had it.
+
+`[open]` Still missing from phase 6, in the order they are worth doing:
+NetBSD on the same action (per commit, measured cheap in `doc/ci.md`, and the
+first automated exercise of the `BSD42` branches phase 4d found broken); an
+install target, so `tests/cotp_probe.py` can run against tier 1; packaging;
+the container, which still has no runtime here to verify against; and the
+eight directories cmake does not build.
+
 ### Running throughout
 
 The file-by-file read of the 117 non-stdarg 8.0.5 changes. It is slow because

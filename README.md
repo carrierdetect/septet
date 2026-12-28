@@ -44,10 +44,13 @@ an ISODE 9.x — is in **[history.md](history.md)**.
 
 ## Status
 
-**Early, but it builds.** On Linux, cmake builds 14 libraries and 13 programs
-with no errors — everything ISODE's own `all` target builds, including the
-three ASN.1 compilers and the transport daemon. Packaging, CI and the test
-suite are not done, so nothing here is installable yet.
+**Early, but it builds, and CI watches it.** On Linux, cmake builds 14
+libraries and 13 programs with no errors — everything ISODE's own `all` target
+builds, including the three ASN.1 compilers and the transport daemon. Every
+push and pull request rebuilds it from scratch, checks the artefacts are all
+there, and decodes the ASN.1 test vectors. Packaging and an install target are
+not done, so nothing here is installable yet, and no vintage platform is in CI
+yet either.
 
 - **[plan.md](plan.md)** — the tree layout, the build strategy for straddling
   modern and vintage platforms, and the order of work, with what each phase
