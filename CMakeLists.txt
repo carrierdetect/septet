@@ -62,6 +62,14 @@ set(SEPTET_BINPATH  "${CMAKE_INSTALL_FULL_BINDIR}/")
 set(SEPTET_SBINPATH "${CMAKE_INSTALL_FULL_SBINDIR}/")
 set(SEPTET_ETCPATH  "${CMAKE_INSTALL_FULL_SYSCONFDIR}/isode/")
 
+# Where the ASN.1 compilers look for the headers they have generated before.
+# pepsy and pepy each compile one of these in as a fallback search path and
+# take an environment variable of the same name ahead of it; the leading "."
+# is how a module finds the tables it generated a moment ago.
+set(SEPTET_INCDIRM   "${CMAKE_INSTALL_FULL_INCLUDEDIR}/isode")
+set(SEPTET_PEPSYDIRM "${SEPTET_INCDIRM}/pepsy")
+set(SEPTET_PEPYDIRM  "${SEPTET_INCDIRM}/pepy")
+
 # ISODE logs under /tmp by default and config/linux.make keeps that. It is the
 # wrong answer for a packaged build -- /tmp is world-writable and cleared on
 # boot -- but changing it changes where a tier 1 build differs from a tier 2
@@ -76,6 +84,31 @@ set(SEPTET_LOGPATH "/tmp/isodelog/" CACHE STRING
 
 include(SeptetConfigure)
 include(SeptetLibrary)
+include(SeptetGenerate)
+
+# ---------------------------------------------------------------------------
+# Code generators
+# ---------------------------------------------------------------------------
+#
+# ISODE's own compilers -- pepy, pepsy, posy and rosy -- are built from this
+# tree, but they are themselves written in yacc and lex, so a build needs a
+# parser generator before it can build the ASN.1 compilers that generate the
+# rest. bison in POSIX yacc mode and flex are what config/linux.make uses;
+# cmake's FindBISON and FindFLEX are deliberately not: they impose their own
+# output naming and prefix handling, and the grammars here are shared
+# character for character with tiers 2 and 3, where the yacc is a real one.
+
+find_program(SEPTET_YACC NAMES bison byacc yacc
+	DOC "Parser generator, used in POSIX yacc mode")
+find_program(SEPTET_LEX NAMES flex lex
+	DOC "Lexer generator")
+
+if(NOT SEPTET_YACC)
+	message(FATAL_ERROR "Septet: no yacc found (bison, byacc or yacc).")
+endif()
+if(NOT SEPTET_LEX)
+	message(FATAL_ERROR "Septet: no lex found (flex or lex).")
+endif()
 
 # ---------------------------------------------------------------------------
 # Dialect
@@ -121,6 +154,9 @@ add_subdirectory(dirent)
 add_subdirectory(tsap)
 add_subdirectory(ssap)
 add_subdirectory(psap)
+add_subdirectory(pepsy)
+add_subdirectory(pepy)
+add_subdirectory(rosy)
 
 # ---------------------------------------------------------------------------
 # Summary
@@ -131,4 +167,6 @@ message(STATUS "Septet ${PROJECT_VERSION} on ${CMAKE_SYSTEM_NAME} "
 	       "${CMAKE_SYSTEM_PROCESSOR}")
 message(STATUS "  contract:   ${PROJECT_BINARY_DIR}/h/config.h")
 message(STATUS "  compiler:   ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
+message(STATUS "  yacc:       ${SEPTET_YACC}")
+message(STATUS "  lex:        ${SEPTET_LEX}")
 message(STATUS "")

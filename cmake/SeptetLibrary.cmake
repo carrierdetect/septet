@@ -37,13 +37,18 @@ function(septet_version_stamp module out)
 	set(${out} "${stampsrc}" PARENT_SCOPE)
 endfunction()
 
-# septet_library(<module> SOURCES <source>... [LINK <target>...])
+# septet_library(<module> SOURCES <source>... [LINK <target>...] [NO_STAMP])
 #
 # The target is named for the module, so cmake produces lib<module>.a exactly
 # as make-lib.sh does. LINK names other Septet libraries this one needs at
 # link time; ISODE's makefiles spell that as LIBES.
+#
+# NO_STAMP leaves the version stamp out. Most libraries carry their own, but
+# pepsy and pepy put theirs in the compiler they build instead of in the
+# library beside it, and the stamp has to go where the original build put it
+# or "pepsy -v" loses its version.
 function(septet_library module)
-	cmake_parse_arguments(ARG "" "" "SOURCES;LINK" ${ARGN})
+	cmake_parse_arguments(ARG "NO_STAMP" "" "SOURCES;LINK" ${ARGN})
 
 	if(NOT ARG_SOURCES)
 		message(FATAL_ERROR "septet_library(${module}): no SOURCES")
@@ -54,9 +59,13 @@ function(septet_library module)
 			"'${ARG_UNPARSED_ARGUMENTS}'")
 	endif()
 
-	septet_version_stamp(${module} stamp ${ARG_SOURCES})
+	if(ARG_NO_STAMP)
+		set(stamp "")
+	else()
+		septet_version_stamp(${module} stamp ${ARG_SOURCES})
+	endif()
 
-	add_library(${module} STATIC ${ARG_SOURCES} "${stamp}")
+	add_library(${module} STATIC ${ARG_SOURCES} ${stamp})
 	target_link_libraries(${module} PUBLIC septet_common ${ARG_LINK})
 
 	# -I. and -I<build>, matching config/linux.make's OPTIONS. The module's

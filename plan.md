@@ -711,6 +711,101 @@ generate. `CMakeLists.txt` and `cmake/Septet*.cmake` are named the same way,
 so every new file in this phase was invisible to `git status` until
 exempted -- the same trap that dropped `LICENSING.md` once before.
 
+#### 5b — the ASN.1 compilers `[seen]`
+
+`pepsy`, `pepy` and `rosy`: four executables (`xpepsy`, `xpepy`, `xposy`,
+`xrosy`), three libraries (`libpepsy.a`, `libpepy.a`, `librosy.a`) and two
+test drivers, plus `cmake/SeptetGenerate.cmake`, `cmake/SeptetExtract.cmake`
+and `cmake/SeptetGlobCheck.cmake`.
+
+This is where the build stops being a list of files. The compilers are
+written in yacc and lex, their grammars are shared between all five tools
+through `extract.sh`, and once built they generate most of what the stack
+above `psap` is compiled from. Three generations deep before any ASN.1 is
+read:
+
+```
+yacc.y.gnrc --extract.sh--> pepsy-yacc.y --yacc--> pepsy-yacc.c --cc--> xpepsy
+                                                                          |
+                                     UNIV.py --xpepsy--> UNIV_tables.c ---+
+```
+
+**The hard part was `libpepy.a`.** Its contents are X.208's universal classes
+compiled by `pepy` itself, and `pepy` writes one file per definition --
+`UPEPY-01.c` upwards from `UNIV.py`, `VPEPY-01.c` upwards from the
+declarations `posy` derives from the same file. Neither count is known until
+the compilers have run. ISODE copes by recursing into a second `make` over
+`/bin/ls`; cmake cannot, because a target's sources must be known when the
+build files are written. So the counts are declared -- 52 and 35 -- and
+checked after generation. Declaring too many cmake catches itself, by failing
+when a promised output does not appear; declaring too few is the dangerous
+direction, because those files would simply be left out of the archive and
+the first sign of it would be an undefined symbol in something linked much
+later. `cmake/SeptetGlobCheck.cmake` is there for that direction.
+
+**`rosy` reaches into the other two compilers' generated headers**, which is
+invisible in ISODE's build because everything is generated beside its source.
+`pepy_misc.c`, which `rosy` compiles itself rather than linking, includes
+`pepy.h`; `rosy.c` includes `../pepsy/pass2.h`, which includes
+`pepsydefs.h`. Both are extracted from `.gnrc` files, so under cmake both
+live in a build directory and both have to be named. Same class of thing as
+`h/config.h`: a generated file that was previously indistinguishable from a
+checked-in one.
+
+**Generated output is byte-identical to the legacy build's, and that took
+one fix.** `pepy` and `pepsy` write the path they were *given* into the
+`# line` markers of everything they generate, so handing them an absolute
+path embeds the build machine's source tree in the generated C -- which makes
+tier 1's output differ from tier 2's and a packaged build unreproducible.
+Each input is copied into the build directory and named relatively, which
+costs nothing and makes the outputs match character for character.
+
+The 28 `p-<name>.c` rules in `rosy/Makefile` -- each one linking a source to a
+new name, compiling it with `PEPSY_VERSION=2` and deleting the copy, which is
+why the Plan 9 port needed a `tools/ln` at all -- become two target
+definitions. cmake names objects after the target that builds them, so the
+copying has no purpose here. The resulting archive keeps ISODE's five
+duplicate definitions (`PRyDsError`, `PRyDsResult`, `PRyOpInvoke`, `PRyWait`,
+`PRyWaitAux`, each in both a `p-` object and a plain one) rather than
+tidying them away, because that is what the original builds and an archive
+may hold duplicates.
+
+Verified the same way as 5a, plus the thing that matters most about a
+compiler -- that it compiles the same:
+
+- Every generated file compared against the legacy build's: pepsy's
+  `UNIV_tables.c` and `UNIV-types.h`, pepy's 52 `UPEPY` and 35 `VPEPY` files,
+  `UNIV-types.py`, `UNIV-types.h`, four `.ph` files, `testdebug.c`, `pp.c`
+  and `pepytest.c`. **Identical**, bar three that carry the build
+  timestamp and one `# line` marker that is relative in both and shorter
+  here `[seen]`.
+- Both `xpepsy` binaries run over six real ASN.1 modules (`ps.py`, `acs.py`,
+  `ftam.py`, `ros.py`, `rts.py`, `ronot.py`): 24 generated files,
+  byte-identical `[seen]`.
+- Both `xrosy` binaries run over four real `.ry` interfaces (`imisc`,
+  `lookup`, `rfa`, `ntp`): 16 generated files, byte-identical `[seen]`.
+- `pepytest` from both builds over ISODE's own `test1.pe` and `test2.pe`:
+  identical output `[seen]`.
+- `libpepsy.a`, `libpepy.a` and `librosy.a`: same member counts, identical
+  defined and undefined symbol sets `[seen]`.
+- The whole build, eight libraries and six programs: 0 errors and **172
+  warnings, against the legacy build's 172** -- and not merely the same
+  count. The 43 compiler warnings are the same 43 at the same lines, nothing
+  on either side; the remaining 129 are bison's own `[seen]`.
+
+Those 129 stay on deliberately. 123 are `-Wyacc`, each naming a construct a
+real yacc might refuse, and tiers 2 and 3 use real yaccs -- Plan 9 has its
+own and no bison at all. They are the only warnings in this build that are
+about somewhere else.
+
+The six `-Wconflicts` warnings report 40 shift/reduce and 11 reduce/reduce
+conflicts in pepsy's grammar and 20 and 9 in pepy's, which are exactly the
+numbers ISODE's makefiles print before invoking yacc. The grammar has not
+drifted in thirty-four years. They stay comments rather than becoming
+assertions because bison has no command-line option for expected counts, and
+the grammar itself cannot carry `%expect-rr`: tiers 2 and 3 read the same
+file.
+
 ### Phase 6 — packaging, CI, test expansion
 
 CI is written from scratch. The `.github/workflows/build.yml` inherited in the
