@@ -44,7 +44,7 @@ there, it needs the local machine.
 | --- | --- | --- |
 | Linux, cmake | hosted, native | tier 1 |
 | **NetBSD** x86-64, i386 | **hosted, QEMU** | `cross-platform-actions/action` v1.9.0 |
-| **NetBSD sparc64** | **hosted, QEMU, nightly** -- a build takes ~35 min `[seen]` | **big-endian**, and the thing this project most needs checked |
+| **NetBSD sparc64** | **hosted, QEMU, per commit** -- ~35 min, free now the repo is public `[seen]` | **big-endian**, and the thing this project most needs checked |
 | **NetBSD vax** | **local**, SIMH -- it did not boot in time when hosted `[seen]` | VAX floating point is **not IEEE 754** |
 | FreeBSD, OpenBSD | hosted, QEMU | same action; free extra cover for the same code paths |
 | Solaris 2.x, SunOS 4.x | **local** | no action supports it, and the media is not ours to redistribute |
@@ -366,8 +366,7 @@ measurements.
   an Intel N-series. TCG leans on single-core throughput, so a local SPARC
   guest takes longer than a hosted one -- measured now, not guessed: 35 minutes
   to build on an i3-8109U. That trades wall-clock, which is scarce, for
-  minutes, which are not. It is also why sparc64 is nightly rather than
-  per-commit wherever it runs.
+  minutes, which are free on a public repository.
 - **It would lose fork cover.** A self-hosted runner cannot safely run fork
   pull requests -- the reason the whole hosted/local axis exists. Moving
   NetBSD local removes it from PR cover, which is most of its value.
@@ -379,25 +378,31 @@ hosted -- SIMH simulates a foreign architecture, so no host CPU feature helps
 it, and the Mele's lack of any is irrelevant. Slow and free beats slow and
 metered.
 
+That last phrase rests on self-hosted runners being free, which is true today
+but less settled than it looks: GitHub announced a $0.002-a-minute platform
+charge covering self-hosted usage on **private** repositories from 1 March
+2026, then postponed it days later without naming a new date `[seen]`. Public
+repositories were excluded from that charge, so going public protects this
+argument as well as the hosted one. Worth re-reading before any decision leans
+on it again.
+
 ## What CI can honestly assert per tier
 
 Cadence follows from where a target runs, not from its tier -- which is the
 whole point of getting the axis right.
 
 - **Hosted, per commit**: Linux builds clean, the unit tests pass, and the
-  four checks hold. **NetBSD x86-64 and i386** join it if a build fits the
-  budget -- see **What a build actually costs**, which replaces the boot times
-  an earlier draft mistook for build times. FreeBSD and OpenBSD probably come
-  free on the same action `[estimate]`. Once the tree installs,
+  four checks hold. **NetBSD x86-64 and sparc64** build clean and round-trip
+  the test vectors `[seen]` -- the latter on a big-endian machine, which is
+  the single most valuable thing CI asserts. FreeBSD and OpenBSD probably come
+  free on the same action `[estimate]`. i386 is left out for now: another
+  guest's minutes for one distinct property, an `off_t` wider than `long`, and
+  no defect has yet come from it `[open]`. Once the tree installs,
   `xtsapd` answers the probe on Linux. Pull requests included, forks included.
   This is the bulk of the cover, and none of it touches our hardware.
 - **Local, on a human's say-so**: NetBSD/vax, the only non-IEEE target there
   is, moved off hosted on cost grounds -- see **What it costs**. It needs a
   far longer boot window before it reports at all `[open]`.
-- **Hosted, nightly**: **NetBSD/sparc64**, the only big-endian target that
-  needs no hardware of ours. It builds clean -- verified locally, see
-  **sparc64, built** -- but a build takes far too long to sit on every commit.
-  Nightly is where it belongs.
 - **Local, nightly after a push**: Solaris x86 builds and answers the probe.
 - **Local, weekly**: Solaris SPARC, the same, slowly -- and big-endian, which
   nothing else checks.
@@ -514,11 +519,19 @@ macros, `BSD44` and `MISSING_ECVT` included. That is as expected: the probes
 ask about libc, not about byte order.
 
 **The build took 35 minutes.** Single-core, because QEMU's `sun4u` supports
-exactly one CPU, on an i3-8109U. A hosted EPYC would be faster per core, but
-not by the order of magnitude that would make this a per-commit job: even at
-half the time it is around 18 billed minutes a commit, against a 2,000-minute
-month. **Nightly**, where one run is about 1% of the month and still catches a
-big-endian regression within a day.
+exactly one CPU, on an i3-8109U. While the repository was private that ruled
+out running it per commit -- even halved on a hosted EPYC it was around 18
+billed minutes a commit against a 2,000-minute month, and the honest
+recommendation was nightly.
+
+**Making the repository public removed the constraint rather than easing it.**
+Standard GitHub-hosted runners are free and unlimited for public repositories,
+so sparc64 runs on every push and every pull request, forks included. The
+minute arithmetic above is kept because it is the reason the decision went the
+way it did, not because it still binds. What remains true is the wall-clock:
+sparc64 reports in roughly half an hour, so the Linux job -- a minute, and
+carrying all four checks -- stays the fast signal, with sparc64 the slow
+confirmation behind it.
 
 Three things about sparc64 differ from x86-64, none of them guessable from the
 x86-64 setup, all of them in [netbsd.md](netbsd.md):

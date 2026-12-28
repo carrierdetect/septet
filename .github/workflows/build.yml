@@ -130,3 +130,133 @@ jobs:
             echo "- compiler:  $(cc --version | head -1)"
             echo "- runner:    $(. /etc/os-release && echo "$PRETTY_NAME")"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # NetBSD earns its place twice over: a second libc, where MISSING_ECVT and
+  # compat/ecvt.c are exercised for real rather than configured out, and on
+  # sparc64 the only big-endian machine in the set. BER is big-endian on the
+  # wire, so this is the architecture ISODE's encoders were written for.
+  #
+  # Both were verified by hand before being put here -- see doc/netbsd.md --
+  # and between them they found four portability defects that Linux cannot
+  # see: glibc's __sighandler_t, struct sigcontext in three handlers, a Linux
+  # kernel header, and a duplicate insque. None of those is a warning
+  # elsewhere; they are all hard errors.
+  netbsd:
+    name: NetBSD ${{ matrix.arch }}, cmake
+    runs-on: ubuntu-latest
+    # sparc64 is emulated on one CPU -- QEMU's sun4u supports no more -- and a
+    # build measured 35 minutes on a modest host. The limit is generous rather
+    # than tight: it exists to stop a hung guest burning an hour, not to police
+    # the build.
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      # One architecture failing must not cancel the other's answer: which of
+      # the two broke is most of the diagnosis.
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86-64
+            timeout: 30
+          - arch: sparc64
+            timeout: 75
+    defaults:
+      run:
+        shell: cpa.sh {0}
+    steps:
+      # Runs on the host, not in the guest. Depth 1 is enough: the guest needs
+      # the tree, not the history -- check-notices.py wants the import commit,
+      # and it runs in the Linux job where python3 exists.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+
+      # Boots the guest and syncs the checked-out tree into it. Every step
+      # after this one runs inside the guest, via the cpa.sh shell above.
+      - name: Boot NetBSD
+        uses: cross-platform-actions/action@db61eca8a6cb4d8310b1822dc596b86eac820d4e  # v1.9.0
+        with:
+          operating_system: netbsd
+          version: '11.0'
+          architecture: ${{ matrix.arch }}
+          # One direction only. The default copies the guest's files back out
+          # afterwards, which here means dragging a built tree over an emulated
+          # network for nothing -- we assert against it inside the guest, and
+          # keep no artefacts.
+          sync_files: runner-to-vm
+
+      # The image carries cc, make, yacc, lex, ar and ranlib, but no cmake.
+      # This is the job's one dependency on something outside the repository
+      # and GitHub, so it is the likeliest cause of a red run that says nothing
+      # about our code: if it fails, check whether the pkgsrc mirror is up
+      # before looking at the diff.
+      - name: Install cmake from pkgsrc
+        run: |
+          set -e
+          sudo pkgin -y update
+          sudo pkgin -y install cmake
+          cmake --version | head -1
+
+      - name: Record the toolchain
+        run: |
+          set -e
+          uname -a
+          cc --version | head -1
+          echo "cpus: $(sysctl -n hw.ncpu)"
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Debug
+
+      # The contract cmake wrote. Worth printing: NetBSD resolves to BSD44 and
+      # MISSING_ECVT where Linux gets LINUX and NFS, and a silent change to
+      # either is the kind of thing that makes a later failure baffling.
+      - name: Show the contract
+        run: |
+          set -e
+          grep -E '^#define' build/h/config.h | awk '{print $2}' | sort | tr '\n' ' '
+          echo
+
+      - name: Build
+        run: cmake --build build -j"$(sysctl -n hw.ncpu)"
+
+      # util/check-build.py would do this, but the image has no python3, and
+      # installing one to count files is not worth the minutes. The counts are
+      # the same explicit ones the script asserts, and for the same reason: a
+      # list derived from the build cannot notice a target that stopped being
+      # built.
+      - name: Check the artefacts exist
+        run: |
+          set -e
+          libs=$(find build -name '*.a' | wc -l | tr -d ' ')
+          progs=$(find build -maxdepth 2 -type f -perm -u+x ! -path '*/CMakeFiles/*' ! -name '*.a' | wc -l | tr -d ' ')
+          echo "libraries: $libs  programs: $progs"
+          [ "$libs" -eq 14 ] || { echo "expected 14 libraries, got $libs"; exit 1; }
+          [ "$progs" -eq 13 ] || { echo "expected 13 programs, got $progs"; exit 1; }
+
+      - name: Decode the ASN.1 test vectors
+        run: |
+          set -e
+          for n in 1 2; do
+              ./build/pepy/pepytest < "pepy/test/test$n.pe" > "decoded$n.txt"
+              lines=$(wc -l < "decoded$n.txt" | tr -d ' ')
+              [ "$lines" -gt 0 ] || { echo "test$n decoded to nothing"; exit 1; }
+              echo "test$n: $lines lines"
+          done
+
+      # The real byte-order test, and the reason sparc64 is here: the encoded
+      # form and the listed form must agree, on a machine whose words are the
+      # other way round.
+      - name: Round-trip the encoded and listed forms
+        run: |
+          set -e
+          for n in 1 2; do
+              ./build/pepy/pp "pepy/test/test$n.pe" > "pe$n.txt"
+              ./build/pepy/pp -pl "pepy/test/test$n.pl" > "pl$n.txt"
+              if ! cmp -s "pe$n.txt" "pl$n.txt"; then
+                  echo "test$n: the two forms disagree"
+                  diff -u "pe$n.txt" "pl$n.txt" | head -20
+                  exit 1
+              fi
+              [ -s "pe$n.txt" ] || { echo "test$n produced nothing"; exit 1; }
+              echo "test$n: agree, $(wc -l < "pe$n.txt" | tr -d ' ') lines"
+          done
