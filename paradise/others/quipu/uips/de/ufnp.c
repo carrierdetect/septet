@@ -2,6 +2,16 @@
 /* this is a hacked version of the ufn_parse.c routines.
    Major mod is to only return up to maxPersons leaf matches - otherwise
    interact routine is called */
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

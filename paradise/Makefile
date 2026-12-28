@@ -4,6 +4,17 @@
 # XT-QUIPU unifdef
 ###############################################################################
 
+###############################################################################
+#
+#				 NOTICE
+#
+#    Acquisition, use, and distribution of this module and related
+#    materials are subject to the restrictions of a license agreement.
+#    Consult the Preface in the User's Manual for the full terms of
+#    this agreement.
+#
+###############################################################################
+
 LIBDIRS	=	h compat dirent tsap ssap psap pepsy pepy psap2 \
 		acsap rosap rtsap ronot rosy 
 DIRS	=	$(LIBDIRS) support imisc

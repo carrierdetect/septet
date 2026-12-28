@@ -118,6 +118,22 @@ DSA entry in the EDB must match `mydsaname` in `quiputailor`.
 compiling extra helpers such as `mpp`. `tsapd` (TCP 102) is needed only for
 FTAM, VT, IMISC, `ftam-e2e.sh` and `isode-test.sh`.
 
+### The three checks
+
+None of these compile anything, all three are fast, and each catches a kind of
+drift that no compiler and no test would report:
+
+| Check | Catches |
+| --- | --- |
+| `python3 util/check-macros.py` | a build macro used or defined outside the declared vocabulary |
+| `python3 util/check-objs.py build/septet-objects.txt` | a library's source list differing between cmake and the Makefile |
+| `python3 util/check-notices.py` | a file that has lost the ISODE notice it was released with |
+
+The last one is a licence condition rather than hygiene. ISODE 8.0's permission
+is conditional on the notice being retained **in each module**, so a file that
+loses it is a file we may no longer redistribute. It has happened once already:
+see the checker's own docstring.
+
 ## Traps
 
 `*.py` under `pepy/`, `vt/` and `dsap/` are PEPY ASN.1 compiler inputs, **not

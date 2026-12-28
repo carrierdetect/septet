@@ -6,6 +6,17 @@
 # Programs and Libraries
 ###############################################################################
 
+###############################################################################
+#
+#				 NOTICE
+#
+#    Acquisition, use, and distribution of this module and related
+#    materials are subject to the restrictions of a license agreement.
+#    Consult the Preface in the User's Manual for the full terms of
+#    this agreement.
+#
+###############################################################################
+
 LIBES	=	$(TOPDIR)libdsap.a $(TOPDIR)libisode.a
 LLIBS   =	$(TOPDIR)llib-ldsap $(TOPDIR)llib-lisode
 

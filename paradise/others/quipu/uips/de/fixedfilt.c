@@ -1,6 +1,16 @@
 /* filter.c - Directory Operation Filters */
 /* this version contains a patch for ufn generated filters -
    discard this file in next release of ISODE */
+/*
+ *                                NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
