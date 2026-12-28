@@ -21,11 +21,9 @@ The corollary is the one that shapes everything below, and it is easy to miss:
 **the runner doing the driving need not be local.** A GitHub-hosted runner can
 boot a QEMU guest as readily as a machine in the house can -- that is what
 `cross-platform-actions/action` does, and it has supported NetBSD since 0.3.0.
-Hosted runners probably lack KVM, so the guest runs under TCG and is slow; for
-a tree this size that is a nuisance, not a blocker. Settle it with `test -c
-/dev/kvm` in a throwaway workflow rather than by argument -- GitHub's larger
-runners gained hardware-accelerated nested virtualisation in 2023, and the
-standard runner's position is not clearly documented.
+Whether hosted runners have KVM was left to a throwaway workflow rather than
+settled by argument. They do, with a catch, and the measured boot times turn
+out not to depend on it much -- see **What the probe found** below.
 
 ## The split that matters most
 
@@ -47,7 +45,7 @@ there, it needs the local machine.
 | Linux, cmake | hosted, native | tier 1 |
 | **NetBSD** x86-64, i386 | **hosted, QEMU** | `cross-platform-actions/action` v1.9.0 |
 | **NetBSD sparc64** | **hosted, QEMU** | **big-endian**, and the thing this project most needs checked |
-| **NetBSD vax** | **hosted, QEMU** | VAX floating point is **not IEEE 754** |
+| **NetBSD vax** | hosted, **SIMH** -- but it did not boot in time `[seen]` | VAX floating point is **not IEEE 754** |
 | FreeBSD, OpenBSD | hosted, QEMU | same action; free extra cover for the same code paths |
 | Solaris 2.x, SunOS 4.x | **local** | no action supports it, and the media is not ours to redistribute |
 | Plan 9 4e | **local, for now** | MIT-licensed and redistributable; what is missing is something to drive it, there being no sshd for the run-steps-in-a-VM pattern to attach to |
@@ -322,10 +320,15 @@ runner buys persistence and real hardware, not the ability to boot a guest.
 Cadence follows from where a target runs, not from its tier -- which is the
 whole point of getting the axis right.
 
-- **Hosted, per commit**: Linux builds clean and the unit tests pass; NetBSD,
-  and probably FreeBSD and OpenBSD, build clean too. Once the tree installs,
+- **Hosted, per commit**: Linux builds clean and the unit tests pass. So do
+  **NetBSD x86-64, i386 and sparc64** -- measured, not assumed: 28s, 34s and
+  141s a guest under TCG `[seen]`. That buys big-endian, an `off_t` wider than
+  `long`, and the `MISSING_ECVT` path, all per commit. FreeBSD and OpenBSD
+  probably come free on the same action `[estimate]`. Once the tree installs,
   `xtsapd` answers the probe on Linux. Pull requests included, forks included.
   This is the bulk of the cover, and none of it touches our hardware.
+- **Hosted, not yet at any cadence**: NetBSD/vax, the only non-IEEE target
+  there is. It needs a longer boot window before it reports at all `[open]`.
 - **Local, nightly after a push**: Solaris x86 builds and answers the probe.
 - **Local, weekly**: Solaris SPARC, the same, slowly -- and big-endian, which
   nothing else checks.
@@ -338,6 +341,103 @@ Note what is *not* claimed: no tier runs a conformance suite, and the probe
 checks one Connection Request. It is a smoke test with good provenance, not
 proof of interoperability.
 
+## What the probe found `[seen]`
+
+`.github/workflows/runner-probe.yml`, run 52287758131 on 2026-12-28, on
+`ubuntu-26.04` hosted runners. Three questions, three answers, plus one it
+did not get to.
+
+### KVM is there, and the runner cannot open it
+
+```
+/dev/kvm EXISTS
+crw-rw---- 1 root kvm 10, 232 Dec 28 11:39 /dev/kvm
+but this user CANNOT open it -- group permissions
+uid=1001(runner) gid=1001(runner) groups=1001(runner),4(adm),100(users),112(docker),999(systemd-journal)
+svm
+model name	: AMD EPYC 7763 64-Core Processor
+INFO: /dev/kvm exists
+KVM acceleration can be used
+```
+
+So the device node exists on a standard hosted runner, the host CPU is an AMD
+EPYC 7763 with `svm`, and `kvm-ok` passes -- but `runner` is **not in the `kvm`
+group**, so nothing can open it without `sudo chmod 666 /dev/kvm` or an
+equivalent first step. `kvm-ok` is no help in spotting this: it checks the CPU
+flags and the device's existence, not whether the calling user can open it.
+
+Worth noting where that prediction was written down. The **Open questions**
+section below warned about exactly this failure mode -- device present, group
+permissions blocking the runner's user -- and aimed it at the *local* Mele.
+It is the hosted runner it actually describes.
+
+Two vCPUs and 7.7 GiB of RAM, which bears on how many guests a job can run at
+once: one, comfortably.
+
+### It does not matter much, because TCG was fast enough
+
+| Job | Boot | Commands | Total |
+| --- | --- | --- | --- |
+| NetBSD x86-64 | 21s | ~1s | 28s |
+| NetBSD i386 | 27s | ~1s | 34s |
+| NetBSD sparc64 | 114s | 22s | 141s |
+| NetBSD vax | 136s, then gave up | -- | 142s (failed) |
+
+Nothing in the log shows `cross-platform-actions` passing `-accel kvm`, and
+given the group permissions it cannot have been using it. These are therefore
+**TCG numbers**, and they are good enough: a half-minute for the x86 guests
+and under two and a half minutes for big-endian SPARC. The earlier worry that
+"the guest runs under TCG and is slow" was right about the mechanism and
+wrong about the consequence. Chasing the `chmod` is an optimisation, not a
+prerequisite -- **NetBSD x86-64, i386 and sparc64 can all run per commit.**
+
+### The ABI, measured instead of assumed
+
+All three guests are NetBSD 11.0, `cc (nb3 20260326) 12.5.0`, with `yacc` and
+`lex` both present at `/usr/bin`.
+
+| | byte order | short/int/long/ptr | off_t | size_t | double 1.0 |
+| --- | --- | --- | --- | --- | --- |
+| x86-64 | little | 2 4 8 8 | 8 | 8 | `000000000000f03f` IEEE 754 |
+| i386 | little | 2 4 **4** 4 | **8** | **4** | `000000000000f03f` IEEE 754 |
+| sparc64 | **BIG** | 2 4 8 8 | 8 | 8 | `3ff0000000000000` IEEE 754 |
+
+The i386 row is the useful one: `off_t` is 8 bytes where `long` is 4. A tree
+written in 1992 predates that split, and anywhere it passes a file offset
+through a `long`, or an `int`, the top half goes missing. Hosted CI now
+covers it per commit.
+
+### `ecvt` is missing on every NetBSD architecture
+
+```
+e.c:(.text+0x33): undefined reference to `ecvt'
+```
+
+The same on x86-64, i386 and sparc64. This was expected only of Plan 9, and it
+means `MISSING_ECVT` -- and so the replacement written in phase 4b -- is
+**exercised by hosted CI per commit**, not only on a machine somebody has to
+switch on. That is a better outcome than the plan assumed, and it is the
+strongest single argument for putting NetBSD in the per-commit set.
+
+### VAX: boots, but not within the action's patience
+
+NetBSD/vax does not run under QEMU here at all. The action drives **Open SIMH
+V4.1-0** simulating a MicroVAX 3900, so KVM is irrelevant to it by
+construction -- it is instruction-level simulation of a different
+architecture.
+
+It booted, and kept booting. The action polls `ssh` on the forwarded port and
+gave up after 136 seconds of `connect to host cross_platform_actions_host port
+2847: Connection refused`, then `SIGTERM`-ed the simulator at
+`PC: 801B0CDF (MCOML R0,R1)` -- still in the kernel, nowhere near `login:`.
+
+`[open]` So the one target that would answer the **non-IEEE floating point**
+question is the one that did not report, and it is the question no other
+target can answer: every guest above is IEEE 754. Worth one more throwaway
+with a much longer boot window before concluding anything -- a MicroVAX 3900
+simulated on a 2-vCPU runner is slow, not broken, and the action's default
+wait is simply too short for it.
+
 ## Open questions
 
 - **Runner hardware**: a Mele Quieter. The Quieter line is Intel N-series and
@@ -349,8 +449,9 @@ proof of interoperability.
   probably the limit.
 - **Repository visibility**: private today. The hosted/local split is designed
   for public anyway, since it costs nothing now and is awkward to retrofit.
-- **Does KVM exist on hosted runners?** Worth one throwaway workflow to find
-  out, because it decides whether NetBSD runs per commit or nightly.
+- ~~**Does KVM exist on hosted runners?**~~ Answered: yes, and the runner's
+  user cannot open it. It did not decide the cadence, because TCG was fast
+  enough. See **What the probe found** above.
 - Does a local guest build the tree itself over SSH, or does the runner
   cross-compile and copy in? Building in-guest is the honest test and is what
   these platforms are for.
