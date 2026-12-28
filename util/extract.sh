@@ -1,3 +1,4 @@
+#!/bin/sh
 : run this script throuh /bin/sh
 
 # A script to pre-process files.

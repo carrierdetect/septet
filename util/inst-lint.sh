@@ -1,3 +1,4 @@
+#!/bin/sh
 : run this script through /bin/sh
 
 M=BSD42	O= L=/usr/lib/lint

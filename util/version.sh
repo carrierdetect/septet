@@ -1,3 +1,4 @@
+#!/bin/sh
 : run this script through /bin/sh
 
 : this hacks past a bug in make...

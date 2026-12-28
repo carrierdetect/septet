@@ -1,3 +1,4 @@
+#!/bin/sh
 : run this script through /bin/sh
 
 M=BSD42 L= O= S= Q= SHD= MAJ= MIN= LD=ld
