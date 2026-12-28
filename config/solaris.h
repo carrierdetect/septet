@@ -26,7 +26,6 @@
 
 #define	SYS5			/* AT&T UNIX */
 #define SVR4			/*   Systems V Release 4 */
-#define SOLARIS			/*   provide by Solaris */
 
 /* If you have the UCB extensions ... */
 /* Not advised for solaris */

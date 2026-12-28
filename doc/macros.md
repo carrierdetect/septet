@@ -97,16 +97,39 @@ disagree, which is the failure the closed vocabulary exists to prevent.
 (6), `FIONBIO` (5), `SIGPOLL` (5), `O_NDELAY` (4). These are legitimate and
 come from the platform's own headers.
 
-**Orphan build options** are the live issue: 190 macros across 475 sites that
-no config header, no make fragment and no documentation sets. The largest are
-`NO_STATS` (40 files), `TURBO_DISK` (25), `HULA` (17), `BRIDGE` (16),
-`ULTRIX_X25_DEMSA` (16), `MGMT` (12), `CAMTEC_CCL` (11), `ISOCONN` (11),
-`QUIPU_CONSOLE` (10), `ULTRIX_X25` (10). The only way to turn any of them on is
-to hand-edit `CFLAGS`, and nothing records that they exist or what they do.
+**Orphan build options** are 190 macros across 475 sites that no config header
+and no make fragment sets. The largest are `NO_STATS` (40 files), `TURBO_DISK`
+(25), `HULA` (17), `BRIDGE` (16), `ULTRIX_X25_DEMSA` (16), `MGMT` (12),
+`CAMTEC_CCL` (11), `ISOCONN` (11), `QUIPU_CONSOLE` (10), `ULTRIX_X25` (10). The
+only way to turn one on is to hand-edit `CFLAGS`.
 
-This is the surface a closed vocabulary has to account for. Each one is a
-feature that was built, is still compiled around, and cannot currently be
-reached.
+They are **not** undocumented, which an earlier draft of this file claimed.
+`config/OPTIONS`, dated 7 December 1989 and signed `/mtr` -- Marshall T. Rose
+-- documents 63 compile-time options over 199 lines, and **21 of these orphans
+are among them**: `MGMT`, `OSISEC`, `CAMTEC_CCL`, `ULTRIX_X25`,
+`ULTRIX_X25_DEMSA`, `BRIDGE_X25`, `ICL_TLI`, `HPUX_X25`, `SHADOW_PW`,
+`KRB_PASSWD`, `AUX`, `OSX`, `PEPSY_REALS` and others.
+
+That file explains the original design, and it is not the one assumed above.
+`config/OPTIONS` is the menu of everything a port may choose;
+`config/<platform>.h` is one porter's selection from it. A macro being set by
+no shipped header does not mean it is lost -- it means no shipped platform
+chose it. Rose's file opens by telling you as much: "Look at the skeleton files
+provided to get the flare of things."
+
+So the orphans divide again:
+
+- **21 documented options nobody selected.** Not a defect. They need carrying
+  into the vocabulary with Rose's descriptions, so both build paths can offer
+  them.
+- **Macros in subtrees that are never built.** `HULA`'s 17 sites are all in
+  `others/cl`, which `others/Makefile` lists in `OTHERS` but never in `ALL` or
+  `DIRS`, so `./make everything` never enters it. Confirmed: a full build
+  leaves no object files there. Its 17 sites are not live code at all.
+- **The remainder**, which still need going through one at a time.
+
+The live count is therefore lower than 190, and a recount that excludes
+never-built directories is worth doing before any of this is acted on.
 
 ## Consequences for `h/config.h.in`
 
@@ -115,9 +138,17 @@ reached.
 2. The four categories above are allowlisted in the CI check rather than
    admitted to the vocabulary, each for a different reason, and the check must
    distinguish them: a new vendor predefine is a portability bug, a new orphan
-   option is an undocumented feature, and a new dead-code marker is fine.
-3. `SOLARIS`, `FEDORA`, `TSBRIDGE` and `aiws` are either wired up or removed.
-   Leaving a platform macro defined but unread is worse than not defining it.
+   option wants documenting, and a new dead-code marker is fine.
+   `config/OPTIONS` gives 37 of the 49 live macros an authoritative
+   description already; only 12 need writing, and they are the post-1989
+   additions -- `LINUX`, `CYGWIN`, `ASPRINTF`, `STRDUP`, `GETCWD`, `DEBUG`,
+   `MIPS`, `RT`, `RTnet_R02`, `TLI_TCP`, `XOS_2`, `BSDSIGS`.
+3. `SOLARIS`, `FEDORA`, `TSBRIDGE` and `aiws` are removed `[decided]`, from
+   `config/solaris.h`, `config/solaris.h.ucb`, `config/fedora.h`,
+   `config/osx.h` and `config/aix.h`. None had a caller, and `SVR4`, `SYS5` and
+   `LINUX` already carry the distinctions they were reserving. They can be
+   re-added if a real need appears. Note that `config/OPTIONS` still documents
+   `aiws`, and that `OSX` there means Olivetti's UNIX, not Apple's.
 4. The 190 orphan options need a decision that is not purely mechanical: each
    is a feature to document and expose, or dead code to excise. That is a
    separate body of work from the contract itself and should not block it.

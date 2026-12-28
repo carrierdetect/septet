@@ -1,7 +1,6 @@
 #ifndef	_CONFIG_
 #define	_CONFIG_
 
-#define	FEDORA
 #define	DEBUG
 #define	STRDUP
 #define	GETCWD

@@ -23,7 +23,6 @@
 #define TCP                     /* has TCP/IP (of course) */
 #define SOCKETS                 /* 4.2BSD sockets */
 #define NOGOSIP
-#define TSBRIDGE
 
 #define NFS
 #endif
