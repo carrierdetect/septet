@@ -46,11 +46,32 @@ def read(path):
     with open(path, encoding='latin1') as fh:
         return fh.read().splitlines()
 
+
+def prune(dirpath, dirnames, extra=()):
+    """Drop directories that are not ISODE source, in place, for os.walk.
+
+    A cmake build tree must go, and by name is the wrong test: it may be
+    build/, build-plan9/ or anything else a person picks. CMakeCache.txt
+    identifies one wherever it sits. Leaving it in means scanning generated
+    code -- bison's yacc.c tests INT_MAX and YYSTYPE, flex's lex.c tests
+    YY_NO_INPUT, and cmake's own compiler probe tests XENIX, SDCC and WIN32,
+    none of which are questions this tree asks about a platform. The report
+    then names twenty macros nobody wrote and buries any real finding.
+    """
+    keep = []
+    for d in dirnames:
+        if d in ('.git', 'patches') or d in extra:
+            continue
+        if os.path.exists(os.path.join(dirpath, d, 'CMakeCache.txt')):
+            continue
+        keep.append(d)
+    dirnames[:] = keep
+
 def cmake_files(root):
     """Every cmake input: the module lists and the modules they include."""
     out = []
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in ('.git', 'patches')]
+        prune(dirpath, dirnames)
         for fn in filenames:
             if fn == 'CMakeLists.txt' or fn.endswith('.cmake'):
                 rel = os.path.relpath(os.path.join(dirpath, fn), root)
@@ -136,7 +157,7 @@ def main():
     defined_out = {}  # macro -> config header defining it outside the vocabulary
 
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in ('.git', 'patches', 'doc')]
+        prune(dirpath, dirnames, extra=('doc',))
         for fn in filenames:
             if not fn.endswith(('.c', '.h')) and not fn.endswith('.h.ucb'):
                 continue
