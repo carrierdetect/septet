@@ -44,6 +44,11 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # Full history. util/check-notices.py compares every file against
+          # the 1992 import commit to see whether it has lost its ISODE
+          # notice, and the action's default depth of 1 does not fetch it.
+          fetch-depth: 0
 
       - name: Install bison and flex
         run: |
