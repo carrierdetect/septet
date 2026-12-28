@@ -1084,6 +1084,67 @@ install target, so `tests/cotp_probe.py` can run against tier 1; packaging;
 the container, which still has no runtime here to verify against; and the
 eight directories cmake does not build.
 
+#### 6b — NetBSD, verified locally first `[seen]`
+
+Done on the development machine before touching CI, deliberately: a pipeline
+that goes red and then green over several pushes tells you less than one build
+you can iterate against, and costs minutes to learn it. Written up in
+[doc/netbsd.md](doc/netbsd.md), including the parts that are not guessable.
+
+The guest is the **same image CI would boot** -- the asset from
+`cross-platform-actions/netbsd-builder` that the action's `src/version.ts`
+pins -- so a local result transfers rather than approximates. NetBSD 11.0
+amd64, booting under QEMU with KVM in about 45 seconds.
+
+Two things about it cost time and are recorded so they need not again. The
+separate `kernel` file in the archive is not needed on x86-64; the disk boots
+itself, and the action only passes `-kernel` for sparc64 and vax. And the
+credentials are not where the Packer template suggests: `netbsd.pkr.hcl`
+defaults to `vagrant`, `var_files/common.pkrvars.hcl` overrides all three to
+`runner`, root cannot log in over SSH at all, and the way in is that
+`provision.sh` gives the secondary user a genuinely empty password with
+`PermitEmptyPasswords`.
+
+**The first build gave seven errors and stopped in `compat`, the first
+directory built.** Three defects, none visible on Linux, all now fixed:
+
+- **`__sighandler_t`** in 73 casts across 28 files. glibc's name for the
+  signal-handler type, in the implementation's own namespace; NetBSD does not
+  provide it. Added in 806301de to quieten pointer-type warnings on Linux,
+  which worked and broke every other platform. Replaced with a `SIGHANDLER`
+  typedef of ours.
+- **`struct sigcontext`** in the parameter lists of `EMTser`, `DATAser` and
+  `chldser` -- the 4.3BSD handler signature. Linux declares the struct,
+  NetBSD replaced it with `ucontext_t`, so it ends up declared inside each
+  parameter list and the prototype and definition become two unrelated
+  incomplete types. A conflicting-types **error**, not a warning. Both files
+  already had a one-argument arm for SVR4 and LINUX, so the fix was mostly
+  deleting the alternative.
+- **`<asm/socket.h>`**, a Linux kernel header, included unconditionally by
+  `h/internet.h` since the 2016 port and separately by `tsap/tsaprovider.c`.
+  Never needed: `<sys/socket.h>`, included just above in both, must define
+  the `SO_*` constants it carries.
+
+And one redundancy only NetBSD exposed: `compat/general.c` carried its own
+`insque(3)` behind `#if !defined(BSDLIBC) || defined(BSD44)`. Our NetBSD
+personality sets `BSD44`, so it compiled against a libc that has the function
+-- and against `<search.h>`, which the block includes, declaring it with a
+different signature. `compat/insque.c` already provides it under
+`MISSING_INSQUE`, probed rather than inferred, so the duplicate simply went.
+
+NetBSD now builds the same 14 libraries and 13 programs, `pepytest` decodes
+both vectors and both `pp` round-trips agree. **60 warnings against Linux's
+187**, the difference being bison's `-Wyacc` output that NetBSD's real `yacc`
+does not emit. The contract resolves differently and correctly: NetBSD gets
+`BSD44` and `MISSING_ECVT` -- so `compat/ecvt.c` is compiled and phase 4b's
+replacement is exercised for real -- where Linux gets `LINUX` and `NFS`.
+
+Linux was rebuilt after every single change and stayed at 0 errors with no
+new warnings, which is the point of doing it this way round.
+
+`[open]` The CI job itself. Now worth adding, because it should go green on
+the first run.
+
 ### Running throughout
 
 The file-by-file read of the 117 non-stdarg 8.0.5 changes. It is slow because
