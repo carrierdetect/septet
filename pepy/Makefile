@@ -23,7 +23,9 @@ PEPYLIBES=	$(TOPDIR)psap/sprintoid.o $(TOPDIR)psap/pl_tables.o \
 		$(TOPDIR)psap/oid_cmp.o $(TOPDIR)psap/oid_cpy.o \
 		$(TOPDIR)psap/oid_free.o \
 		$(TOPDIR)compat/asprintf.o $(TOPDIR)compat/serror.o \
-		$(TOPDIR)compat/sprintb.o
+		$(TOPDIR)compat/sprintb.o \
+		$(TOPDIR)compat/ecvt.o $(TOPDIR)compat/plan9.o \
+		$(TOPDIR)compat/plan9yydebug.o
 LIBES   =	$(TOPDIR)libpepsy.a $(TOPDIR)libpsap.a $(TOPDIR)libcompat.a
 LLIBS   =	$(TOPDIR)llib-lpsap $(TOPDIR)llib-lcompat
 HFILES	=	$(HDIR)psap.h \

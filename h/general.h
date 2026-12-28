@@ -139,7 +139,11 @@ char   *mktemp (char *);
 #endif /* SVR4 */
 
 #ifdef __STDC__
-#ifndef __NeXT__
+/*
+ * APE has no <malloc.h> either, and does not need one: <stdlib.h> is
+ * included above and declares all four functions. [septet]
+ */
+#if !defined(__NeXT__) && !defined(PLAN9)
 #include <malloc.h>
 #endif
 #else

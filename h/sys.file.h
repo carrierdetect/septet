@@ -22,6 +22,20 @@
 #include <sys/ioctl.h>
 #endif
 
+/*
+ * This file is ISODE's own stand-in for the per-platform file headers, so the
+ * Plan 9 case belongs here rather than in a <sys/file.h> of our own on the
+ * include path, which would shadow the real one everywhere else. APE has
+ * <fcntl.h> only, and none of the three lseek whences. [septet]
+ */
+#ifdef	PLAN9
+#include <fcntl.h>
+#ifndef	L_SET
+#define	L_SET	0		/* lseek: absolute offset */
+#define	L_INCR	1		/* lseek: relative to current */
+#define	L_XTND	2		/* lseek: relative to end */
+#endif
+#else
 #ifdef  BSD42
 #include <sys/file.h>
 #else
@@ -31,6 +45,7 @@
 #include <sys/fcntl.h>
 #endif
 #endif
+#endif	/* PLAN9 */
 
 #if	defined(SYS5)
 #include <termio.h>

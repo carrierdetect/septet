@@ -20,7 +20,9 @@ PEPYLIBES=	$(TOPDIR)psap/sprintoid.o \
 		$(TOPDIR)psap/oid_cmp.o $(TOPDIR)psap/oid_cpy.o \
 		$(TOPDIR)psap/oid_free.o \
 		$(TOPDIR)compat/asprintf.o $(TOPDIR)compat/serror.o \
-		$(TOPDIR)compat/sprintb.o $(TOPDIR)compat/sstr2arg.o
+		$(TOPDIR)compat/sprintb.o $(TOPDIR)compat/sstr2arg.o \
+		$(TOPDIR)compat/ecvt.o $(TOPDIR)compat/plan9.o \
+		$(TOPDIR)compat/plan9yydebug.o
 LIBES   =	$(TOPDIR)libpsap.a $(TOPDIR)libcompat.a
 LLIBS   =	$(TOPDIR)llib-lpsap $(TOPDIR)llib-lcompat
 HFILES	=	$(HDIR)rosy.h $(HDIR)rosap.h $(HDIR)acsap.h $(HDIR)psap2.h \

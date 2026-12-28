@@ -34,7 +34,11 @@
 #include <sys/stat.h>
 
 #ifndef	SYS5
+#ifdef	PLAN9
+#include "plan9syslog.h"	/* APE has none; compat/syslog.c implements it */
+#else
 #include <syslog.h>
+#endif
 
 extern void closelog(void);
 #endif
@@ -53,7 +57,13 @@ struct ll_private {
 static struct ll_private *llp = NULL;
 static int (*_ll_header_routine)(char *, char *, char *) = ll_defmhdr;
 
-long	lseek (int, off_t, int);
+/*
+ * The redundant `long lseek (int, off_t, int);' that stood here is gone.
+ * <unistd.h> is included above and declares lseek correctly, as returning
+ * off_t. Declaring it as long agrees with that only where off_t happens to
+ * be long, which is not true under APE, nor on a 32-bit host with 64-bit
+ * file offsets. [septet]
+ */
 
 int ll_open (LLog *lp) {
 	mode_t  mask;

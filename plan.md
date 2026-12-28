@@ -533,15 +533,71 @@ category for macros the platform's own headers consume, rather than dropped --
 the port built with it and there is no Plan 9 host here to learn what dropping
 it costs.
 
-#### 4d — the source patches and retiring `port/`
+#### 4d — the source patches `[seen]`
 
-Not started. Thirteen patches remain, against `h/internet.h`,
-`compat/getpassword.c`, `compat/asprintf.c`, `compat/Makefile`,
-`tsap/tsaplisten.c`, `support/isoc.c`, `pepy/*`, `rosy/*` and `util/*.sh`, plus
-the four `port/h/` headers. These are the riskiest part of the phase: they
-modify ISODE files that carry notices, several are `#ifdef PLAN9` insertions
-into shared code, and not one can be compiled on the platform they are for.
-They want their own pass.
+Done, and only four of the fourteen went in as the port wrote them. The tree
+has moved far enough since the port was made that most of the patches were
+answering questions this tree no longer asks.
+
+**Already fixed, independently:** `compat/asprintf.c` assigned `NULL` to a
+`char`; it now assigns `0`. `util/extract.sh` is the paren fix already landed,
+and the port's is character-for-character the same. The three `pyyerror`
+patches were never needed here at all.
+
+**Superseded:** `compat/Makefile`, by 4b.
+
+**Applied as written, near enough:** `util/version.sh` reads `/dev/sysname`,
+guarded by a test for the file rather than the platform, so it does not fire
+elsewhere. `pepy/Makefile` and `rosy/Makefile` gain the three objects, under
+their 4b names. `util/make-lib.sh` changes the `ar` key from `q` to `r` at
+three sites -- the port drops the SysV `l` modifier in passing and this does
+not, there being no reason to. Note what this corrects in the plan above: the
+`q`-to-`r` change was called Plan 9-specific, and the fix is, but the script is
+shared and has no platform hook, so the change is global. It is safe to be:
+`r` is the universal idiom, the archives are removed before they are built, and
+`r` additionally guarantees the symbol table. Verified: all three archives come
+out with one.
+
+**Applied, but differently, because the tree had changed underneath:**
+
+- `support/isoc.c` and `compat/logger.c` declared `long lseek (int, off_t,
+  int);`. The port guarded that with `#ifndef PLAN9`. Both files already
+  `#include <unistd.h>`, which declares `lseek` returning `off_t`, so the
+  declaration is redundant everywhere and wrong in its return type anywhere
+  `off_t` is not `long`. Deleted rather than guarded.
+- `compat/getpassword.c` had gained a POSIX `termios` path, under `LINUX`'s own
+  name, which no other platform could reach. Rather than add a fourth branch
+  for Plan 9, the three branches now key off `USE_TERMIOS`, derived once at the
+  top from `LINUX || PLAN9`. APE has termios and neither sgtty nor termio.
+- `h/internet.h` needed the port's `p9read_socket`/`p9write_socket` indirection
+  still, that being about `tp0ts.c` storing `write_tcp_socket` in an `IFP`
+  rather than calling it, but the declarations it attaches to had moved.
+- The four `port/h/` headers are down to one, and it is not in `h/`.
+  `<malloc.h>` and `<strings.h>` need no shim: `h/general.h` includes
+  `<stdlib.h>` already, and supplies `index` and `rindex` itself whenever
+  `BSDSTRS` is absent, which on Plan 9 it is. `<sys/file.h>` belongs in
+  `h/sys.file.h`, which is ISODE's own shim for exactly this. Only the syslog
+  declarations needed a file, and it is called `h/plan9syslog.h` rather than
+  `syslog.h` -- a `syslog.h` on ISODE's include path would shadow the system
+  header on every platform that has one, and a `strings.h` there would inject
+  `#define index strchr` tree-wide.
+
+**And one real bug, found by trying to apply a patch whose target had moved.**
+The `chldser` reaper was `#ifdef BSD42` in ISODE 8.0. It had been narrowed to
+`#ifdef LINUX`, while the declaration and the call in `TNetWork` stayed under
+`BSD42 || HPUX`. 24 config headers define `BSD42`; 23 of them -- `bsd44`,
+`osx`, `cygwin`, `ultrix`, `sunos4`, `plan9` among them -- were left with a
+static function declared and called but never defined. A definition is
+restored for them, with a `waitpid` variant for Plan 9, where APE prototypes
+`wait3` with an `int *` and has no `struct rusage`. The call site also cast to
+`__sighandler_t`, which is glibc's own name, under a `BSD42 || HPUX` guard;
+that is now `(void (*)(int))`. Verified in isolation, since Linux does not
+reach it: compiles clean under `-Wall -Wextra`, and reaps three forked
+children while setting `chldhit`.
+
+Verified overall: a from-scratch build of the whole tree with `h/config.h`
+generated from `config.h.in` -- 0 errors, 45 libraries, 260 warnings, which is
+the unchanged baseline -- and the six support binaries link and run.
 
 `port/` largely dissolves here: its patches become real commits and its config
 becomes `config/plan9.*`. Keep `port/README.md` as the record of the traps —

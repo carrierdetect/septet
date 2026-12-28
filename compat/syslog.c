@@ -35,6 +35,9 @@
 #include <time.h>
 #include <fcntl.h>
 #include <unistd.h>
+#ifdef	PLAN9
+#include "plan9syslog.h"	/* so the definitions below are checked */
+#endif
 
 #define	IDENTLEN	64
 #define	LOGLEN		4096	/* logger.c's own buffer is an order smaller */

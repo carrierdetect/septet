@@ -8,8 +8,18 @@ OFS="$IFS" IFS=:
 
 if [ "x$1" = x ]; then echo 'usage: version.sh module' 1>&2; exit 1; fi
 
+# Plan 9 keeps the host name in /dev/sysname, one line with no trailing
+# newline. Without this the loop below falls through to APE's uname and who,
+# which between them yield two lines, and the embedded newline makes the
+# generated <module>vrsn.c an unterminated string constant. The test is for
+# the file rather than for the platform, so it simply does not fire elsewhere.
+if [ -r /dev/sysname ]; then
+	LOCAL=`cat /dev/sysname`
+fi
+
 for A in rprompt hostname uname who
 do
+	if [ "x$LOCAL" != x ]; then break; fi
     for D in $PATH
     do
 	if [ ! -f $D/$A ]; then

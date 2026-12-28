@@ -100,8 +100,8 @@ case $M in
 		)
 		rm -rf tmp-shared
 	    else
-		echo ar q"$S" "$L" $O
-		ar q"$S" "$L" $O
+		echo ar r"$S" "$L" $O
+		ar r"$S" "$L" $O
 		if [ "x$Q" != xT ]; then
 		    echo ranlib "$L"
 		    ranlib "$L"
@@ -113,8 +113,8 @@ case $M in
 		echo "Can't build shared libraries for Sys 5 (yet)" 1>&2
 		exit 1
 	    fi
-	    echo ar ql"$S" "$L" $O
-	    ar ql"$S" "$L" $O
+	    echo ar rl"$S" "$L" $O
+	    ar rl"$S" "$L" $O
 	    ;;
 
     SYS54)  if [ "x$SHD" = xT ]; then
@@ -131,8 +131,8 @@ case $M in
                 )
                 rm -rf tmp-shared
 	    else
-		echo ar q"$S" "$L" $O
-		ar q"$S" "$L" $O
+		echo ar r"$S" "$L" $O
+		ar r"$S" "$L" $O
 	    fi
             ;;
 

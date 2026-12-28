@@ -62,6 +62,28 @@ int	join_tcp_server (int fd, struct sockaddr_in *sock);
 #define	select_tcp_socket	selsocket
 #endif
 
+#ifdef	PLAN9
+/*
+ * The two macros just defined expand the prototypes further down into
+ * declarations of read and write themselves, which APE already prototypes in
+ * <unistd.h>; 8c refuses the redeclaration. Worse, tp0ts.c does not merely
+ * call write_tcp_socket, it stores it in an IFP -- an `int (*)()' -- and the
+ * address of a prototyped write does not convert to that. Point both at
+ * wrappers of the right shape instead; they are in compat/plan9.c.
+ *
+ * close_tcp_socket is deliberately left alone: it is not one of these macros
+ * under SOCKETS -- only EXOS with SYS5 defines it as close -- but a real
+ * function in compat/internet.c, and suppressing its declaration with the
+ * other two costs tsaplisten.c its nsaps[] initialiser. [septet]
+ */
+#undef	read_tcp_socket
+#undef	write_tcp_socket
+#define	read_tcp_socket		p9read_socket
+#define	write_tcp_socket	p9write_socket
+int	p9read_socket (int fd, char *buf, int n);
+int	p9write_socket (int fd, char *buf, int n);
+#endif
+
 #ifdef TLI_TCP
 int	join_tcp_client (int fd, struct sockaddr_in *sock);
 int	join_tcp_server (int fd, struct sockaddr_in *sock);
@@ -92,8 +114,10 @@ int	join_tcp_server (int fd, struct sockaddr_in *sock);
 #endif
 #endif
 
+#ifndef	PLAN9	/* declared as p9read_socket/p9write_socket above */
 ssize_t	read_tcp_socket (int fd, void *buf, size_t n);
 ssize_t	write_tcp_socket (int fd, const void *buf, size_t n);
+#endif
 int	close_tcp_socket (int fd);
 
 int	select_tcp_socket (int nfds, fd_set *rfds, fd_set *wfds, fd_set *efds, int secs);

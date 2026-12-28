@@ -17,10 +17,23 @@
 #include "general.h"
 #include "manifest.h"
 #include "sys.file.h"
-#if defined(LINUX)
+
+/*
+ * A POSIX termios path was added here in place of the sgtty and termio ones,
+ * but under LINUX's own name, so no other platform could reach it. APE has
+ * termios too -- and neither sgtty nor termio -- so the branches below now
+ * ask what the platform has rather than which platform it is. [septet]
+ */
+#if	defined(LINUX) || defined(PLAN9)
+#define	USE_TERMIOS
+#endif
+
+#ifdef	USE_TERMIOS
 #include <termios.h>
 #include <unistd.h>
-#include <sys/ioctl.h>
+#endif
+#ifdef	LINUX
+#include <sys/ioctl.h>		/* vestigial: the termios path calls no ioctl */
 #endif
 
 #ifdef	BSD44
@@ -36,12 +49,12 @@ char *getpassword (char *prompt) {
 			isopen;
 	char  *bp,
 		  *ep;
-#if	!defined(LINUX) && !defined(SYS5) && !defined(XOS_2)
+#if	!defined(USE_TERMIOS) && !defined(SYS5) && !defined(XOS_2)
 	struct sgttyb   sg;
-#elif !defined(LINUX)
+#elif !defined(USE_TERMIOS)
 	struct termio   sg;
 #endif
-#if defined(LINUX)
+#if defined(USE_TERMIOS)
 	struct termios oldtty, newtty;
 #endif
 #ifdef LINUX
@@ -67,18 +80,18 @@ char *getpassword (char *prompt) {
 
 	istat = signal (SIGINT, SIG_IGN);
 
-#if	!defined(LINUX) && !defined(SYS5) && !defined(XOS_2)
+#if	!defined(USE_TERMIOS) && !defined(SYS5) && !defined(XOS_2)
 	gtty (fileno (fp), &sg);
 	flags = sg.sg_flags;
 	sg.sg_flags &= ~ECHO;
 	stty (fileno (fp), &sg);
-#elif !defined(LINUX)
+#elif !defined(USE_TERMIOS)
 	ioctl (fileno (fp), TCGETA, (char *) &sg);
 	flags = sg.c_lflag;
 	sg.c_lflag &= ~ECHO;
 	ioctl (fileno (fp), TCSETAW, (char *) &sg);
 #endif
-#if defined(LINUX)
+#if defined(USE_TERMIOS)
 	tcgetattr(fileno(fp), &oldtty);
 	newtty = oldtty;
 	newtty.c_lflag &= ~(tcflag_t) ECHO;
@@ -115,14 +128,14 @@ char *getpassword (char *prompt) {
 	fflush (stderr);
 #endif
 
-#if	!defined(LINUX) && !defined(SYS5) && !defined(XOS_2)
+#if	!defined(USE_TERMIOS) && !defined(SYS5) && !defined(XOS_2)
 	sg.sg_flags = flags;
 	stty (fileno (fp), &sg);
-#elif !defined(LINUX)
+#elif !defined(USE_TERMIOS)
 	sg.c_lflag = flags;
 	ioctl (fileno (fp), TCSETAW, (char *) &sg);
 #endif
-#if defined(LINUX)
+#if defined(USE_TERMIOS)
 	tcsetattr(fileno(fp), TCSAFLUSH, &oldtty);
 #endif
 	signal (SIGINT, istat);

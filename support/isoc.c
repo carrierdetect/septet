@@ -120,7 +120,13 @@ static void rts_transferequest (int sd, PE pe);
 static int stdin_regsize (int *ccp);
 static char *malloc_and_read_stdin (int cc);
 
-long	lseek (int, off_t, int);
+/*
+ * The redundant `long lseek (int, off_t, int);' that stood here is gone.
+ * <unistd.h> is included above and declares lseek correctly, as returning
+ * off_t. Declaring it as long agrees with that only where off_t happens to
+ * be long, which is not true under APE, nor on a 32-bit host with 64-bit
+ * file offsets. [septet]
+ */
 
 #define	chkacs()	if (isacs) \
 			    adios (NULLCP, "no association control for %s", \

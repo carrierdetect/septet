@@ -71,19 +71,13 @@ snprint(char *buf, int len, char *fmt, ...)
 #include <unistd.h>
 
 int
-p9read_socket(fd, buf, n)
-int	fd;
-char	*buf;
-int	n;
+p9read_socket(int fd, char *buf, int n)
 {
 	return (int) read(fd, (void *) buf, (unsigned long) n);
 }
 
 int
-p9write_socket(fd, buf, n)
-int	fd;
-char	*buf;
-int	n;
+p9write_socket(int fd, char *buf, int n)
 {
 	return (int) write(fd, (const void *) buf, (unsigned long) n);
 }

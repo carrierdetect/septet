@@ -477,7 +477,8 @@ int	TNetAcceptAux (int *vecp, char **vec, int *newfd, struct TSAPaddr *ta, int n
 
 	if (!inited) {
 #if defined(BSD42) || defined(HPUX)
-		signal (SIGCHLD, (__sighandler_t)chldser);
+		/* __sighandler_t is glibc's own name; this spelling is C. [septet] */
+		signal (SIGCHLD, (void (*)(int))chldser);
 #else
 		signal (SIGCLD, SIG_IGN);
 #endif
@@ -846,6 +847,45 @@ static void chldser (int sig)
 
 	while (wait3 (&status, WNOHANG, (struct rusage *) NULL) > 0)
 		chldhit = 1;
+}
+#endif
+
+/*
+ * The block above was `#ifdef BSD42' in ISODE 8.0 and so covered every
+ * BSD-ish platform. Narrowing it to LINUX left the other 23 config headers
+ * that define BSD42 -- bsd44, osx, cygwin, ultrix, sunos4 and plan9 among
+ * them -- with chldser declared above and called in TNetWork but never
+ * defined, which for a static function is a hard error. The signature here
+ * is the three-argument SFD one, that being what the declaration says
+ * outside SVR4 and LINUX. [septet]
+ */
+#if	defined(BSD42) && !defined(LINUX) && !defined(SVR4) && !defined(HPUX)
+#include <sys/wait.h>
+
+/* ARGSUSED */
+
+static	SFD chldser (int sig, long code, struct sigcontext *sc)
+{
+#ifdef PLAN9
+	int	status;
+
+	/*
+	 * APE prototypes wait3 with an `int *' status and has no struct
+	 * rusage for a null pointer to be cast to, so the call below will
+	 * not compile there. waitpid is the portable spelling of this loop.
+	 */
+	while (waitpid ((pid_t) -1, &status, WNOHANG) > 0)
+		chldhit = 1;
+#else
+#ifdef UNIONWAIT
+	union wait status;
+#else
+	int	status;
+#endif
+
+	while (wait3 (&status, WNOHANG, (struct rusage *) NULL) > 0)
+		chldhit = 1;
+#endif
 }
 #endif
 
