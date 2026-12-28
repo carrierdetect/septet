@@ -45,7 +45,7 @@ there, it needs the local machine.
 | Linux, cmake | hosted, native | tier 1 |
 | **NetBSD** x86-64, i386 | **hosted, QEMU** | `cross-platform-actions/action` v1.9.0 |
 | **NetBSD sparc64** | **hosted, QEMU** | **big-endian**, and the thing this project most needs checked |
-| **NetBSD vax** | hosted, **SIMH** -- but it did not boot in time `[seen]` | VAX floating point is **not IEEE 754** |
+| **NetBSD vax** | **local**, SIMH -- it did not boot in time when hosted `[seen]` | VAX floating point is **not IEEE 754** |
 | FreeBSD, OpenBSD | hosted, QEMU | same action; free extra cover for the same code paths |
 | Solaris 2.x, SunOS 4.x | **local** | no action supports it, and the media is not ours to redistribute |
 | Plan 9 4e | **local, for now** | MIT-licensed and redistributable; what is missing is something to drive it, there being no sshd for the run-steps-in-a-VM pattern to attach to |
@@ -315,6 +315,63 @@ have nested virtualisation**, which is what the `kvm` job in the probe
 workflow was sent to confirm; QEMU with KVM acceleration runs there. A local
 runner buys persistence and real hardware, not the ability to boot a guest.
 
+## What it costs `[check]`
+
+Both `carrierdetect` and the personal account are on **GitHub Free**, which
+includes **2,000 Actions minutes a month** for private repositories. An
+organization's allowance is its own, separate from the owner's personal one,
+so the two do not compete. Public repositories do not consume the allowance at
+all on standard runners, and self-hosted runners never do at any visibility.
+These figures want re-checking against the billing page: third-party sources
+report a move to a dollar-denominated allowance in late 2026 that works out to
+the same minutes, and the published docs have not caught up.
+
+**Nothing here can produce a bill.** The default spending limit on a
+monthly-billed account is $0, which blocks usage beyond the included amount
+rather than charging for it. The failure mode is a halt, not an invoice --
+with one wrinkle worth knowing: that limit is shared with GitHub Packages, and
+exhausting it disables both.
+
+### Billing rounds each job up to the nearest minute
+
+This, not the emulation, is what shapes the bill. The probe run did 5m 51s of
+real work across five jobs and cost **9 minutes**:
+
+| Job | Real | Billed |
+| --- | --- | --- |
+| kvm check | 6s | 1 |
+| x86-64 | 28s | 1 |
+| i386 | 34s | 1 |
+| sparc64 | 141s | 3 |
+| vax | 142s | 3 |
+| | 5m 51s | **9** |
+
+So many small jobs cost more than their work, and splitting a cheap check into
+its own job costs a minute every time. The per-commit set -- Linux plus the
+three NetBSD guests -- comes to roughly **8 billed minutes a commit**, or
+about **250 commits a month**. For a project with one developer that is not a
+constraint, and it stops being one entirely when the repository goes public.
+
+### Why the emulated guests stay hosted anyway
+
+The intuition that emulation belongs on hardware we own does not survive the
+measurements.
+
+- **It would be slower.** The hosted runner is an AMD EPYC 7763; the Mele is
+  an Intel N-series. TCG leans on single-core throughput, so a local SPARC
+  guest would likely take longer than the 141s measured above. That trades
+  wall-clock, which is scarce, for minutes, which are not.
+- **It would lose fork cover.** A self-hosted runner cannot safely run fork
+  pull requests -- the reason the whole hosted/local axis exists. Moving
+  NetBSD local removes it from PR cover, which is most of its value.
+
+**VAX is the exception, and goes local.** Its cost is unbounded: a boot window
+long enough to be useful is burned in full whether the guest comes up or not,
+so each attempt is about 1% of the month. It also gains nothing from being
+hosted -- SIMH simulates a foreign architecture, so no host CPU feature helps
+it, and the Mele's lack of any is irrelevant. Slow and free beats slow and
+metered.
+
 ## What CI can honestly assert per tier
 
 Cadence follows from where a target runs, not from its tier -- which is the
@@ -327,8 +384,9 @@ whole point of getting the axis right.
   probably come free on the same action `[estimate]`. Once the tree installs,
   `xtsapd` answers the probe on Linux. Pull requests included, forks included.
   This is the bulk of the cover, and none of it touches our hardware.
-- **Hosted, not yet at any cadence**: NetBSD/vax, the only non-IEEE target
-  there is. It needs a longer boot window before it reports at all `[open]`.
+- **Local, on a human's say-so**: NetBSD/vax, the only non-IEEE target there
+  is, moved off hosted on cost grounds -- see **What it costs**. It needs a
+  far longer boot window before it reports at all `[open]`.
 - **Local, nightly after a push**: Solaris x86 builds and answers the probe.
 - **Local, weekly**: Solaris SPARC, the same, slowly -- and big-endian, which
   nothing else checks.
