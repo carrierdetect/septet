@@ -83,6 +83,12 @@ University of California, IBM and University of Wisconsin notices in addition.
 - **Adding a wholly new file**: use the SPDX header above. It needs no ISODE
   notice, because it is not an ISODE module.
 - **Splitting an inherited file**: both halves keep the notice.
+- **A new file that embeds inherited text**: carry both. `h/config.h.in` is the
+  first of these -- the file is new, but most of its descriptions are Rose's,
+  taken from `config/OPTIONS`. It carries the SPDX header for the structure and
+  the ISODE notice for the substance, and says so at the top. The second bullet
+  above is about a file that is genuinely new throughout; it is not a licence
+  to copy prose out of an ISODE module and call the result original.
 
 A CI check should enforce the first rule once phase 5's pipeline exists, since
 the whole problem this section documents arose from a single well-meant

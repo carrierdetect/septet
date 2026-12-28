@@ -377,10 +377,38 @@ reasons: `NO_STATS` as a tier 2 and 3 instrument where the tailor file does the
 job on tier 1, `TURBO_DISK` as the tier 2 storage backend, and `HULA` as an
 archive. See [doc/macros.md](doc/macros.md) for each.
 
-#### 3b — the header and the check
+#### 3b — the header and the check `[seen]`
 
-`h/config.h.in` over the 51, each documented, and the grep with its four
-allowlists. Not started.
+Done. `h/config.h.in` declares the 51 -- 49 boolean macros and the two valued
+ones -- in Rose's own section order, with his descriptions for the 37 he
+documented and newly written ones for the 12 post-1989 additions, each marked
+`[septet]`. It carries his structural notes too: which options are mutually
+exclusive, which are suboptions of which, and which need a library adding to
+`CONFIG.make`.
+
+`util/check-macros.py` enforces the closure, against `util/macros.allow`, which
+holds the 346 macros that may be tested without being declared, each tagged
+with why: dead-code marker, vendor predefine, system header probe, build option
+awaiting triage, internal, or workaround. Shrinking the option section is
+progress. The check reports two kinds of violation -- a macro tested but
+neither declared nor allowlisted, and a `config/*.h` defining one outside the
+vocabulary -- and exits 1 on either.
+
+Verified four ways, because a check that cannot fail is worthless and a
+template that cannot build is worse:
+
+1. The declared set is exactly the measured set: no inventions, no omissions.
+2. The check detects both violation kinds when they are introduced
+   deliberately, and passes the tree as it stands.
+3. `configure_file` over the template, with the macros `config/linux.h` sets,
+   produces a header whose definitions are **identical** to that file's -- the
+   same artefact reached two ways, which is what this phase exists to prove.
+4. The whole tree builds from the generated header: **0 compile errors**, 45
+   libraries, the support binaries present.
+
+One exception is allowlisted rather than fixed: `config/sys52-exos.h` defines
+`register` away under `#ifdef sgi`, for a compiler its own comment calls
+screwy. Removing it needs an SGI host to test against.
 
 ### Phase 4 — prove the contract on the hardest platform
 

@@ -1,0 +1,215 @@
+/* config.h.in - the platform contract: every macro the tree may test */
+
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com> */
+
+/*
+ *				  NOTICE
+ *
+ *    Acquisition, use, and distribution of this module and related
+ *    materials are subject to the restrictions of a license agreement.
+ *    Consult the Preface in the User's Manual for the full terms of
+ *    this agreement.
+ *
+ */
+
+/*
+ * The notice above is carried because most of the descriptions below are
+ * Marshall T. Rose's, taken from config/OPTIONS of 7 December 1989. The file
+ * is new, but its substance is inherited, so it travels with ISODE's notice as
+ * well as Septet's own. See LICENSING.md.
+ *
+ * ---------------------------------------------------------------------------
+ *
+ * This file has two jobs.
+ *
+ * It is the cmake template for tier 1: configure_file turns each
+ * "cmakedefine" line below into a definition or a comment, producing
+ * h/config.h. That word is written without its leading hash on purpose:
+ * configure_file substitutes the directive wherever it appears, comments
+ * included. An earlier draft of this paragraph spelled it in full and was
+ * duly rewritten into an undef directive wrapped in comment delimiters,
+ * which closed this block early and broke every file that includes it,
+ * 1,290 errors deep. For the same reason nothing in this file may contain
+ * a comment-closing delimiter inside a comment.
+ *
+ * It is also the declaration of the vocabulary. Tiers 2 and 3 do not run
+ * cmake -- Plan 9 has no POSIX shell by default -- and instead copy a
+ * hand-written config/<platform>.h over h/config.h. Both routes must answer
+ * the same questions, so:
+ *
+ *   - No source file may test a macro that is absent from this file.
+ *   - No config/<platform>.h may define one that is absent from this file.
+ *
+ * Without that rule the two paths drift and tier 2 breaks in ways tier 1 CI
+ * cannot see. doc/macros.md records how this list was arrived at, and which
+ * macros are deliberately NOT here: vendor compiler predefines, system header
+ * probes, dead-code markers, and build options still awaiting triage.
+ *
+ * 51 macros: 49 boolean, 2 valued.
+ */
+
+#ifndef	_CONFIG_
+#define	_CONFIG_
+
+/* ------------------------------------------------------------------------ */
+/* 1. Operating systems                                                      */
+/*                                                                           */
+/* Choose one of BSD42, SYS5 or ROS. Some have suboptions, indented below     */
+/* their parent.                                                             */
+/* ------------------------------------------------------------------------ */
+
+#cmakedefine	BSD42		/* Berkeley UNIX */
+#cmakedefine	WRITEV		/*   real Berkeley UNIX (has writev syscall) */
+#cmakedefine	SUNOS4		/*   with Sun's enhancements (SunOS4.0 or later) */
+#cmakedefine	SUNOS41		/*     SunOS4.1 */
+#cmakedefine	BSD43		/*   4.3BSD or later */
+#cmakedefine	BSD44		/*     4.4BSD to be precise */
+#cmakedefine	LINUX		/*   which is actually Linux [septet] */
+#cmakedefine	CYGWIN		/*   Cygwin on Windows [septet] */
+
+#cmakedefine	SYS5		/* AT&T UNIX */
+#cmakedefine	SVR4		/*   System V Release 4 */
+#cmakedefine	SVR4_UCB	/*     SVR4 with ucb extensions */
+#cmakedefine	SVR3		/*   System V Release 3 */
+#cmakedefine	HPUX		/*   SVR2 with HP's enhancements */
+#cmakedefine	AIX		/*   SVR2 with IBM's enhancements */
+
+#cmakedefine	ROS		/* Ridge's emulation of UNIX */
+
+/* Hardware and OS variants that select struct and header differences, not  */
+/* whole personalities. Tested alongside vendor predefines such as mips and */
+/* ultrix in h/general.h and snmp/interfaces.h.                            */
+#cmakedefine	RT		/* IBM RT [septet: inferred from use] */
+#cmakedefine	MIPS		/* MIPS RISC/os [septet: inferred from use] */
+#cmakedefine	XOS_2		/* Olivetti X/OS release 2 [septet: inferred] */
+
+/* ------------------------------------------------------------------------ */
+/* 1a. C library features                                                    */
+/*                                                                           */
+/* Each says "the platform already provides this, do not compile ISODE's".    */
+/* Defining one suppresses a replacement in compat/ or dirent/.               */
+/* ------------------------------------------------------------------------ */
+
+#cmakedefine	VSPRINTF	/* libc includes vsprintf() and vfprintf() */
+#cmakedefine	TEMPNAM		/* libc has tempnam() (much recommended if available) */
+#cmakedefine	STRDUP		/* libc has strdup(); else compat/strdup.c [septet] */
+#cmakedefine	GETCWD		/* libc has getcwd(); else dirent/getcwd.c [septet] */
+#cmakedefine	BSDSIGS		/* BSD reliable signals; see compat/signals.c [septet] */
+
+/*
+ * ASPRINTF suppresses ISODE's own asprintf() in compat/asprintf.c and its
+ * declaration in h/general.h. Note that ISODE's asprintf is NOT the GNU one:
+ * its signature is void asprintf(char *bp, va_list ap), writing into a caller
+ * buffer. Modern libc supplies an unrelated asprintf(char **, const char *,
+ * ...) that allocates. Defining ASPRINTF on glibc avoids the clash; it does
+ * not make the two interchangeable. [septet]
+ */
+#cmakedefine	ASPRINTF
+
+#cmakedefine	DEBUG		/* compile debugging support [septet] */
+
+/* ------------------------------------------------------------------------ */
+/* 2. Network and transport                                                  */
+/*                                                                           */
+/* Choose any combination of TCP, X25 or TP4.                                 */
+/*   For TCP:  SOCKETS, WINTLI and EXOS are mutually exclusive; WIN and BIND  */
+/*             are suboptions to SOCKETS.                                    */
+/*   For X25:  SUN_X25, CAMTEC, CAMTEC_CCL, UBC_X25 and ULTRIX_X25 are        */
+/*             mutually exclusive.                                           */
+/*   For TP4:  WIN and SUN_TP4 are mutually exclusive.                       */
+/*                                                                           */
+/* WINTLI, CAMTEC, CAMTEC_CCL, ULTRIX_X25, HPUX_X25 and BRIDGE_X25 are        */
+/* documented in config/OPTIONS but set by no shipped config header. They are */
+/* not in this vocabulary yet; see doc/macros.md on triage. BRIDGE_X25 was    */
+/* already marked deprecated in 1989 and is still present.                    */
+/* ------------------------------------------------------------------------ */
+
+#cmakedefine	TCP		/* support TCP/IP with TP0 */
+#cmakedefine	SOCKETS		/*   provided by SOCKETS */
+#cmakedefine	WIN		/*     emulated via WIN/TCP for SVR2 */
+#cmakedefine	EXOS		/*   provided by EXOS 8044 card */
+#cmakedefine	TLI_TCP		/*   provided by the TLI interface [septet] */
+/*
+ * BIND: if BIND is used (the gethostent struct has an h_addrlist field in
+ * <netdb.h>). You may need to add "-lresolv" to the LSOCKET definition in
+ * CONFIG.make.
+ */
+#cmakedefine	BIND
+
+#cmakedefine	X25		/* support X.25 with TP0 */
+#cmakedefine	SUN_X25		/*   using SunLink X.25 version 4.0 or 5.0 */
+#cmakedefine	UBC_X25		/*   using UBC X.25 */
+#cmakedefine	UBC_X25_WRITEV	/*     able to use writev for X.25; not all */
+				/*     versions of the UBC code support this */
+#cmakedefine	CCUR_X25	/*   using CCUR X.25 */
+
+#cmakedefine	TP4		/* support real TP4 */
+#cmakedefine	SUN_TP4		/*   provided by SunLink OSI */
+#cmakedefine	SUNLINK_5_2	/*     using SunLink OSI release 5.2 or greater */
+#cmakedefine	SUNLINK_6_0	/*     using SunLink OSI release 6.0 or greater */
+#cmakedefine	SUNLINK_7_0	/*     using SunLink OSI release 7.0 or greater */
+#cmakedefine	BSD_TP4		/*   provided by UCB/UWisc */
+#cmakedefine	TLI_TP		/*   provided by the TLI interface */
+#cmakedefine	XTI_TP		/*   provided by the XTI interface */
+#cmakedefine	RTnet_R02	/*     IBM RT networking R0.2; tsap/ts2tli.c [septet] */
+
+/*
+ * NOGOSIP: assume the TSEL uniquely distinguishes the service. Makes tsapd a
+ * LOT smaller and faster. Note it also changes ssapd from a function to a null
+ * function pointer in support/tsapd.c.
+ */
+#cmakedefine	NOGOSIP
+
+/* ------------------------------------------------------------------------ */
+/* 3. Directory services                                                     */
+/*                                                                           */
+/* Support for both the OSI Directory and the stub DSE is compiled by         */
+/* default. Access to the Directory is enabled with the isotailor variable    */
+/* ns_enabled, not at compile time. NOSTUB, which disables fallback to the    */
+/* stub DSE, is documented in config/OPTIONS but set by no shipped header.    */
+/* ------------------------------------------------------------------------ */
+
+/*
+ * USE_PP: with PP 5.3 or greater, compile X.400 attribute syntaxes such as
+ * ORAddress into QUIPU. Also add libpp.a and libdl.a to the LIBDSAP rule in
+ * CONFIG.make, before libdsap.a itself.
+ */
+#cmakedefine	USE_PP
+
+/* ------------------------------------------------------------------------ */
+/* 4. UNIX directory compatibility                                           */
+/*                                                                           */
+/* If the system has getdents(), define GETDENTS and the directory            */
+/* compatibility library becomes a no-op. Otherwise define one of UFS         */
+/* (original UNIX filesystem, 14-character names), BFS (Berkeley, long        */
+/* names) or NFS (has getdirentries()). UFS and BFS are documented in         */
+/* config/OPTIONS but appear nowhere in this tree.                           */
+/* ------------------------------------------------------------------------ */
+
+#cmakedefine	GETDENTS
+#cmakedefine	NFS		/* getdirentries() system call */
+
+/* ------------------------------------------------------------------------ */
+/* 5. Valued macros                                                          */
+/*                                                                           */
+/* Unlike everything above, these carry a value. Sources provide their own    */
+/* default with #ifndef, so a config may override but need not set them.      */
+/* ------------------------------------------------------------------------ */
+
+/*
+ * ANON: the anonymous login name for FTAM and friends. Defaults to "ftp" in
+ * others/rtf/rtfd.c. Set it to something else if you like -- for anonymous
+ * FTAM but not anonymous FTP, define it as "ftam" and replace the "ftp"
+ * username in /etc/passwd with "ftam".
+ */
+#cmakedefine	ANON	"@ANON@"
+
+/*
+ * TSDU_COPY_LIMIT: used as a size in tsap/ts2tli.c. Set in config/ccur.h.
+ * Never tested with #ifdef, which is why a conditional-only scan of the tree
+ * reports it dead. [septet]
+ */
+#cmakedefine	TSDU_COPY_LIMIT	@TSDU_COPY_LIMIT@
+
+#endif	/* _CONFIG_ */
