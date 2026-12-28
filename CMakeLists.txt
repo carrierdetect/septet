@@ -1,0 +1,134 @@
+# CMakeLists.txt - tier 1 build for Septet
+#
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
+#
+# This builds Septet on modern Linux and BSD. It is one of two build systems
+# and deliberately not the only one: the vintage platforms in tiers 2 and 3
+# keep ISODE's own makefiles, because Plan 9 has no POSIX shell by default and
+# Solaris 1 has no cmake. The two meet at h/config.h and at the object lists,
+# and nowhere else. plan.md has the reasoning; doc/porting.md has the rules.
+#
+# Build it the usual way, out of tree:
+#
+#	cmake -B build && cmake --build build
+
+cmake_minimum_required(VERSION 3.16)
+
+# The version is ISODE 8.0's, which is also what every module's version.major
+# and version.minor still say and what the embedded version strings report.
+# Septet's own numbering is a packaging question, settled in phase 6.
+project(Septet
+	VERSION 8.0.0
+	DESCRIPTION "ISO/OSI networking, forked from ISODE 8.0"
+	HOMEPAGE_URL "https://github.com/carrierdetect/septet"
+	LANGUAGES C)
+
+list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
+
+if(PROJECT_SOURCE_DIR STREQUAL PROJECT_BINARY_DIR)
+	message(FATAL_ERROR
+		"Septet: build out of tree. The legacy makefiles build in "
+		"place and the two would overwrite each other's objects. "
+		"Use 'cmake -B build'.")
+endif()
+
+# ---------------------------------------------------------------------------
+# Options
+# ---------------------------------------------------------------------------
+
+option(SEPTET_WITH_TCP   "RFC 1006 transport over TCP/IP"          ON)
+option(SEPTET_WITH_X25   "X.25 transport (needs a vendor stack)"   OFF)
+option(SEPTET_WITH_TP4   "Real TP4 (needs a vendor stack)"         OFF)
+option(SEPTET_WITH_BIND  "Resolver has h_addrlist in <netdb.h>"    OFF)
+option(SEPTET_WITH_PP    "X.400 attribute syntaxes from PP 5.3+"   OFF)
+option(SEPTET_NOGOSIP    "Assume the TSEL alone selects a service" OFF)
+option(SEPTET_DEBUG      "Compile ISODE's debugging support"       ON)
+
+# ---------------------------------------------------------------------------
+# Install paths
+# ---------------------------------------------------------------------------
+#
+# compat/tailor.c compiles four of these in, as the initial values of
+# isodebinpath and friends, and a tailor file may override them at run time.
+#
+# The trailing slash on each is load-bearing, not untidiness: _isodefile() in
+# compat/isofiles.c joins a path to a filename with sprintf("%s%s", ...) and
+# adds no separator of its own. config/linux.make spells them the same way.
+
+include(GNUInstallDirs)
+
+set(SEPTET_BINPATH  "${CMAKE_INSTALL_FULL_BINDIR}/")
+set(SEPTET_SBINPATH "${CMAKE_INSTALL_FULL_SBINDIR}/")
+set(SEPTET_ETCPATH  "${CMAKE_INSTALL_FULL_SYSCONFDIR}/isode/")
+
+# ISODE logs under /tmp by default and config/linux.make keeps that. It is the
+# wrong answer for a packaged build -- /tmp is world-writable and cleared on
+# boot -- but changing it changes where a tier 1 build differs from a tier 2
+# one, so it stays the default and becomes a cache variable instead. Phase 6
+# settles where a packaged Septet should log.
+set(SEPTET_LOGPATH "/tmp/isodelog/" CACHE STRING
+	"Directory ISODE writes its logs to (keep the trailing slash)")
+
+# ---------------------------------------------------------------------------
+# The contract
+# ---------------------------------------------------------------------------
+
+include(SeptetConfigure)
+include(SeptetLibrary)
+
+# ---------------------------------------------------------------------------
+# Dialect
+# ---------------------------------------------------------------------------
+#
+# gnu17, matching config/linux.make. Not a target but a floor: the tree is
+# being moved to C89-with-prototypes (see plan.md, "Language dialect"), and
+# until that conversion finishes the pre-standard code left in it needs a
+# compiler that still accepts K&R definitions. gcc 14 defaults to C23, which
+# does not, so the standard is pinned rather than inherited.
+#
+# -Wno-error=implicit-function-declaration is needed for the same reason: gcc
+# 14 made that an error, and several hundred calls in the tree still reach
+# functions declared nowhere. Each one is a real defect and each is being
+# fixed; demoting it to a warning is what lets the build proceed meanwhile,
+# and config/linux-dev.make is where the stricter settings live.
+
+add_library(septet_common INTERFACE)
+
+target_include_directories(septet_common INTERFACE
+	"${PROJECT_BINARY_DIR}/h"	# generated config.h, first
+	"${PROJECT_SOURCE_DIR}/h")
+
+target_compile_features(septet_common INTERFACE c_std_17)
+target_compile_options(septet_common INTERFACE
+	-Wno-error=implicit-function-declaration)
+
+# PEPSY_REALS: compile the ASN.1 REAL support in pepsy's generated encoders
+# and decoders. config/linux.make passes it in CFLAGS for every module, so it
+# is a property of the build rather than of any one of them.
+target_compile_definitions(septet_common INTERFACE PEPSY_REALS)
+
+# ---------------------------------------------------------------------------
+# Modules
+# ---------------------------------------------------------------------------
+#
+# In dependency order, which ISODE's own makefiles also encode: acsap must
+# precede rtsap and rosap, and everything generated by the ASN.1 compilers
+# must follow them.
+
+add_subdirectory(compat)
+add_subdirectory(dirent)
+add_subdirectory(tsap)
+add_subdirectory(ssap)
+add_subdirectory(psap)
+
+# ---------------------------------------------------------------------------
+# Summary
+# ---------------------------------------------------------------------------
+
+message(STATUS "")
+message(STATUS "Septet ${PROJECT_VERSION} on ${CMAKE_SYSTEM_NAME} "
+	       "${CMAKE_SYSTEM_PROCESSOR}")
+message(STATUS "  contract:   ${PROJECT_BINARY_DIR}/h/config.h")
+message(STATUS "  compiler:   ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
+message(STATUS "")

@@ -160,6 +160,16 @@ RemoteSystemsTempFiles/
 !/[A-Z]*
 !*/Makefile
 !tests/Makefile
+# cmake names its files the same way ASN.1 modules are named, so the rule
+# above swallows them too: CMakeLists.txt in every module directory, and the
+# modules under cmake/. Same trap that dropped LICENSING.md.
+!*/CMakeLists.txt
+!/cmake/*.cmake
+
+# cmake build directories. The tier 1 build must be out of tree -- the
+# legacy makefiles build in place -- and these are the conventional names.
+/build/
+/build-*/
 
 # Unity unit tests
 tests/unittests

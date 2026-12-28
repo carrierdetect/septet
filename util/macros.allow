@@ -400,3 +400,16 @@ HAVE_SOCK_OPTS	[toolchain]
 # "screwy". Allowed as a deliberate exception; removing it would need an SGI
 # host to test against.
 register	[workaround]
+
+# === path: 4 ===
+# Install paths, not platform questions. These carry a string rather than
+# answering yes or no, and nothing tests them with ifdef: compat/tailor.c
+# uses each exactly once, as the initial value of isodebinpath and its three
+# companions, which a tailor file may then override at run time. ISODE's own
+# compat/Makefile has always supplied them with -D, and the cmake build does
+# the same through a COMPILE_DEFINITIONS property on that one source file.
+# Their trailing slash is load-bearing; see the note in CMakeLists.txt.
+BINPATH	[path]
+ETCPATH	[path]
+LOGPATH	[path]
+SBINPATH	[path]

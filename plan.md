@@ -644,6 +644,73 @@ resulting code. Retire the rest.
 Tier 1 only, then the `OBJS` generator and its CI check. The existing makefiles
 stay untouched until the generator works.
 
+#### 5a — the contract and the generation-free libraries `[seen]`
+
+`CMakeLists.txt`, `cmake/SeptetConfigure.cmake`, `cmake/SeptetLibrary.cmake`,
+`cmake/SeptetVersionStamp.cmake`, and a `CMakeLists.txt` in each of `compat`,
+`dirent`, `tsap`, `ssap` and `psap` -- the five modules that need no ASN.1
+code generation and so can be built before the compilers exist.
+
+Three decisions worth recording, each made because the obvious alternative is
+worse:
+
+**The generated `h/config.h` goes in the build tree, not in `h/`.** The plan
+above says cmake produces `h/config.h`, which read literally means writing
+into the source tree where the legacy build also puts it. That would have the
+two builds overwrite each other's answers, and worse: `h/general.h` reaches
+its configuration with `#include "config.h"`, and a quoted include searches
+the including file's own directory before any `-I`, so a file left behind by
+an earlier `./make` would silently win over the generated one and nothing
+would say so. Generating into `${PROJECT_BINARY_DIR}/h` keeps them apart, lets
+two build directories hold different options at once, and makes the failure
+loud: configure refuses outright if `h/config.h` exists in the source tree,
+and says how to clear it.
+
+**Not everything is probed, and the file says which.** Three kinds of answer
+live in `SeptetConfigure.cmake` -- probed, derived and chosen -- and the
+distinction is load-bearing. `BSD42` versus `SYS5` is not a question about a
+symbol but about which 1980s lineage the interfaces descend from, and both
+have since converged on POSIX; `BSDSIGS` asks whether a signal handler stays
+installed after delivery, which no compile test can answer and a run test
+could not answer under cross-compilation. Those are derived from the
+personality and say so. Probing everything would look rigorous and would
+answer the wrong questions.
+
+`GETDENTS` is the case that proves the point. Its name asks about
+`getdents(2)`, which glibc has never exported -- only `getdents64`, and only
+since 2.30 -- so probing the name it carries returns false, and a false
+`GETDENTS` builds Doug Gwyn's 1986 replacement directory library instead of
+using the system's. What the macro actually gates, in `h/usr.dirent.h`, is
+whether `<dirent.h>` supplies the POSIX interface. So the probe is for
+`readdir`.
+
+**The acceptance test is equivalence with the legacy build, not "it
+compiles".** Both builds were run over the same five modules on the same host
+and compared: the generated `h/config.h` carries the same 16 macros as
+`config/linux.h`, with nothing on either side `[seen]`; each library has the
+same member count; the defined and undefined symbol sets are identical across
+all five, 373 defined and 408 undefined, nothing on either side `[seen]`; and
+both builds emit the same 8 warnings at the same 8 source lines. Matching
+symbol sets is the part that matters, because it is what would catch a module
+compiled under different macros -- a divergence that "it builds" cannot see.
+
+`util/check-macros.py` grew a third input, closing on the cmake path the same
+hole phase 4c found on the make path. A macro cmake puts on the command line
+is a `-D` by another name; a variable set for `cmakedefine` that the
+vocabulary does not declare is worse than a violation, because
+`configure_file` drops it without a word -- the build loses the feature and
+still reports success. Both are now checked, and the check was tested in both
+directions. Four install paths (`BINPATH`, `SBINPATH`, `ETCPATH`, `LOGPATH`)
+joined the allowlist under a new `[path]` category: they carry a string
+rather than answering yes or no, and `compat/tailor.c` is the only file that
+reads them.
+
+One trap found on the way out: `.gitignore` ignores capital-initial names
+below the top level, because that is how `pepy` and `pepsy` name what they
+generate. `CMakeLists.txt` and `cmake/Septet*.cmake` are named the same way,
+so every new file in this phase was invisible to `git status` until
+exempted -- the same trap that dropped `LICENSING.md` once before.
+
 ### Phase 6 — packaging, CI, test expansion
 
 CI is written from scratch. The `.github/workflows/build.yml` inherited in the
