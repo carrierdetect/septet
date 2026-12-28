@@ -1,0 +1,153 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
+#
+# A throwaway diagnostic, not part of the build. It answers three questions
+# that doc/ci.md leaves open, and it should be deleted once they are answered:
+#
+#   1. Does a GitHub-hosted runner expose /dev/kvm? That decides whether a
+#      QEMU guest runs at native speed or under TCG, and so whether NetBSD
+#      runs per commit or nightly.
+#   2. How long does a hosted runner take to boot a guest on each
+#      architecture? Same decision, measured rather than guessed.
+#   3. What is the ABI on each? Byte order, type widths and float format are
+#      assumed all over a tree written in 1992 and are currently unverified.
+#
+# workflow_dispatch only: it costs nothing until somebody runs it. Run it from
+# the Actions tab, or with `gh workflow run runner-probe.yml`.
+
+name: runner probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kvm:
+    name: does the hosted runner have KVM
+    runs-on: ubuntu-latest
+    steps:
+      - name: Look for /dev/kvm
+        run: |
+          echo "::group::device"
+          if [ -c /dev/kvm ]; then
+            echo "/dev/kvm EXISTS"
+            ls -l /dev/kvm
+            if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+              echo "and this user can read and write it"
+            else
+              echo "but this user CANNOT open it -- group permissions"
+              id
+            fi
+          else
+            echo "/dev/kvm ABSENT: guests here run under TCG emulation"
+          fi
+          echo "::endgroup::"
+
+          echo "::group::cpu"
+          grep -m1 -oE 'vmx|svm' /proc/cpuinfo || echo "no vmx/svm flag"
+          grep -m1 'model name' /proc/cpuinfo
+          nproc
+          free -h | head -2
+          echo "::endgroup::"
+
+          echo "::group::kvm-ok"
+          sudo apt-get install -qq -y cpu-checker >/dev/null 2>&1 || true
+          kvm-ok || echo "kvm-ok says no (or is unavailable)"
+          echo "::endgroup::"
+
+  guest:
+    name: ${{ matrix.arch }}
+    runs-on: ubuntu-latest
+    # An exotic guest failing to boot is itself a result worth having, so a
+    # failure here must not hide the other architectures' answers.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86-64     # the likely workhorse
+          - arch: sparc64    # big-endian, and the point of the exercise
+          - arch: vax        # VAX floating point is not IEEE 754
+          - arch: i386       # 32-bit, where long and off_t part company
+    defaults:
+      run:
+        shell: cpa.sh {0}
+    steps:
+      - name: Boot NetBSD
+        uses: cross-platform-actions/action@db61eca8a6cb4d8310b1822dc596b86eac820d4e  # v1.9.0
+        with:
+          operating_system: netbsd
+          version: '11.0'
+          architecture: ${{ matrix.arch }}
+          sync_files: false
+          shutdown_vm: true
+
+      - name: Report the ABI
+        run: |
+          set -e
+          echo "booted at $(date -u '+%H:%M:%S UTC')"
+          uname -a
+
+          cat > abi.c <<'EOF'
+          #include <stdio.h>
+          #include <string.h>
+          int main(void)
+          {
+              unsigned long probe = 0x0102030405060708UL;
+              unsigned char *b = (unsigned char *) &probe;
+              double d = 1.0;
+              unsigned char *f = (unsigned char *) &d;
+              int i;
+
+              printf("byte order    : %s\n",
+                     b[0] == 0x08 ? "little-endian" :
+                     b[0] == 0x01 ? "BIG-ENDIAN" : "mixed/unknown");
+
+              printf("sizes         : short %u  int %u  long %u  void* %u\n",
+                     (unsigned) sizeof(short), (unsigned) sizeof(int),
+                     (unsigned) sizeof(long), (unsigned) sizeof(void *));
+              printf("off_t vs long : off_t is not visible here; see unistd below\n");
+
+              printf("double 1.0    : ");
+              for (i = 0; i < (int) sizeof d; i++) printf("%02x", f[i]);
+              /* IEEE 754 double 1.0 is 3ff0000000000000, either way round */
+              printf("  (%s)\n",
+                     (f[7] == 0x3f || f[0] == 0x3f) ? "IEEE 754" : "NOT IEEE 754");
+
+              return 0;
+          }
+          EOF
+
+          cc -o abi abi.c && ./abi
+
+          printf '#include <sys/types.h>\n#include <stdio.h>\nint main(void){printf("off_t %%u  size_t %%u\\n",(unsigned)sizeof(off_t),(unsigned)sizeof(size_t));return 0;}\n' > sz.c
+          cc -o sz sz.c && ./sz
+
+          echo "toolchain     : $(cc --version 2>&1 | head -1)"
+          echo "yacc          : $(command -v yacc || echo absent)"
+          echo "lex           : $(command -v lex || echo absent)"
+          echo "finished at $(date -u '+%H:%M:%S UTC')"
+
+      # Separate, and allowed to fail: ecvt is legacy and may be absent here.
+      # ISODE dumps every ASN.1 REAL through it -- pepsy, posy and rosy all do
+      # -- so whether it exists, and what it returns, is worth knowing. It is
+      # not worth losing the byte order above to a link error.
+      - name: Does ecvt exist, and does it agree
+        continue-on-error: true
+        run: |
+          cat > e.c <<'EOF'
+          #include <stdio.h>
+          #include <stdlib.h>
+          extern char *ecvt(double, int, int *, int *);
+          int main(void)
+          {
+              int decpt = 0, sign = 0;
+              char *cp = ecvt(999.99, 5, &decpt, &sign);
+              printf("ecvt(999.99,5) = \"%s\" decpt %d sign %d  (want \"1000\" 4 0)\n",
+                     cp ? cp : "(null)", decpt, sign);
+              return 0;
+          }
+          EOF
+          cc -o e e.c 2>&1 && ./e || echo "ecvt absent or will not link: compat/ecvt.c is wanted here"

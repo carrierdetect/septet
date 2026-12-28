@@ -45,7 +45,9 @@ there, it needs the local machine.
 | Target | Where | Why |
 | --- | --- | --- |
 | Linux, cmake | hosted, native | tier 1 |
-| **NetBSD** | **hosted, QEMU** | `cross-platform-actions/action` supports 9.x and 10.0, amd64 and ARM64 |
+| **NetBSD** x86-64, i386 | **hosted, QEMU** | `cross-platform-actions/action` v1.9.0 |
+| **NetBSD sparc64** | **hosted, QEMU** | **big-endian**, and the thing this project most needs checked |
+| **NetBSD vax** | **hosted, QEMU** | VAX floating point is **not IEEE 754** |
 | FreeBSD, OpenBSD | hosted, QEMU | same action; free extra cover for the same code paths |
 | Solaris 2.x, SunOS 4.x | **local** | no action supports it, and the media is not ours to redistribute |
 | Plan 9 4e | **local, for now** | freely redistributable, but nothing drives it: no sshd, so the run-steps-in-a-VM pattern does not apply |
@@ -57,6 +59,27 @@ because it exercises the generic `BSD42` branches that 23 config headers select
 and that phase 4d found broken -- turns out to need the local machine least of
 all. It can run per commit, on GitHub's hardware, reachable by fork pull
 requests, for nothing.
+
+**And it goes further than that.** The action builds NetBSD 11.0 and 11.1 for
+`sparc64` and `vax` as well as `x86-64`, `arm64` and `i386`. Two of those are
+worth more to this tree than any amount of additional x86 coverage:
+
+- **`sparc64` is big-endian.** An earlier draft of this file argued that the
+  local Solaris SPARC guest was the most valuable target it had, because every
+  byte-order assumption in a 1992 protocol stack is otherwise unverified. That
+  argument was right about the need and wrong about where to meet it: a hosted
+  runner will do it, per commit, for nothing. What the local Solaris SPARC
+  guest still uniquely covers is *Solaris* on big-endian -- the `SYS5`
+  branches -- which is a real but much narrower claim.
+- **`vax` has no IEEE 754.** VAX `F`, `D` and `G` floating point are not IEEE,
+  which makes it the only available test of ISODE's ASN.1 REAL handling:
+  `psap/prim2real.c`, and the `ecvt` that `pepsy`, `posy` and `rosy` all dump
+  REALs through, including the `compat/ecvt.c` added in phase 4b. Nothing else
+  on this list would notice if that code were wrong. VAX is, incidentally,
+  little-endian, so it tests float format and not byte order.
+
+Neither was in the first draft of this file, which assumed a QEMU guest on a
+hosted runner meant x86. Both are in `.github/workflows/runner-probe.yml`.
 
 What is left for the local runner is a short list, and it is short for reasons
 that survive scrutiny rather than for convenience: one licence problem, one
@@ -192,12 +215,13 @@ Only the targets the table above leaves here. Everything else is hosted.
 | --- | --- | --- | --- |
 | Plan 9 4e, i386 | `qemu-system-i386`, KVM | tier 3: APE build, `xtsapd` answers a CR | already working by hand, on 17102 |
 | Solaris x86 2.x | `qemu-system-i386`, KVM | tier 2: the `SYS5` path, `ar rl`, `lex`/`yacc` | **highest.** 2.x on x86 is particular about disk and CPU settings |
-| Solaris SPARC | `qemu-system-sparc`, TCG | tier 2 on **big-endian** | slow, and no host CPU helps: SPARC is a different architecture, so KVM is irrelevant |
+| Solaris SPARC | `qemu-system-sparc`, TCG | tier 2: `SYS5` *on big-endian*. Plain big-endian cover is now hosted, via NetBSD/sparc64 | slow, and no host CPU helps: SPARC is a different architecture, so KVM is irrelevant |
 
-Big-endian SPARC is the most valuable thing on this list. Every byte-order
-assumption in a protocol stack written in 1992 is currently unverified, and no
-other target here is big-endian. It is also the slowest, which is an argument
-for weekly rather than for skipping.
+Solaris SPARC was the most valuable thing on this list until NetBSD/sparc64
+turned out to be available on a hosted runner. It is still worth having -- it
+is the only place the `SYS5` branches meet big-endian -- but the general
+byte-order question is answered elsewhere now, cheaply and per commit, and
+this guest drops down the queue accordingly.
 
 Plan 9 is the one that might yet move to a hosted runner. The image is small
 and Plan 9 is freely redistributable, so the obstacles are not legal -- they
