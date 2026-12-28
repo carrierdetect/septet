@@ -401,6 +401,15 @@ HAVE_SOCK_OPTS	[toolchain]
 # host to test against.
 register	[workaround]
 
+# === generated: 2 ===
+# Selectors in code the generators write. rosy emits each operation's stub
+# twice, under ifdef INVOKER and ifdef PERFORMER, so one generated file
+# serves both ends of a conversation and the build compiles it once for each.
+# They appear in rosy/rosy.c only as strings it prints, never as macros it
+# tests, which is why a scan of the sources alone has never seen them.
+INVOKER	[generated]
+PERFORMER	[generated]
+
 # === path: 5 ===
 # Install paths, not platform questions. These carry a string rather than
 # answering yes or no, and nothing tests them with ifdef: compat/tailor.c

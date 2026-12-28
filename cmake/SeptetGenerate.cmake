@@ -45,6 +45,93 @@ function(septet_extract output)
 		VERBATIM)
 endfunction()
 
+# septet_rosy(<BASE> INPUT <interface.ry> MODULE <module.py>)
+#
+# Runs xrosy over a remote operations interface, producing the ASN.1 module
+# named by MODULE plus <BASE>-ops.c, <BASE>-ops.h and <BASE>-stubs.c. BASE is
+# the interface's own name as declared inside the file. The ASN.1 it writes is
+# then fed to septet_pepsy, so the two run in that order.
+function(septet_rosy base)
+	cmake_parse_arguments(ARG "" "INPUT;MODULE" "" ${ARGN})
+
+	if(NOT ARG_INPUT OR NOT ARG_MODULE)
+		message(FATAL_ERROR
+			"septet_rosy(${base}): INPUT and MODULE are both "
+			"required")
+	endif()
+
+	get_filename_component(stem "${ARG_INPUT}" NAME)
+	configure_file("${ARG_INPUT}" "${stem}" COPYONLY)
+
+	add_custom_command(
+		OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${ARG_MODULE}"
+		       "${CMAKE_CURRENT_BINARY_DIR}/${base}-ops.c"
+		       "${CMAKE_CURRENT_BINARY_DIR}/${base}-ops.h"
+		       "${CMAKE_CURRENT_BINARY_DIR}/${base}-stubs.c"
+		COMMAND xrosy -m -pepsy -o "${ARG_MODULE}" "${stem}"
+		WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+		DEPENDS xrosy "${CMAKE_CURRENT_BINARY_DIR}/${stem}"
+		COMMENT "xrosy ${stem}"
+		VERBATIM)
+endfunction()
+
+# septet_pepsy(<BASE> INPUT <module.py> [SUBST <from> <to>])
+#
+# Runs xpepsy over one ASN.1 module, producing <BASE>_tables.c and
+# <BASE>-types.h. BASE is the name of the ASN.1 module inside the file, not
+# the file's own name -- ps.py holds module PS -- so it has to be given.
+#
+# SUBST applies one textual replacement to the generated header afterwards.
+# Only acsap needs it, and only for OACS-types.h; see cmake/SeptetSubst.cmake.
+#
+# The input is copied into the build directory and named relatively, because
+# xpepsy writes the path it is given into the "# line" markers of what it
+# generates. See the longer note in pepsy/CMakeLists.txt.
+function(septet_pepsy base)
+	cmake_parse_arguments(ARG "" "INPUT" "SUBST" ${ARGN})
+
+	if(NOT ARG_INPUT)
+		message(FATAL_ERROR "septet_pepsy(${base}): INPUT is required")
+	endif()
+
+	get_filename_component(stem "${ARG_INPUT}" NAME)
+	# An input already in the build directory is one another generator has
+	# just written -- imisc's ASN.1 comes out of xrosy -- so there is
+	# nothing to copy and nothing to copy it from at configure time.
+	if(NOT ARG_INPUT STREQUAL "${CMAKE_CURRENT_BINARY_DIR}/${stem}")
+		configure_file("${ARG_INPUT}" "${stem}" COPYONLY)
+	endif()
+
+	set(tables "${CMAKE_CURRENT_BINARY_DIR}/${base}_tables.c")
+	set(types  "${CMAKE_CURRENT_BINARY_DIR}/${base}-types.h")
+
+	set(post "")
+	if(ARG_SUBST)
+		list(LENGTH ARG_SUBST n)
+		if(NOT n EQUAL 2)
+			message(FATAL_ERROR
+				"septet_pepsy(${base}): SUBST takes exactly "
+				"two arguments, from and to")
+		endif()
+		list(GET ARG_SUBST 0 from)
+		list(GET ARG_SUBST 1 to)
+		set(post COMMAND "${CMAKE_COMMAND}"
+			"-DSEPTET_FILE=${types}"
+			"-DSEPTET_FROM=${from}"
+			"-DSEPTET_TO=${to}"
+			-P "${PROJECT_SOURCE_DIR}/cmake/SeptetSubst.cmake")
+	endif()
+
+	add_custom_command(
+		OUTPUT "${tables}" "${types}"
+		COMMAND xpepsy -A -f -h -m "${stem}"
+		${post}
+		WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+		DEPENDS xpepsy "${CMAKE_CURRENT_BINARY_DIR}/${stem}"
+		COMMENT "xpepsy ${stem}"
+		VERBATIM)
+endfunction()
+
 # septet_yacc(<output.c> <input.y>)
 #
 # -y keeps bison in POSIX yacc mode, as config/<platform>.make does. It brings

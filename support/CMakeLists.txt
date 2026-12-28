@@ -1,0 +1,134 @@
+# support/CMakeLists.txt - libisode.a, the daemons, and the tables they read
+#
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
+#
+# Where the stack comes together. Nothing new is compiled here beyond four
+# small programs; what this directory produces is the single library everything
+# outside the tree links against, and the five tables ISODE reads at run time
+# to turn names into addresses.
+
+add_compile_definitions(PEPYPATH)
+
+# ---------------------------------------------------------------------------
+# libisode.a
+# ---------------------------------------------------------------------------
+#
+# The thirteen module libraries in one archive, in ISODE's own order. Not an
+# interface library: a program outside this tree is documented to link
+# -lisode and nothing else, and an interface library would publish thirteen
+# names instead of one. See cmake/SeptetMergeLib.cmake for how, and why not
+# by extracting.
+
+set(SEPTET_ISODE_PARTS
+	rosy ronot rosap rtsap acsap psap2
+	pepy pepsy psap ssap tsap dirent compat)
+
+septet_version_stamp(isode stamp ${SEPTET_ISODE_PARTS})
+
+add_library(isode STATIC "${stamp}")
+target_link_libraries(isode PRIVATE septet_common)
+add_dependencies(isode ${SEPTET_ISODE_PARTS})
+
+# PRIVATE above, so that nothing linking isode also links the thirteen: the
+# merged archive already holds every member, and pulling the parts in beside
+# it would offer the linker two copies of each. The include directories the
+# parts carry are re-stated here instead, since those are still wanted.
+target_include_directories(isode INTERFACE
+	"${PROJECT_BINARY_DIR}/h"
+	"${PROJECT_SOURCE_DIR}/h"
+	"${PROJECT_BINARY_DIR}/pepsy"
+	"${PROJECT_BINARY_DIR}/acsap")
+
+set(isode_parts_files "")
+foreach(part IN LISTS SEPTET_ISODE_PARTS)
+	list(APPEND isode_parts_files "$<TARGET_FILE:${part}>")
+endforeach()
+
+add_custom_command(TARGET isode POST_BUILD
+	COMMAND "${CMAKE_COMMAND}"
+		"-DSEPTET_AR=${CMAKE_AR}"
+		"-DSEPTET_RANLIB=${CMAKE_RANLIB}"
+		"-DSEPTET_OUTPUT=$<TARGET_FILE:isode>"
+		"-DSEPTET_INPUTS=${isode_parts_files}"
+		-P "${PROJECT_SOURCE_DIR}/cmake/SeptetMergeLib.cmake"
+	COMMENT "Merging thirteen libraries into libisode.a"
+	VERBATIM)
+
+# ---------------------------------------------------------------------------
+# The programs
+# ---------------------------------------------------------------------------
+#
+# ISODE calls the built binary x<name> and copies it to <name>; only the copy
+# is installed. Here the target is simply the installed name.
+#
+# isore links libcompat alone -- it reads the entities table and resolves a
+# name, and needs nothing above the compatibility layer. The other three link
+# the whole of libisode.
+#
+# iaed is not built. It is tsapd.c again with -DIAE, and it needs libdsap,
+# which arrives with quipu; ISODE leaves it out of "all" for the same reason.
+
+add_executable(isore isore.c)
+target_link_libraries(isore PRIVATE compat m)
+
+foreach(prog tsapd isod isoc)
+	add_executable(${prog} ${prog}.c)
+	target_link_libraries(${prog} PRIVATE isode m)
+endforeach()
+
+# ---------------------------------------------------------------------------
+# The run-time tables
+# ---------------------------------------------------------------------------
+#
+# Each is a concatenation: the prefix ISODE ships, then the site's local
+# additions, then the database proper. Keeping them in three files is what
+# lets a site edit the middle one without merge conflicts on upgrade.
+#
+# The .local files are not in this directory, and that is not an oversight on
+# anyone's part: ISODE's generation procedure has the installer copy them in
+# by hand from config/, one cp per table (doc/isode-gen.8.md, under ALIASES
+# DATABASE). Until that is done, "make all" in this directory stops at the
+# first table -- which the legacy build hides, because its own MAKE line
+# carries -k and keeps going. Verified here: a tier 2 build of this directory
+# fails on aliases.local exactly as this one first did.
+#
+# So the default is taken from config/ automatically, and a file of the same
+# name in this directory still wins. A site that wants its own table drops it
+# here, as the manual says; everyone else gets a build that works unattended.
+# .gitignore already ignores *.local, so a local copy stays local.
+
+function(septet_table output)
+	set(parts "")
+	foreach(part IN LISTS ARGN)
+		if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${part}")
+			list(APPEND parts "${CMAKE_CURRENT_SOURCE_DIR}/${part}")
+		elseif(EXISTS "${PROJECT_SOURCE_DIR}/config/${part}")
+			list(APPEND parts "${PROJECT_SOURCE_DIR}/config/${part}")
+		else()
+			message(FATAL_ERROR
+				"support/${output}: no ${part} in support/ or "
+				"in config/.")
+		endif()
+	endforeach()
+	add_custom_command(
+		OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${output}"
+		COMMAND "${CMAKE_COMMAND}" -E cat ${parts}
+			> "${CMAKE_CURRENT_BINARY_DIR}/${output}"
+		DEPENDS ${parts}
+		COMMENT "Building ${output}"
+		VERBATIM)
+endfunction()
+
+septet_table(isoaliases   aliases.local aliases.db)
+septet_table(isoentities  entities.prefix entities.local entities.db)
+septet_table(isomacros    macros.prefix macros.local macros.db)
+septet_table(isobjects    objects.local objects.db)
+septet_table(isoservices  services.local services.db)
+
+add_custom_target(septet_tables ALL DEPENDS
+	"${CMAKE_CURRENT_BINARY_DIR}/isoaliases"
+	"${CMAKE_CURRENT_BINARY_DIR}/isoentities"
+	"${CMAKE_CURRENT_BINARY_DIR}/isomacros"
+	"${CMAKE_CURRENT_BINARY_DIR}/isobjects"
+	"${CMAKE_CURRENT_BINARY_DIR}/isoservices")

@@ -806,6 +806,83 @@ assertions because bison has no command-line option for expected counts, and
 the grammar itself cannot carry `%expect-rr`: tiers 2 and 3 read the same
 file.
 
+#### 5c — the generated-table libraries, libisode and the daemons `[seen]`
+
+`psap2`, `acsap`, `rosap`, `rtsap`, `ronot`, `support` and `imisc`: seven more
+modules, bringing tier 1 to **14 libraries and 13 programs**, which is
+everything the top-level `Makefile` builds under `all`.
+
+Three helpers carry the generation: `septet_pepsy()` for a module's ASN.1,
+`septet_rosy()` for a remote operations interface, and
+`cmake/SeptetMergeLib.cmake` for `libisode.a`.
+
+**`libisode.a` is a merge, not an interface library.** ISODE builds it by
+extracting every member of thirteen libraries into a scratch directory and
+re-archiving them, so that a program outside the tree links `-lisode` and
+nothing else. cmake's natural answer would be an interface library, which
+would publish thirteen names where the documented interface is one. So it is
+a real merged archive, built with `ar`'s MRI scripting rather than by
+extracting -- extraction flattens every member into one directory, so two
+libraries holding a member of the same name would silently lose one, and
+`librosy.a` holds five duplicate definitions on purpose. 445 members, which
+is what the legacy archive holds.
+
+**`PEPYPATH` had to become directory-scoped.** Every generated header carries
+both spellings of its includes, `<isode/psap.h>` behind `#ifndef PEPYPATH`
+and `"psap.h"` behind the `#else`, so that it works before and after
+installation. `config/<platform>.make` puts `-DPEPYPATH` in `OPTIONS`, which
+is per-directory; setting it per-target built the libraries and then failed on
+`acsaptest`, the one target in `acsap/` that had been left out.
+
+**A pre-existing breakage, found because cmake has no `-k`.** `support/all`
+cannot complete in a fresh checkout: the five tables it builds are
+concatenations beginning with a `.local` file, and those files are not in
+`support/`. That is not an oversight by anyone here -- ISODE's generation
+procedure has the installer copy them in by hand from `config/`, one `cp` per
+table, and `doc/isode-gen.8.md` says so under ALIASES DATABASE. What hid it is
+that `config/CONFIG.make` sets `MAKE` with `-k`, so the legacy build walks
+past the failure and reports success. Confirmed by running tier 2 over that
+directory: it stops on `aliases.local` exactly as this build first did, and
+`.gitignore` ignores `*.local`, so the files were never committed.
+
+Tier 1 now takes the default from `config/` automatically and still prefers a
+file of the same name in `support/`, so a site that wants its own table drops
+it there as the manual says and everyone else gets a build that works
+unattended. This is the first place tier 1 does something tier 2 does not;
+recorded here rather than silently.
+
+**`CMAKE_BUILD_TYPE` defaults to Debug**, which is `-g` and no optimisation --
+what `config/<platform>.make` has always compiled with. Turning optimisation
+on is a real decision rather than a default: this is 1980s C, written before
+compilers assumed strict aliasing or that signed overflow cannot happen, and
+`-O2` is where such code starts behaving differently. It wants a test suite
+behind it first.
+
+Verified as before:
+
+- All 22 generated files compared against the legacy build's -- 16 tables and
+  types across the five ASN.1 modules, including the `sed`-rewritten
+  `OACS-types.h`, and all six of imisc's, where `xrosy` and `xpepsy` run in
+  sequence. **Identical** `[seen]`.
+- All five run-time tables (`isoaliases`, `isoentities`, `isomacros`,
+  `isobjects`, `isoservices`): identical `[seen]`.
+- Every library: same member counts, identical defined and undefined symbol
+  sets. `libisode.a` itself: **788 defined and 608 undefined, nothing on
+  either side** `[seen]`.
+- The whole build: 0 errors, and **56 compiler warnings against the legacy
+  build's 56**, the same 56 at the same lines, nothing on either side. The
+  legacy build also emits two warnings of make's own about `imisc/Makefile`
+  overriding the `.c.o` recipe, which have no equivalent here `[seen]`.
+
+One measurement mistake worth recording, because it nearly became a false
+finding: the first warning comparison showed six warnings in `support/` that
+tier 1 had and tier 2 did not. The cause was that the legacy build of that
+directory had been run twice -- the first run failed on `aliases.local` but
+had already compiled the objects, so the second run recompiled nothing and
+printed no warnings. Deleting the four objects and rebuilding gave the same
+six. The lesson is the familiar one in a new shape: an empty result from an
+incremental build is not a result.
+
 ### Phase 6 — packaging, CI, test expansion
 
 CI is written from scratch. The `.github/workflows/build.yml` inherited in the

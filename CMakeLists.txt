@@ -13,7 +13,10 @@
 #
 #	cmake -B build && cmake --build build
 
-cmake_minimum_required(VERSION 3.16)
+# 3.18 for "cmake -E cat", which support/ uses to build the isoentities and
+# isomacros tables the way ISODE's makefile does. Debian 11 shipped 3.18, so
+# the floor costs nothing anyone is likely to notice.
+cmake_minimum_required(VERSION 3.18)
 
 # The version is ISODE 8.0's, which is also what every module's version.major
 # and version.minor still say and what the embedded version strings report.
@@ -31,6 +34,24 @@ if(PROJECT_SOURCE_DIR STREQUAL PROJECT_BINARY_DIR)
 		"Septet: build out of tree. The legacy makefiles build in "
 		"place and the two would overwrite each other's objects. "
 		"Use 'cmake -B build'.")
+endif()
+
+# ---------------------------------------------------------------------------
+# Build type
+# ---------------------------------------------------------------------------
+#
+# Debug when nothing is asked for, which is -g and no optimisation: exactly
+# what config/<platform>.make has always compiled with. Turning optimisation
+# on is a real decision, not a default -- this is 1980s C, written when
+# compilers did not assume strict aliasing or that signed overflow cannot
+# happen, and -O2 is where such code starts behaving differently. It wants a
+# test suite behind it before it becomes the default, which is phase 6.
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+	set(CMAKE_BUILD_TYPE Debug CACHE STRING
+		"Build type; Debug matches what ISODE's own makefiles use" FORCE)
+	set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS
+		Debug Release RelWithDebInfo MinSizeRel)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -156,7 +177,14 @@ add_subdirectory(ssap)
 add_subdirectory(psap)
 add_subdirectory(pepsy)
 add_subdirectory(pepy)
+add_subdirectory(psap2)
+add_subdirectory(acsap)
+add_subdirectory(rosap)
+add_subdirectory(rtsap)
+add_subdirectory(ronot)
 add_subdirectory(rosy)
+add_subdirectory(support)
+add_subdirectory(imisc)
 
 # ---------------------------------------------------------------------------
 # Summary
@@ -167,6 +195,7 @@ message(STATUS "Septet ${PROJECT_VERSION} on ${CMAKE_SYSTEM_NAME} "
 	       "${CMAKE_SYSTEM_PROCESSOR}")
 message(STATUS "  contract:   ${PROJECT_BINARY_DIR}/h/config.h")
 message(STATUS "  compiler:   ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")
+message(STATUS "  build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "  yacc:       ${SEPTET_YACC}")
 message(STATUS "  lex:        ${SEPTET_LEX}")
 message(STATUS "")
