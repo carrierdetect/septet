@@ -50,7 +50,7 @@ there, it needs the local machine.
 | **NetBSD vax** | **hosted, QEMU** | VAX floating point is **not IEEE 754** |
 | FreeBSD, OpenBSD | hosted, QEMU | same action; free extra cover for the same code paths |
 | Solaris 2.x, SunOS 4.x | **local** | no action supports it, and the media is not ours to redistribute |
-| Plan 9 4e | **local, for now** | freely redistributable, but nothing drives it: no sshd, so the run-steps-in-a-VM pattern does not apply |
+| Plan 9 4e | **local, for now** | MIT-licensed and redistributable; what is missing is something to drive it, there being no sshd for the run-steps-in-a-VM pattern to attach to |
 | SPARC, big-endian | **local** | TCG either way; a weekly emulated build is cheaper in wall-clock on hardware we own than in hosted minutes |
 | real vintage iron | **local** | the endgame, and nothing hosted can do it |
 
@@ -274,6 +274,48 @@ watching.
 Solaris stays local for a reason no amount of effort changes: the media is not
 ours to redistribute. An image cannot go into a public workflow, a container
 registry, or an Actions cache without a licence that permits it.
+
+### The licence is not what keeps 4e local
+
+Worth stating plainly, because the axis above invites the assumption that it
+is. **Plan 9 editions 1 through 4 are MIT-licensed**: Nokia transferred the
+copyright to the Plan 9 Foundation in March 2021, and the Foundation
+relicensed the historical editions under MIT `[seen]`. A few components keep
+their own terms -- the fonts carry their own trademark and copyright, and
+`bzip2` is under the bzip2 licence -- so an image would need those checked,
+but a 4e image is redistributable in a way Solaris media is not. ISODE's own
+licence is a separate matter and does not arise: a CI image carries Plan 9,
+not Septet, and the source is fetched into it at build time.
+
+So the thing that keeps 4e local is not permission but **driving it**: there
+is no sshd for the run-steps-in-a-VM pattern to attach to, and the serial
+console or rcpu route has to be built. Both are tractable, and both are work
+in a repository other than this one. The order that follows is: get the
+hosted cover first, keep 4e local meanwhile, and treat an image as a later
+want rather than a blocked one.
+
+### What a custom image would actually take
+
+Two pieces, and only the second is hard.
+
+1. **An image.** `cross-platform-actions` builds each guest with Packer into a
+   qcow2 carrying an sshd and a known key, published as a GitHub release. A 4e
+   equivalent is a Packer template -- or any reproducible recipe -- that
+   installs 4e and configures whatever will drive it.
+2. **Something to drive it.** The whole pattern rests on the host being able
+   to say "run this and give me the output and the exit status". ssh does that
+   and Plan 9 has no ssh. `rcpu` driven by `drawterm` does it, which
+   `9front-builder` demonstrates, but 9front's drawterm speaks `dp9ik` and 4e
+   wants `p9sk1`. The alternative needs no action at all: boot QEMU
+   `-nographic` from a plain workflow step, have the image build on startup
+   and write its results to a 9P or shared-directory mount, and read them
+   back from the step. Less elegant, no new repository, and it answers the
+   same question.
+
+Nothing about this needs a self-hosted runner. **GitHub-hosted Ubuntu runners
+have nested virtualisation**, which is what the `kvm` job in the probe
+workflow was sent to confirm; QEMU with KVM acceleration runs there. A local
+runner buys persistence and real hardware, not the ability to boot a guest.
 
 ## What CI can honestly assert per tier
 
