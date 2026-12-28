@@ -157,3 +157,41 @@ relied on implicit declarations:
 Every file carrying ISODE code must keep its notice block unaltered; see
 [LICENSING.md](LICENSING.md) before moving code between files, and especially
 before copying a file in from elsewhere.
+
+Run `python3 util/check-notices.py` before any commit that moves or rewrites
+source. It compares the working tree against the 1992 import and reports any
+file that has lost its notice, which is the one defect here that no compiler
+and no test will ever mention.
+
+## Commits
+
+Use `Assisted-by:` for agent attribution, **not** `Co-authored-by:`:
+
+```
+Assisted-by: Claude Opus 5 <noreply@anthropic.com>
+```
+
+GitHub treats `Co-authored-by:` as real co-authorship and adds the address to
+the repository's contributor list and graph. That is wrong here: the project's
+contributors are people, and an agent trailer inflates the record of who built
+this. `Assisted-by:` is not a trailer GitHub interprets, so the attribution
+stays in the message where it belongs and out of the statistics.
+
+This was applied retroactively: the 52 commits on this project's own line were
+rewritten in December 2026 to carry `Assisted-by:`, and the root commit's
+author address was corrected from abopen.com to carrierdetect.com at the same
+time. The rewrite was deliberately scoped to `main --not cc6b9466`, which is
+exactly this project's commits and none of the imported history -- ISODE
+arrived as a second root merged in rather than as an ancestor, so Wildboar's
+353 commits keep their original hashes and, importantly, their 134 PGP
+signatures. `filter-branch` cannot preserve a signature, so anything it
+rewrites loses one; scope any future rewrite the same way and check with:
+
+```shell
+git rev-list <range> | while read -r c; do
+  git cat-file commit "$c" | awk '/^$/{exit} /^gpgsig/{print c}' c="$c"
+done
+```
+
+Do not put session URLs, local paths or scratch directory names in a commit
+message. End the message at the `Assisted-by:` line.
