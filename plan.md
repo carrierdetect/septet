@@ -665,14 +665,23 @@ The runner topology is drafted separately, in [doc/ci.md](doc/ci.md)
   for Linux, macOS and Windows only; Plan 9, Solaris and NetBSD cannot host
   one. A vintage target can only be something a runner drives from outside,
   which is what `tests/cotp_probe.py` is for.
-- **Everything a fork can reach must stay on GitHub-hosted runners.** Anyone
-  may fork a public repository and open a pull request that edits its
-  workflows, and `pull_request` runs the merged result; on self-hosted
-  hardware that is arbitrary code execution by strangers. Tier 1 runs hosted
-  and per commit; the vintage tiers run self-hosted on `schedule`,
-  `workflow_dispatch` or push to `main`, and never on a pull request. That
-  removes the path rather than mitigating it, and costs nothing, because tier
-  1 is where per-commit feedback was wanted anyway.
+- **But the runner doing the driving need not be local.** A hosted runner can
+  boot a QEMU guest as readily as a machine in the house can; that is what
+  `cross-platform-actions/action` does, and it has supported NetBSD since
+  0.3.0. So the split is not by tier. It is: can this target be rebuilt from
+  nothing, inside an ephemeral runner, from material we may redistribute? If
+  yes it belongs on a hosted runner whatever its tier -- which puts NetBSD,
+  FreeBSD and OpenBSD there, per commit and free. What is left for the local
+  machine is one licence problem (Solaris media is not ours to ship), one
+  driving problem (stock Plan 9 4e has no sshd), one cost problem (emulated
+  SPARC), and eventually real hardware.
+- **No self-hosted job is ever reachable from a pull request.** Anyone may fork
+  a public repository and open a pull request that edits its workflows, and
+  `pull_request` runs the merged result; on self-hosted hardware that is
+  arbitrary code execution by strangers. Hosted jobs answer pull requests; the
+  local machine answers `schedule`, `workflow_dispatch` and push to `main`.
+  The repository is private today, so this costs nothing to adopt now and
+  would be awkward to retrofit later.
 
 The container needs the same attention, and could not get it yet: there is no
 container runtime on the development host, so nothing here has been run. What

@@ -10,36 +10,81 @@ There is no GitHub Actions runner for any tier 2 or tier 3 target. GitHub
 ships runner binaries for Linux (x64, ARM64, ARM32), macOS and Windows only.
 Plan 9, Solaris and NetBSD cannot host one at all.
 
-So a vintage target can never *be* a runner. It can only be something a runner
-drives from outside. That is not a workaround -- it is the better arrangement
-anyway, because it means a vintage guest needs no CI agent, no toolchain for
+So a vintage target can never *be* a runner. It can only be a guest that a
+runner drives from outside. That is not a workaround -- it is the better
+arrangement anyway, because a guest then needs no CI agent, no toolchain for
 one, and no network identity. `tests/cotp_probe.py` was written for exactly
 this: an RFC 1006 client that needs no compiler on the machine under test and
 no ISODE on the machine running it.
 
+The corollary is the one that shapes everything below, and it is easy to miss:
+**the runner doing the driving need not be local.** A GitHub-hosted runner can
+boot a QEMU guest as readily as a machine in the house can -- that is what
+`cross-platform-actions/action` does, and it has supported NetBSD since 0.3.0.
+Hosted runners probably lack KVM, so the guest runs under TCG and is slow; for
+a tree this size that is a nuisance, not a blocker. Settle it with `test -c
+/dev/kvm` in a throwaway workflow rather than by argument -- GitHub's larger
+runners gained hardware-accelerated nested virtualisation in 2023, and the
+standard runner's position is not clearly documented.
+
 ## The split that matters most
 
-The single most important decision is not a network one.
+The axis is **not** tier. An earlier draft of this file split the work tier 1
+hosted / tiers 2-3 self-hosted, which was wrong, and wrong in a way that would
+have put hardware in the loop for no reason. The right question for each
+target is:
 
-| Tier | What runs it | Triggered by |
+> Can this target be reconstructed from nothing, inside an ephemeral runner,
+> from material we are allowed to redistribute?
+
+Where the answer is yes, it belongs on a GitHub-hosted runner, whatever its
+tier, because a hosted runner is disposable, costs no hardware, and can be
+exposed to fork pull requests without risk. Where the answer is no, and only
+there, it needs the local machine.
+
+| Target | Where | Why |
 | --- | --- | --- |
-| 1 — Linux, BSD, cmake | **GitHub-hosted runners** | every push, every PR, forks included |
-| 2–3 — vintage guests | self-hosted runner | `schedule`, `workflow_dispatch`, push to `main` |
+| Linux, cmake | hosted, native | tier 1 |
+| **NetBSD** | **hosted, QEMU** | `cross-platform-actions/action` supports 9.x and 10.0, amd64 and ARM64 |
+| FreeBSD, OpenBSD | hosted, QEMU | same action; free extra cover for the same code paths |
+| Solaris 2.x, SunOS 4.x | **local** | no action supports it, and the media is not ours to redistribute |
+| Plan 9 4e | **local, for now** | freely redistributable, but nothing drives it: no sshd, so the run-steps-in-a-VM pattern does not apply |
+| SPARC, big-endian | **local** | TCG either way; a weekly emulated build is cheaper in wall-clock on hardware we own than in hosted minutes |
+| real vintage iron | **local** | the endgame, and nothing hosted can do it |
+
+The consequence is that NetBSD -- called the most valuable target after Plan 9,
+because it exercises the generic `BSD42` branches that 23 config headers select
+and that phase 4d found broken -- turns out to need the local machine least of
+all. It can run per commit, on GitHub's hardware, reachable by fork pull
+requests, for nothing.
+
+What is left for the local runner is a short list, and it is short for reasons
+that survive scrutiny rather than for convenience: one licence problem, one
+driving problem, one cost problem, and eventually real hardware.
+
+## Why fork pull requests still decide the arrangement
+
+`carrierdetect/septet` is private today, so the fork threat is currently nil.
+The arrangement still matters, because it costs nothing to adopt now and is
+expensive to retrofit later, and because the repository is meant to be public.
 
 GitHub's own guidance is "we recommend that you do not use self-hosted runners
-with public repositories", and the mechanism is simple: anyone may fork a
-public repository and open a pull request that changes its workflow files, and
-`pull_request` checks out the merged result and runs it. On a self-hosted
-runner that is arbitrary code execution by strangers, on hardware at home.
+with public repositories". Anyone may fork a public repository and open a pull
+request that edits its workflow files, and `pull_request` checks out and runs
+the merged result. On self-hosted hardware that is arbitrary code execution by
+strangers, on a machine in someone's house.
 
-Putting all fork-reachable work on GitHub-hosted runners removes that path
-rather than mitigating it. Approval gates help -- "require approval for all
-outside collaborators" should be set regardless -- but an approval only
-governs who starts a run. It does nothing once one is approved, and reviewing
-a diff for malice is a job nobody should take on weekly.
+So: **no self-hosted job is ever reachable from a pull request.** Hosted jobs
+answer pull requests; the local machine answers `schedule`,
+`workflow_dispatch` and push to `main`. That removes the path rather than
+mitigating it. Approval gates ("require approval for all outside
+collaborators") should be set regardless, but an approval governs only who
+starts a run, and reviewing a weekly diff for malice is a job nobody should
+take on.
 
-This split costs nothing. Tier 1 is where per-commit feedback is wanted, and
-tier 1 builds on a hosted runner.
+Note how little this costs once the axis above is right: the targets that a
+stranger's pull request would most plausibly want to reach -- Linux and the
+BSDs -- are exactly the ones already on hosted runners.
 
 ## Is a DMZ right?
 
@@ -139,31 +184,48 @@ since the last run. Two caveats to design around: scheduled workflows run only
 from the default branch, and GitHub disables them after 60 days of repository
 inactivity, so a quiet patch will silently stop testing itself.
 
-## The guest matrix
+## The local machine's guests
 
-| Guest | Emulation | What it would assert | Risk |
+Only the targets the table above leaves here. Everything else is hosted.
+
+| Guest | Emulation | What it asserts | Risk |
 | --- | --- | --- | --- |
-| Plan 9 4e, i386 | `qemu-system-i386` | tier 3: APE build, `xtsapd` answers a CR | already working by hand, 17102 |
-| NetBSD, amd64 | `qemu-system-x86_64`, KVM | tier 2: generic `BSD42` path -- the one phase 4d found broken | low; NetBSD installs cleanly and is fast |
-| Solaris x86 2.x | `qemu-system-i386` | tier 2: `SYS5` path, `ar rl`, `lex`/`yacc` | **highest.** 2.x on x86 is particular about disk and CPU settings |
-| Solaris SPARC | `qemu-system-sparc` | tier 2 on big-endian | slow; big-endian is the real prize, byte order being untested anywhere else |
+| Plan 9 4e, i386 | `qemu-system-i386`, KVM | tier 3: APE build, `xtsapd` answers a CR | already working by hand, on 17102 |
+| Solaris x86 2.x | `qemu-system-i386`, KVM | tier 2: the `SYS5` path, `ar rl`, `lex`/`yacc` | **highest.** 2.x on x86 is particular about disk and CPU settings |
+| Solaris SPARC | `qemu-system-sparc`, TCG | tier 2 on **big-endian** | slow, and no host CPU helps: SPARC is a different architecture, so KVM is irrelevant |
 
-NetBSD first. It is the cheapest to stand up, it is fast enough to run per
-push if wanted, and it exercises the generic `BSD42` branches that 23 config
-headers select and that nothing else here tests -- which is precisely where
-phase 4d found a function declared, called, and never defined.
+Big-endian SPARC is the most valuable thing on this list. Every byte-order
+assumption in a protocol stack written in 1992 is currently unverified, and no
+other target here is big-endian. It is also the slowest, which is an argument
+for weekly rather than for skipping.
 
-Big-endian SPARC is the most valuable single target after that. Every byte
-order assumption in a protocol stack written in 1992 is currently unverified.
+Plan 9 is the one that might yet move to a hosted runner. The image is small
+and Plan 9 is freely redistributable, so the obstacles are not legal -- they
+are that nothing exists to drive it. There is no sshd in a stock 4e install,
+so the run-these-steps-in-a-VM pattern has nothing to attach to, and the
+alternative is scripting the serial console. The local machine already does
+this, so it stays here until someone wants the problem.
+
+Solaris stays local for a reason no amount of effort changes: the media is not
+ours to redistribute. An image cannot go into a public workflow, a container
+registry, or an Actions cache without a licence that permits it.
 
 ## What CI can honestly assert per tier
 
-- **Tier 1**: builds clean, unit tests pass, and -- once the tree installs --
-  `xtsapd` answers the probe. Per commit.
-- **Tier 2**: builds, and answers the probe. Nightly at most; SPARC weekly.
-- **Tier 3**: builds and answers the probe, on a human's say-so. Plan 9 has
-  no package manager to keep an image current, so its image is a fixed
-  artifact and its results are a fixed point of comparison.
+Cadence follows from where a target runs, not from its tier -- which is the
+whole point of getting the axis right.
+
+- **Hosted, per commit**: Linux builds clean and the unit tests pass; NetBSD,
+  and probably FreeBSD and OpenBSD, build clean too. Once the tree installs,
+  `xtsapd` answers the probe on Linux. Pull requests included, forks included.
+  This is the bulk of the cover, and none of it touches our hardware.
+- **Local, nightly after a push**: Solaris x86 builds and answers the probe.
+- **Local, weekly**: Solaris SPARC, the same, slowly -- and big-endian, which
+  nothing else checks.
+- **Local, on a human's say-so**: Plan 9. It has no package manager, so its
+  image is a fixed artefact rather than something kept current. That makes its
+  result a stable point of comparison, and also means a stale image will never
+  announce itself.
 
 Note what is *not* claimed: no tier runs a conformance suite, and the probe
 checks one Connection Request. It is a smoke test with good provenance, not
@@ -171,10 +233,20 @@ proof of interoperability.
 
 ## Open questions
 
-- Where does the runner host live physically, and does it have KVM? Without
-  it, NetBSD and Solaris x86 are slow, and the SPARC guest is slow regardless.
-- Is `carrierdetect/septet` public now? The tier split makes it safe either
-  way, but it decides how urgent the split is.
-- Does a tier 2 guest build the tree itself over SSH, or does the runner
-  cross-compile and copy? Building in-guest is the honest test and is what
+- **Runner hardware**: a Mele Quieter. The Quieter line is Intel N-series and
+  Celeron, all of which carry VT-x, so KVM should be available for the x86
+  guests -- confirm with `kvm-ok` from `cpu-checker`, and check `/dev/kvm`
+  group permissions, which commonly block the runner's user even when the
+  device exists. It will not help the SPARC guest, which is TCG regardless.
+  RAM is the thing to check next: one guest at a time is comfortable, two is
+  probably the limit.
+- **Repository visibility**: private today. The hosted/local split is designed
+  for public anyway, since it costs nothing now and is awkward to retrofit.
+- **Does KVM exist on hosted runners?** Worth one throwaway workflow to find
+  out, because it decides whether NetBSD runs per commit or nightly.
+- Does a local guest build the tree itself over SSH, or does the runner
+  cross-compile and copy in? Building in-guest is the honest test and is what
   these platforms are for.
+- Plan 9 has no package manager, so its image is a fixed artefact rather than
+  something kept current. That makes its results a stable point of comparison
+  and also means a stale image will never tell you it is stale.
