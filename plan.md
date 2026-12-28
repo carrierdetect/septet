@@ -658,6 +658,22 @@ status -- see the note in [AGENTS.md](AGENTS.md): `everything` prints
 `build succeeded` and returns 0 with a file uncompiled. The check greps for
 `error:` and asserts the expected artefacts exist.
 
+The runner topology is drafted separately, in [doc/ci.md](doc/ci.md)
+`[proposed]`. Its two load-bearing conclusions, neither of them obvious:
+
+- **No tier 2 or tier 3 target can be a runner.** GitHub ships runner binaries
+  for Linux, macOS and Windows only; Plan 9, Solaris and NetBSD cannot host
+  one. A vintage target can only be something a runner drives from outside,
+  which is what `tests/cotp_probe.py` is for.
+- **Everything a fork can reach must stay on GitHub-hosted runners.** Anyone
+  may fork a public repository and open a pull request that edits its
+  workflows, and `pull_request` runs the merged result; on self-hosted
+  hardware that is arbitrary code execution by strangers. Tier 1 runs hosted
+  and per commit; the vintage tiers run self-hosted on `schedule`,
+  `workflow_dispatch` or push to `main`, and never on a pull request. That
+  removes the path rather than mitigating it, and costs nothing, because tier
+  1 is where per-commit feedback was wanted anyway.
+
 The container needs the same attention, and could not get it yet: there is no
 container runtime on the development host, so nothing here has been run. What
 was done was limited to what inspection can settle -- Wildboar's labels
