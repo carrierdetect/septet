@@ -44,19 +44,50 @@ an ISODE 9.x — is in **[history.md](history.md)**.
 
 ## Status
 
-**Early.** The fork itself has not yet been taken; the planning is done and the
-work is sequenced. Nothing here is usable yet.
+**Early, but it builds.** On Linux, cmake builds 14 libraries and 13 programs
+with no errors — everything ISODE's own `all` target builds, including the
+three ASN.1 compilers and the transport daemon. Packaging, CI and the test
+suite are not done, so nothing here is installable yet.
 
 - **[plan.md](plan.md)** — the tree layout, the build strategy for straddling
-  modern and vintage platforms, and the order of work.
+  modern and vintage platforms, and the order of work, with what each phase
+  actually found.
 - **[history.md](history.md)** — where the code comes from and what is known
   about its licensing.
 - **[isonet.md](isonet.md)** — a review of the ISO/OSI networking sources this
   project started from, including the lower layers.
-- **`port/`** — patches and tooling from an experiment in building ISODE 8.0
-  under Plan 9's APE. It served its purpose as a proof that the suite still
-  runs; its general fixes fold into the tree, and the rest is kept for the
-  build traps it documents.
+- **[doc/plan9.md](doc/plan9.md)** — building ISODE under Plan 9's APE, and
+  the traps that turned up doing it.
+- **[doc/ci.md](doc/ci.md)** — the proposed CI topology, and why the vintage
+  platforms divide the way they do.
+
+## Building
+
+Modern Linux and BSD, out of tree:
+
+```sh
+cmake -B build
+cmake --build build
+```
+
+Everything the compilers generate, `h/config.h` included, is written into the
+build directory; the source tree stays clean and two build directories may
+hold different options at once.
+
+The vintage platforms do not run cmake — Plan 9 has no POSIX shell by
+default — and keep ISODE's own makefiles instead:
+
+```sh
+cp config/plan9.h    h/config.h
+cp config/plan9.make config/CONFIG.make
+./make all
+```
+
+The two builds meet at `h/config.h` and at the object lists, and nowhere else.
+`util/check-macros.py` holds the first to its declared vocabulary, and
+`util/check-objs.py` compares the second against what cmake actually built.
+Note that `./make all` reports success with files uncompiled, because
+`CONFIG.make` passes `-k`; check its output, not its exit status.
 
 ## Platforms
 

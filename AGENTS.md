@@ -11,6 +11,33 @@ against this tree. It is hard-won and saves a lot of flailing.
 
 ## The build
 
+There are two, and which one you want depends on what you are changing.
+
+### cmake, for Linux and BSD
+
+```shell
+cmake -B build && cmake --build build
+```
+
+Out of tree, and it must be: the legacy makefiles build in place and cmake
+refuses to share a directory with them. It generates `h/config.h` into
+`build/h/`, and **refuses to configure if `h/config.h` exists in the source
+tree**, because a quoted include from inside `h/` would find that one first.
+If an earlier `./make` left one there, `rm h/config.h`.
+
+This build has no `-k` and no closing message to misread: a failure is a
+failure. It builds 14 libraries and 13 programs. Each module's source list
+lives in its `CMakeLists.txt`; `cmake/Septet*.cmake` holds the shared parts,
+each with a header saying what it is for.
+
+After changing a source list, run `python3 util/check-objs.py
+build/septet-objects.txt`. It compares every library against `CFILES` in the
+module's `Makefile` and prints the corrected line when they differ -- the two
+builds drifting apart is the failure mode phase 5 exists to prevent, and
+neither build would notice it alone.
+
+### ISODE's own makefiles, for everything else
+
 Use the repo wrapper `./make`, not bare `make`. It always loads
 `config/CONFIG.make`, which is generated and gitignored, as are `h/config.h`
 and `support/*.local`. A working tree is set up by copying a platform's
@@ -21,6 +48,11 @@ cp config/linux.h   h/config.h
 cp config/linux.make config/CONFIG.make
 cp config/*.local   support/
 ```
+
+That third line is not optional and is not obvious: without it `support/all`
+stops at `isoaliases`, because each run-time table begins with a `.local` file
+that ISODE's generation procedure has the installer copy in by hand. The
+cmake build takes the defaults from `config/` by itself.
 
 **Only `./make everything` is a meaningful build.** Subdirectory builds usually
 fail, because earlier libraries and generated headers are missing. After
