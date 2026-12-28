@@ -150,85 +150,85 @@ l-librosy:	$(CFILES) true
 
 p-rydiscard.o:	$(HFILES) $(PEPSYFILES) rydiscard.c
 		-@rm -f p-rydiscard.c
-		ln rydiscard.c p-rydiscard.c
+		$(LN) rydiscard.c p-rydiscard.c
 		$(CC) $(LIBCFLAGS) -DPEPSY_VERSION=2 -c p-rydiscard.c
 		-@rm -f p-rydiscard.c
 
 p-rygenid.o:	$(HFILES) $(PEPSYFILES) rygenid.c
 		-@rm -f p-rygenid.c
-		ln rygenid.c p-rygenid.c
+		$(LN) rygenid.c p-rygenid.c
 		$(CC) $(LIBCFLAGS) -DPEPSY_VERSION=2 -c p-rygenid.c
 		-@rm -f p-rygenid.c
 
 p-rystub.o:	$(HFILES) $(PEPSYFILES) rystub.c
 		-@rm -f p-rystub.c
-		ln rystub.c p-rystub.c
+		$(LN) rystub.c p-rystub.c
 		$(CC) $(LIBCFLAGS) -DPEPSY_VERSION=2 -c p-rystub.c
 		-@rm -f p-rystub.c
 
 p-rywait.o:	$(HFILES) $(PEPSYFILES) rywait.c
 		-@rm -f p-rywait.c
-		ln rywait.c p-rywait.c
+		$(LN) rywait.c p-rywait.c
 		$(CC) $(LIBCFLAGS) -DPEPSY_VERSION=2 -c p-rywait.c
 		-@rm -f p-rywait.c
 
 p-ryoper.o:	 $(HFILES) $(PEPSYFILES) ryoper.c
 		-@rm -f p-ryoper.c
-		ln ryoper.c p-ryoper.c
+		$(LN) ryoper.c p-ryoper.c
 		$(CC) $(LIBCFLAGS) -DPEPSY_VERSION=2 -c p-ryoper.c
 		-@rm -f p-ryoper.c
 
 p-ryopinvoke.o: $(HFILES) $(PEPSYFILES) ryopinvoke.c
 		-@rm -f p-ryopinvoke.c
-		ln ryopinvoke.c p-ryopinvoke.c
+		$(LN) ryopinvoke.c p-ryopinvoke.c
 		$(CC) $(LIBCFLAGS) -DPEPSY_VERSION=2 -c p-ryopinvoke.c
 		-@rm -f p-ryopinvoke.c
 
 p-rydispatch.o:	$(HFILES) $(PEPSYFILES) rydispatch.c
 		-@rm -f p-rydispatch.c
-		ln rydispatch.c p-rydispatch.c
+		$(LN) rydispatch.c p-rydispatch.c
 		$(CC) $(LIBCFLAGS) -DPEPSY_VERSION=2 -c p-rydispatch.c
 		-@rm -f p-rydispatch.c
 
 p-rydsresult.o:	$(HFILES) $(PEPSYFILES) rydsresult.c
 		-@rm -f p-rydsresult.c
-		ln rydsresult.c p-rydsresult.c
+		$(LN) rydsresult.c p-rydsresult.c
 		$(CC) $(LIBCFLAGS) -DPEPSY_VERSION=2 -c p-rydsresult.c
 		-@rm -f p-rydsresult.c
 
 p-rydserror.o:	$(HFILES) $(PEPSYFILES) rydserror.c
 		-@rm -f p-rydserror.c
-		ln rydserror.c p-rydserror.c
+		$(LN) rydserror.c p-rydserror.c
 		$(CC) $(LIBCFLAGS) -DPEPSY_VERSION=2 -c p-rydserror.c
 		-@rm -f p-rydserror.c
 
 p-rydsurej.o: $(HFILES) $(PEPSYFILES) rydsurej.c
 		-@rm -f p-rydsurej.c
-		ln rydsurej.c p-rydsurej.c
+		$(LN) rydsurej.c p-rydsurej.c
 		$(CC) $(LIBCFLAGS) -DPEPSY_VERSION=2 -c p-rydsurej.c
 		-@rm -f p-rydsurej.c
 
 p-ryopblock.o:	$(HFILES) $(PEPSYFILES) ryopblock.c
 		-@rm -f p-ryopblock.c
-		ln ryopblock.c p-ryopblock.c
+		$(LN) ryopblock.c p-ryopblock.c
 		$(CC) $(LIBCFLAGS) -DPEPSY_VERSION=2 -c p-ryopblock.c
 		-@rm -f p-ryopblock.c
 
 p-rydsblock.o:	$(HFILES) $(PEPSYFILES) rydsblock.c
 		-@rm -f p-rydsblock.c
-		ln rydsblock.c p-rydsblock.c
+		$(LN) rydsblock.c p-rydsblock.c
 		$(CC) $(LIBCFLAGS) -DPEPSY_VERSION=2 -c p-rydsblock.c
 		-@rm -f p-rydsblock.c
 
 p-ryfind.o:	$(HFILES) $(PEPSYFILES) ryfind.c
 		-@rm -f p-ryfind.c
-		ln ryfind.c p-ryfind.c
+		$(LN) ryfind.c p-ryfind.c
 		$(CC) $(LIBCFLAGS) -DPEPSY_VERSION=2 -c p-ryfind.c
 		-@rm -f p-ryfind.c
 
 p-rylose.o:	$(HFILES) $(PEPSYFILES) rylose.c
 		-@rm -f p-rylose.c
-		ln rylose.c p-rylose.c
+		$(LN) rylose.c p-rylose.c
 		$(CC) $(LIBCFLAGS) -DPEPSY_VERSION=2 -c p-rylose.c
 		-@rm -f p-rylose.c
 

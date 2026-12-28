@@ -1,3 +1,0 @@
-#!/bin/ape/sh
-# Plan 9: ar maintains the archive symbol table itself, so ranlib is a no-op.
-exit 0

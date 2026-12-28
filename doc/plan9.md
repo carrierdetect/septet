@@ -1,12 +1,37 @@
-# port — what ISODE 8.0.5 needs to compile under APE
+# Plan 9 — what ISODE needs to compile under APE
 
-Everything here applies to a **patched** tree: ISODE 8.0 plus the five UCL
-patch archives, as `../osi-refs/osimis/isode-8.0.5.tar` unpacks them. Build
-from 8.0.5 and cite 8.0 — the reasoning is in CLAUDE.md.
+This was `port/README.md`, the record of a port made against a separate
+ISODE 8.0.5 tree and staged outside this one. Phase 4 applied it: the
+staging area is gone and everything it held is now either in the tree, or
+recorded below as a trap worth knowing before someone meets it again.
 
-Nothing here is an ISODE file. `plan9.make` is supplied as a patch against
-`config/linux.make` rather than as a copy, because that file carries
-ISODE's own notice and this repository does not redistribute it.
+Read it as field notes, not as instructions. The "Applying" section it used
+to carry has gone with the staging area, and the observations below were made
+against 8.0.5, which is not quite this tree — several of the defects it
+describes had already been fixed here independently.
+
+## Where it all landed
+
+| From the port | Now |
+| --- | --- |
+| `config/plan9.h` | `config/plan9.h`, with a `%FIXUPS%` marker |
+| `config/plan9.make.patch` | `config/plan9.make`, rebuilt against this tree |
+| `tools/pcc9` | `util/pcc9` |
+| `tools/ranlib` | `util/ranlib9` (install as `ranlib` on `$PATH`) |
+| `tools/mkstublib.sh`, `mkwrappers.sh` | `util/` |
+| `tools/ln` | gone: 22 rules now spell `$(LN)`, which `plan9.make` sets to `cp` |
+| `tools/addshebangs.sh` | gone: the four scripts carry `#!/bin/sh` |
+| `compat/p9ecvt.c` and five more | `compat/ecvt.c`, `insque.c`, `sigmask.c`, `syslog.c`, `plan9.c`, `plan9yydebug.c` |
+| `h/malloc.h`, `h/strings.h` | gone: `h/general.h` covers both once `PLAN9` is known |
+| `h/sys/file.h` | folded into `h/sys.file.h`, ISODE's own shim |
+| `h/syslog.h` | `h/plan9syslog.h` — *not* `syslog.h`, which would shadow |
+| `patches/*.patch` | applied, superseded or found already fixed; see plan.md 4d |
+| `tests/cotp_probe.py` | `tests/cotp_probe.py` |
+
+Nothing in the port was an ISODE file, which is why `plan9.make` arrived as a
+patch rather than a copy: `config/linux.make` carries ISODE's notice, and the
+port's own tree did not redistribute it. That no longer applies here, where
+`config/plan9.make` is a normal platform fragment and carries the notice.
 
 ## Four prerequisites on the system itself
 
@@ -53,26 +78,6 @@ than a fudge. `util/make-lib.sh` calls `ranlib` by name, through `$PATH`.
 Plan 9 has **no `ln` at all** -- the file system has no links -- so
 `plan9.make` sets `LN = cp`. Without it the library step dies with
 `Make: Cannot load ln`.
-
-## Applying
-
-    cd <tree>
-    cp /path/to/port/config/plan9.h  config/plan9.h
-    patch config/linux.make -o config/plan9.make < /path/to/port/config/plan9.make.patch
-    cp /path/to/port/h/malloc.h  /path/to/port/h/strings.h  h/
-    cp /path/to/port/h/syslog.h  h/
-    mkdir -p h/sys && cp /path/to/port/h/sys/file.h h/sys/
-    cp /path/to/port/tools/pcc9 util/pcc9 && chmod +x util/pcc9
-    sh /path/to/port/tools/mkwrappers.sh $PWD
-    sh /path/to/port/tools/addshebangs.sh $PWD
-    for p in /path/to/port/patches/*.patch; do patch -p0 < $p; done
-    cp config/plan9.h h/config.h
-    cp config/plan9.make config/CONFIG.make
-    cd compat && ./make all
-
-`h/` is on the angle-bracket search path (`OPTIONS` carries `-I../h`), so
-the four headers satisfy `#include <malloc.h>` and friends without touching
-APE itself.
 
 ## The gaps, and which kind each is
 

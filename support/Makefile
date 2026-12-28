@@ -96,7 +96,7 @@ iaed.o:		$(HFILES) $(HDIR)x25.h $(HDIR)logger.h $(HDIR)tailor.h \
 				$(HDIR)quipu/ds_error.h $(HDIR)quipu/dap.h \
 			$(HDIR)quipu/ds_search.h tsapd.c
 		-@rm -f iaed.c
-		ln tsapd.c iaed.c
+		$(LN) tsapd.c iaed.c
 		$(CC) $(CFLAGS) -DIAE -c iaed.c
 		-@rm -f iaed.c
 
@@ -144,11 +144,11 @@ $(SBINDIR)isod.tsap:	xisod
 			$(SBINDIR)isod.rtsap \
 			$(SBINDIR)isod.rosap
 		cp xisod $@
-		-ln $@  $(SBINDIR)isod.ssap
-		-ln $@  $(SBINDIR)isod.psap
-		-ln $@  $(SBINDIR)isod.acsap
-		-ln $@  $(SBINDIR)isod.rtsap
-		-ln $@  $(SBINDIR)isod.rosap
+		-$(LN) $@  $(SBINDIR)isod.ssap
+		-$(LN) $@  $(SBINDIR)isod.psap
+		-$(LN) $@  $(SBINDIR)isod.acsap
+		-$(LN) $@  $(SBINDIR)isod.rtsap
+		-$(LN) $@  $(SBINDIR)isod.rosap
 		-@ls -gls $@
 		-@echo ""
 
@@ -224,7 +224,7 @@ libisode.a:	isodevrsn.o
 		-rm -f $@ $(TOPDIR)libisode.a
 		-rm -rf tmp
 		-mkdir tmp
-		ln isodevrsn.o tmp
+		$(LN) isodevrsn.o tmp
 		for i in $(LIBES); do (cd tmp; ar x ../$$i; \
 		    rm -f __* ; \
 		    ../$(UTILDIR)make-lib.sh -quick $(SYSTEM) $(ARFLAGS) ../$@ *; \

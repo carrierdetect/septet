@@ -599,8 +599,42 @@ Verified overall: a from-scratch build of the whole tree with `h/config.h`
 generated from `config.h.in` -- 0 errors, 45 libraries, 260 warnings, which is
 the unchanged baseline -- and the six support binaries link and run.
 
-`port/` largely dissolves here: its patches become real commits and its config
-becomes `config/plan9.*`. Keep `port/README.md` as the record of the traps —
+#### 4e — `port/` retired `[seen]`
+
+The directory is gone. `port/README.md` is `doc/plan9.md`, rewritten to say
+what it now is -- field notes against a tree that is not quite this one, with
+a table of where each piece landed. `util/` gained `pcc9`, `ranlib9`,
+`mkstublib.sh` and `mkwrappers.sh`; `config/` gained `plan9.h` and
+`plan9.make`; `compat/` gained its six files; and `tests/` gained the probe.
+
+Two of the port's tools were deleted rather than kept, each because the thing
+they worked around is now fixed. `addshebangs.sh` has nothing to do. `ln` was
+a `cp` in disguise, needed because 22 rules in `rosy/`, `support/` and
+`psap2-lpp/` spelled `ln` literally instead of `$(LN)`; they now spell
+`$(LN)`, which `config/plan9.make` sets to `cp`. That is a general fix -- any
+platform without hard links is served by setting one variable -- and it is
+verified: all 14 `p-*.o` and `support/iaed.o` still build through those rules,
+with no new warnings.
+
+`util/ranlib9` is kept because it cannot be avoided from a config fragment:
+`make-lib.sh`'s `-ranlib` is written into each Makefile that calls it, and
+`-quick`, which would skip it, is not reachable from `config/`. Install it as
+`ranlib` on `$PATH`, as `doc/plan9.md` records.
+
+`tests/cotp_probe.py` is the one piece worth more than its origin. It is an
+RFC 1006 / ISO 8073 class 0 client written from the standards rather than from
+ISODE's headers, so agreement between the two ends is evidence instead of one
+implementation agreeing with itself. It is not Plan 9-specific in any respect
+-- standard library, a TCP socket, host and port as arguments -- and its
+header said otherwise only because of where it was first pointed; that is
+corrected. It needs no compiler on the machine under test and no ISODE on the
+machine running it, which makes it the only practical way to check tiers 2 and
+3 from a modern runner. It has not yet been run against tier 1: the tailor
+file's path is compiled in, so an `xtsapd` from a build tree finds no
+tailoring and exits. Installing the tree is phase 6.
+
+`port/` has dissolved: its patches became real commits and its config became
+`config/plan9.*`. Keep `port/README.md` as the record of the traps —
 `pcc` refusing `.o` input, `-s` consuming the following `-o`, the yacc
 skeleton's `yydebug` — since that knowledge is not reconstructible from the
 resulting code. Retire the rest.

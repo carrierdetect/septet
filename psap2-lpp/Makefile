@@ -158,7 +158,7 @@ libisode-lpp.a:	isodevrsn.o
 		-rm -f $@ $(TOPDIR)libisode-lpp.a
 		-rm -rf tmp
 		-mkdir tmp
-		ln isodevrsn.o tmp
+		$(LN) isodevrsn.o tmp
 		for i in $(LIBES); do (cd tmp; ar x ../$$i; rm -f acsapstub.o acsapdse.o; \
 		    rm -f __* ; \
 		    ../$(UTILDIR)make-lib.sh -quick $(SYSTEM) $(ARFLAGS) ../$@ *; \

@@ -1,0 +1,5 @@
+#!/bin/ape/sh
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
+# Plan 9: ar maintains the archive symbol table itself, so ranlib is a no-op.
+exit 0

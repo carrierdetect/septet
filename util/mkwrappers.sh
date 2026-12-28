@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
 # Regenerate ISODE's per-directory `make` wrappers for Plan 9.
 #
 # Each of the 27 module directories ships a wrapper that hunts for make in

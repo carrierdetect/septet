@@ -1,6 +1,16 @@
-# A minimal RFC 1006 / ISO 8073 class 0 client, to drive ISODE's xtsapd on
-# Plan 9 from outside.  Deliberately not ISODE code: the framing is written
-# from the standards so that agreement means something.
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
+# A minimal RFC 1006 / ISO 8073 class 0 client, to drive ISODE's xtsapd from
+# outside the tree.  Deliberately not ISODE code: the framing is written from
+# the standards, so that agreement between the two ends is evidence rather
+# than one implementation agreeing with itself.
+#
+# Nothing here is platform-specific -- it is the Python standard library and a
+# TCP socket, and the target is wherever host and port point.  It was first
+# used against a Plan 9 guest, which is why it exists, but it drives a tier 1
+# xtsapd just as well, and the runner needs no compiler and no ISODE at all.
+#
+#     python3 -I cotp_probe.py <host> <port> [called-tsap-id]
 import socket, sys, binascii
 
 TPKT_VERSION = 3

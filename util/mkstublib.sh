@@ -1,4 +1,6 @@
 #!/bin/ape/sh
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
 # Create an empty archive, for a library whose contents Plan 9 already has.
 #
 #	mkstublib.sh /386/lib/ape/libm.a
