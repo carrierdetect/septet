@@ -44,7 +44,7 @@ there, it needs the local machine.
 | --- | --- | --- |
 | Linux, cmake | hosted, native | tier 1 |
 | **NetBSD** x86-64, i386 | **hosted, QEMU** | `cross-platform-actions/action` v1.9.0 |
-| **NetBSD sparc64** | **hosted, QEMU** | **big-endian**, and the thing this project most needs checked |
+| **NetBSD sparc64** | **hosted, QEMU, nightly** -- a build takes ~35 min `[seen]` | **big-endian**, and the thing this project most needs checked |
 | **NetBSD vax** | **local**, SIMH -- it did not boot in time when hosted `[seen]` | VAX floating point is **not IEEE 754** |
 | FreeBSD, OpenBSD | hosted, QEMU | same action; free extra cover for the same code paths |
 | Solaris 2.x, SunOS 4.x | **local** | no action supports it, and the media is not ours to redistribute |
@@ -347,10 +347,15 @@ real work across five jobs and cost **9 minutes**:
 | | 5m 51s | **9** |
 
 So many small jobs cost more than their work, and splitting a cheap check into
-its own job costs a minute every time. The per-commit set -- Linux plus the
-three NetBSD guests -- comes to roughly **8 billed minutes a commit**, or
-about **250 commits a month**. For a project with one developer that is not a
-constraint, and it stops being one entirely when the repository goes public.
+its own job costs a minute every time.
+
+**These are boot-and-probe times, and an earlier draft of this file read them
+as though they were builds.** They are not. The probe booted each guest and
+ran `uname`, `cc` on a twenty-line program and a link check; it never built
+the tree. Building it is a different order of work, and the correction is
+below under **What a build actually costs**. The per-commit arithmetic that
+once said "Linux plus the three NetBSD guests, about 8 billed minutes" was
+built on this mistake.
 
 ### Why the emulated guests stay hosted anyway
 
@@ -359,8 +364,10 @@ measurements.
 
 - **It would be slower.** The hosted runner is an AMD EPYC 7763; the Mele is
   an Intel N-series. TCG leans on single-core throughput, so a local SPARC
-  guest would likely take longer than the 141s measured above. That trades
-  wall-clock, which is scarce, for minutes, which are not.
+  guest takes longer than a hosted one -- measured now, not guessed: 35 minutes
+  to build on an i3-8109U. That trades wall-clock, which is scarce, for
+  minutes, which are not. It is also why sparc64 is nightly rather than
+  per-commit wherever it runs.
 - **It would lose fork cover.** A self-hosted runner cannot safely run fork
   pull requests -- the reason the whole hosted/local axis exists. Moving
   NetBSD local removes it from PR cover, which is most of its value.
@@ -377,16 +384,20 @@ metered.
 Cadence follows from where a target runs, not from its tier -- which is the
 whole point of getting the axis right.
 
-- **Hosted, per commit**: Linux builds clean and the unit tests pass. So do
-  **NetBSD x86-64, i386 and sparc64** -- measured, not assumed: 28s, 34s and
-  141s a guest under TCG `[seen]`. That buys big-endian, an `off_t` wider than
-  `long`, and the `MISSING_ECVT` path, all per commit. FreeBSD and OpenBSD
-  probably come free on the same action `[estimate]`. Once the tree installs,
+- **Hosted, per commit**: Linux builds clean, the unit tests pass, and the
+  four checks hold. **NetBSD x86-64 and i386** join it if a build fits the
+  budget -- see **What a build actually costs**, which replaces the boot times
+  an earlier draft mistook for build times. FreeBSD and OpenBSD probably come
+  free on the same action `[estimate]`. Once the tree installs,
   `xtsapd` answers the probe on Linux. Pull requests included, forks included.
   This is the bulk of the cover, and none of it touches our hardware.
 - **Local, on a human's say-so**: NetBSD/vax, the only non-IEEE target there
   is, moved off hosted on cost grounds -- see **What it costs**. It needs a
   far longer boot window before it reports at all `[open]`.
+- **Hosted, nightly**: **NetBSD/sparc64**, the only big-endian target that
+  needs no hardware of ours. It builds clean -- verified locally, see
+  **sparc64, built** -- but a build takes far too long to sit on every commit.
+  Nightly is where it belongs.
 - **Local, nightly after a push**: Solaris x86 builds and answers the probe.
 - **Local, weekly**: Solaris SPARC, the same, slowly -- and big-endian, which
   nothing else checks.
@@ -476,6 +487,59 @@ means `MISSING_ECVT` -- and so the replacement written in phase 4b -- is
 **exercised by hosted CI per commit**, not only on a machine somebody has to
 switch on. That is a better outcome than the plan assumed, and it is the
 strongest single argument for putting NetBSD in the per-commit set.
+
+### sparc64, built -- and what a build actually costs `[seen]`
+
+The boot measurements above said sparc64 could run per commit. Building it
+locally says otherwise, and the figure is the point of having done it.
+
+**It builds clean.** Zero errors, the same 14 libraries and 13 programs, and
+the same **60 warnings** as NetBSD/x86-64 -- no big-endian defect at all,
+once the four portability fixes from 6b were in. `pepytest` decodes both
+vectors and both `pp` round-trips agree, 43 lines each, byte for byte what
+Linux and x86-64 produce. That is the result worth having: BER is big-endian
+on the wire, so ISODE's encoders were written for a machine like this, and
+this is the first time in decades anything has confirmed it.
+
+Verified big-endian rather than assumed, on the guest:
+
+| | |
+| --- | --- |
+| byte order | **BIG-ENDIAN** |
+| short / int / long / pointer | 2 / 4 / 8 / 8 |
+| `double` 1.0 | `3ff0000000000000`, IEEE 754 |
+
+The contract it resolves to is **identical to NetBSD/x86-64's** sixteen
+macros, `BSD44` and `MISSING_ECVT` included. That is as expected: the probes
+ask about libc, not about byte order.
+
+**The build took 35 minutes.** Single-core, because QEMU's `sun4u` supports
+exactly one CPU, on an i3-8109U. A hosted EPYC would be faster per core, but
+not by the order of magnitude that would make this a per-commit job: even at
+half the time it is around 18 billed minutes a commit, against a 2,000-minute
+month. **Nightly**, where one run is about 1% of the month and still catches a
+big-endian regression within a day.
+
+Three things about sparc64 differ from x86-64, none of them guessable from the
+x86-64 setup, all of them in [netbsd.md](netbsd.md):
+
+- It needs **the action's own QEMU**, from the `resources` release, not the
+  distribution's. Their `sun4u` build fixes the sabre PCI bridge: upstream
+  drops the IDE controller's interrupt when another PCI device raises one
+  first, and the guest hangs under exactly the disk and network load a build
+  produces. Their OpenBIOS image differs from Debian's too.
+- The topology is different throughout -- IDE rather than virtio-scsi, the NIC
+  only works on `bus=pciB`, `-boot c` because OpenBIOS will not boot the disk
+  with `strict=off`, one CPU, and memory capped at 3 GiB because `sun4u`
+  cannot address 4 GiB.
+- Unlike x86-64 the archive ships **no kernel**; it boots through OpenBIOS off
+  the disk's FCode boot block.
+
+A note for whoever does this next, because it cost the better part of an hour:
+the firmware prints to the serial console and then the kernel stops using it,
+so a healthy boot looks identical to a hang. What distinguishes them is the
+**overlay file growing** -- only writes do that. Watch its size, not the
+console.
 
 ### VAX: boots, but not within the action's patience
 

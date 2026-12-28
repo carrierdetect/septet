@@ -102,3 +102,53 @@ with **60 warnings against Linux's 187** -- the difference is bison's
 The contract resolves differently, as it should. NetBSD gets `BSD44` and
 **`MISSING_ECVT`**, so `compat/ecvt.c` is compiled and phase 4b's replacement
 is exercised for real; Linux gets `LINUX` and `NFS` and neither of those.
+
+## sparc64
+
+The same approach, with a different machine and three traps.
+
+**Use the action's QEMU, not the distribution's.** The `sun4u` machine in
+upstream QEMU drops the IDE controller's interrupt when another PCI device
+raises one first, and the guest hangs under disk and network load -- which is
+what a build is. The action ships a fixed build, and a different OpenBIOS:
+
+```shell
+mkdir -p ~/osi/cpa-qemu && cd ~/osi/cpa-qemu
+curl -sSLO https://github.com/cross-platform-actions/resources/releases/download/v2.1.0/qemu-system-sparc64-linux.tar
+tar -xf qemu-system-sparc64-linux.tar      # -> bin/qemu, share/qemu/openbios-sparc64
+```
+
+The image is `netbsd-11.0-sparc64.tar.zst` from the same release as x86-64,
+and contains **only** `disk.img` -- no kernel. It boots through OpenBIOS.
+
+```shell
+~/osi/cpa-qemu/bin/qemu -L ~/osi/cpa-qemu/share/qemu \
+  -machine type=sun4u -cpu TI-UltraSparc-IIi -smp 1 -m 3072 \
+  -display none -monitor none -serial file:console.log -boot c \
+  -drive file=overlay.qcow2,if=ide,index=0,media=disk,format=qcow2,cache=unsafe,discard=ignore \
+  -device sunhme,bus=pciB,netdev=user.0 \
+  -netdev user,id=user.0,hostfwd=tcp:127.0.0.1:2848-:22,ipv6=off
+```
+
+Every one of those differs from x86-64 for a reason: IDE because `sun4u` has
+no virtio-scsi and the OpenBIOS `disk` alias points at the on-board
+controller; `bus=pciB` because the root bus and busA have masked slots and the
+on-board NIC's FCode traps OpenBIOS; `-boot c` because OpenBIOS will not boot
+the disk with `strict=off`; one CPU because `sun4u` supports no more; and
+3 GiB because OpenBIOS faults at 6 GiB and the kernel panics at 4.
+
+**A healthy boot looks exactly like a hang.** OpenBIOS prints to serial, loads
+the 7550-byte FCode boot block, says
+
+```
+Evaluating FCode...
+Unimplemented service set-symbol-lookup ([2] -- [0])
+```
+
+and then nothing further appears, because the kernel does not keep its console
+on that line. It takes about three minutes to reach sshd. The way to tell
+booting from hung is to **watch `overlay.qcow2` grow** -- only writes extend
+it, so a growing overlay is a working guest. `ls` the overlay, not the console.
+
+Everything after that is as x86-64: `pkgin -y install cmake`, copy the tree,
+build. Allow **about 35 minutes** for a `-j1` build on a modest host.
