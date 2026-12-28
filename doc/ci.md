@@ -435,15 +435,23 @@ KVM acceleration can be used
 ```
 
 So the device node exists on a standard hosted runner, the host CPU is an AMD
-EPYC 7763 with `svm`, and `kvm-ok` passes -- but `runner` is **not in the `kvm`
-group**, so nothing can open it without `sudo chmod 666 /dev/kvm` or an
-equivalent first step. `kvm-ok` is no help in spotting this: it checks the CPU
-flags and the device's existence, not whether the calling user can open it.
+EPYC 7763 with `svm`, and `kvm-ok` passes. `runner` is also **not in the `kvm`
+group**, and this file read that as decisive: nothing could open the device
+without a `sudo chmod 666 /dev/kvm` first.
 
-Worth noting where that prediction was written down. The **Open questions**
-section below warned about exactly this failure mode -- device present, group
-permissions blocking the runner's user -- and aimed it at the *local* Mele.
-It is the hosted runner it actually describes.
+**That inference was wrong, and the real jobs disproved it.** NetBSD/x86-64
+boots in **16 seconds** and builds the tree in **20**, against three minutes
+for the same build under TCG on a local machine `[seen]`. Nothing but hardware
+virtualisation accounts for the difference. The action asks for
+`accel=hvf:kvm:tcg` and QEMU takes the first that works, so whatever the group
+listing implies, the process does get KVM -- a conclusion drawn from the
+measured build, not from the permissions.
+
+The lesson is about method rather than KVM. `kvm-ok` checks the CPU flags and
+the device's existence, not whether a caller can open it; `id` says what
+groups a shell has, not what a `sudo`-capable action can arrange. Neither
+answers the question, and the probe asked both instead of simply timing a
+build. **Time the work.**
 
 Two vCPUs and 7.7 GiB of RAM, which bears on how many guests a job can run at
 once: one, comfortably.
@@ -492,6 +500,41 @@ means `MISSING_ECVT` -- and so the replacement written in phase 4b -- is
 **exercised by hosted CI per commit**, not only on a machine somebody has to
 switch on. That is a better outcome than the plan assumed, and it is the
 strongest single argument for putting NetBSD in the per-commit set.
+
+### What the jobs actually cost, measured in CI `[seen]`
+
+Both NetBSD jobs green, on run 52381984447. These are the numbers to plan
+with; the estimates everywhere above were made before them and two were wrong
+in opposite directions.
+
+| | Linux | NetBSD x86-64 | NetBSD sparc64 |
+| --- | --- | --- | --- |
+| Boot | -- | 16s | 160s |
+| Install cmake | -- | 27s | 58s |
+| Configure | 3s | 3s | 95s |
+| **Build** | -- | **20s** | **1,880s** |
+| Checks and smoke tests | -- | 1s | 18s |
+| **Total** | **52s** | **1m 17s** | **37m 12s** |
+
+Three things follow.
+
+**x86-64 is nearly free**, and the estimate of about five billed minutes was
+three times too pessimistic. The single largest cost in the job is installing
+cmake from pkgsrc, not building ISODE. It can go per commit without a second
+thought.
+
+**sparc64 costs what the local build predicted**, 31 minutes of build against
+35 locally -- the one place where emulation really is slow, because SPARC on
+x86 gets no help from the host CPU. On a public repository that is free but
+not fast, so the Linux job stays the signal a human waits for.
+
+**The `-j` is 1 on sparc64 and cannot be otherwise**, since QEMU's `sun4u`
+emulates a single CPU. Nothing in the job is parallelism-limited; it is
+architecture-limited.
+
+What sparc64 asserted, which is the whole reason it is here: 14 libraries, 13
+programs, both vectors decoded, and **both round-trips agreeing at 43 lines**
+-- the same 43 lines Linux produces, on a big-endian machine.
 
 ### sparc64, built -- and what a build actually costs `[seen]`
 
