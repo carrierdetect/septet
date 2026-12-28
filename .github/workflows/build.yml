@@ -1,0 +1,127 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
+#
+# Tier 1 build check: Linux, cmake. See doc/ci.md for the runner topology and
+# why this is hosted rather than local, and plan.md phase 6 for what is still
+# missing (NetBSD, packaging, the installed-tree tests).
+#
+# Two things here are deliberate and easy to undo by accident:
+#
+#   * This builds with cmake, not with ./make. ISODE's own `make everything`
+#     prints "build succeeded" and exits 0 with a source file uncompiled,
+#     because config/CONFIG.make passes -k. The exit status of that build is
+#     not a pass signal and must never be used as one. cmake fails honestly.
+#   * It still asserts the artefacts exist afterwards, via util/check-build.py,
+#     rather than trusting the status it could reasonably trust. A target that
+#     silently stops being built is the failure that nothing else reports.
+#
+# ubuntu-latest floats on purpose. This project exists because modern compilers
+# reject 1992 C, so learning that a new toolchain has broken the tree is the
+# point, not an inconvenience; pinning would hide exactly the breakage we most
+# want reported.
+
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push supersedes the one before it. The private-repo allowance is 2,000
+# minutes a month and billing rounds each job up to a whole minute, so letting
+# superseded runs finish is money spent to learn nothing.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux, cmake
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install bison and flex
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bison flex
+
+      - name: Record the toolchain
+        run: |
+          # In the log so a future failure can be compared against a past pass.
+          cc --version | head -1
+          cmake --version | head -1
+          bison --version | head -1
+          flex --version | head -1
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Build
+        run: |
+          # pipefail matters: without it the status is tee's, not cmake's, and
+          # a failed build would report success. GitHub's default shell is
+          # `bash -e`, which does not set it.
+          set -o pipefail
+          cmake --build build -j"$(nproc)" 2>&1 | tee build-output.log
+
+      - name: Check the artefacts exist
+        run: python3 util/check-build.py build
+
+      - name: Check the macro vocabulary is closed
+        run: python3 util/check-macros.py
+
+      - name: Check the two builds agree on each library's sources
+        run: python3 util/check-objs.py build/septet-objects.txt
+
+      - name: Check no file has lost its ISODE notice
+        run: python3 util/check-notices.py
+
+      - name: Decode the ASN.1 test vectors
+        run: |
+          # pepytest exercises the generated decoder; a non-zero exit or a
+          # crash here means the ASN.1 compilers produced something that
+          # builds but does not work.
+          for f in pepy/test/test1.pe pepy/test/test2.pe; do
+            echo "== $f"
+            ./build/pepy/pepytest < "$f"
+          done
+
+      - name: Round-trip the encoded and listed forms
+        run: |
+          # test<n>.pe is a presentation element and test<n>.pl the same data
+          # as a pretty listing. pp reads either, so the two must print
+          # identically -- a check across the decoder and both input syntaxes
+          # that does not depend on a stored expected output.
+          for n in 1 2; do
+            a=$(./build/pepy/pp "pepy/test/test$n.pe")
+            b=$(./build/pepy/pp -pl "pepy/test/test$n.pl")
+            if [ "$a" != "$b" ] || [ -z "$a" ]; then
+              echo "test$n: encoded and listed forms disagree" >&2
+              diff <(printf '%s\n' "$a") <(printf '%s\n' "$b") || true
+              exit 1
+            fi
+            echo "test$n: agree, $(printf '%s\n' "$a" | wc -l) lines"
+          done
+
+      - name: Summarise
+        if: always()
+        run: |
+          # Counted from the log the build actually wrote. Re-running cmake
+          # here would rebuild nothing and report no warnings at all, which
+          # is the same trap as reading an incremental build as a result.
+          {
+            echo "### Tier 1 build"
+            echo
+            echo "- libraries: $(find build -name '*.a' | wc -l)"
+            echo "- programs:  $(find build -maxdepth 2 -type f -executable \
+                                   ! -path '*/CMakeFiles/*' | wc -l)"
+            echo "- errors:    $(grep -c 'error:' build-output.log || true)"
+            echo "- warnings:  $(grep -c 'warning:' build-output.log || true)"
+            echo "- compiler:  $(cc --version | head -1)"
+            echo "- runner:    $(. /etc/os-release && echo "$PRETTY_NAME")"
+          } >> "$GITHUB_STEP_SUMMARY"
