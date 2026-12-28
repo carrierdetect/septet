@@ -1,16 +1,30 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
 #
-# A throwaway diagnostic, not part of the build. It answers three questions
-# that doc/ci.md leaves open, and it should be deleted once they are answered:
+# A throwaway diagnostic, not part of the build. It answered three questions
+# that doc/ci.md left open, and one it did not. DO NOT DELETE IT YET: it is
+# kept, deliberately, until the vax job reports. Run 52287758131, 2026-12-28:
 #
-#   1. Does a GitHub-hosted runner expose /dev/kvm? That decides whether a
-#      QEMU guest runs at native speed or under TCG, and so whether NetBSD
-#      runs per commit or nightly.
+#   1. Does a GitHub-hosted runner expose /dev/kvm? ANSWERED: yes, on an AMD
+#      EPYC 7763 with svm and a passing kvm-ok -- but the runner user is not
+#      in the kvm group and so cannot open it without a chmod step.
 #   2. How long does a hosted runner take to boot a guest on each
-#      architecture? Same decision, measured rather than guessed.
-#   3. What is the ABI on each? Byte order, type widths and float format are
-#      assumed all over a tree written in 1992 and are currently unverified.
+#      architecture? ANSWERED, under TCG: x86-64 21s, i386 27s, sparc64 114s.
+#      Fast enough that all three run per commit and the chmod is merely an
+#      optimisation.
+#   3. What is the ABI on each? ANSWERED for x86-64, i386 and sparc64: all
+#      three IEEE 754, sparc64 big-endian, i386 carrying off_t 8 against
+#      long 4. ecvt is absent on all three, so MISSING_ECVT is exercised by
+#      hosted CI rather than only on Plan 9.
+#   4. STILL OPEN: the vax job. It runs under Open SIMH simulating a MicroVAX
+#      3900, not QEMU, and the action gave up polling ssh after 136s with the
+#      kernel still booting. It is the only non-IEEE target there is, and
+#      every guest that did report is IEEE 754 -- so the question this file
+#      most needs to answer is the one still outstanding.
+#
+# doc/ci.md records all of the above, and the decision to run vax on the local
+# runner instead: hosted, a boot window long enough to be useful costs about
+# 1% of the month's 2,000 minutes per attempt, succeed or fail.
 #
 # workflow_dispatch only: it costs nothing until somebody runs it. Run it from
 # the Actions tab, or with `gh workflow run runner-probe.yml`.
