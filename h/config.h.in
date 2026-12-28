@@ -46,7 +46,21 @@
  * macros are deliberately NOT here: vendor compiler predefines, system header
  * probes, dead-code markers, and build options still awaiting triage.
  *
- * 51 macros: 49 boolean, 2 valued.
+ * A hand-written config/<platform>.h may also carry compatibility
+ * definitions -- a typedef for a missing type, a macro redirecting a function
+ * the platform spells differently, a constant its headers omit. Those are not
+ * platform questions and have no place in a vocabulary the generated path
+ * shares, so they are exempt. A config header marks where they begin with a
+ * line containing
+ *
+ *     %FIXUPS%
+ *
+ * after which util/check-macros.py stops requiring declarations. The spelling
+ * follows ISODE's own convention in util/extract.sh. Everything above the
+ * marker must be declared here; a header without the marker is checked
+ * throughout.
+ *
+ * 52 macros: 50 boolean, 2 valued.
  */
 
 #ifndef	_CONFIG_
@@ -67,6 +81,7 @@
 #cmakedefine	BSD44		/*     4.4BSD to be precise */
 #cmakedefine	LINUX		/*   which is actually Linux [septet] */
 #cmakedefine	CYGWIN		/*   Cygwin on Windows [septet] */
+#cmakedefine	PLAN9		/*   Plan 9 4th edition under APE [septet] */
 
 #cmakedefine	SYS5		/* AT&T UNIX */
 #cmakedefine	SVR4		/*   System V Release 4 */

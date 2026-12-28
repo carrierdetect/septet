@@ -416,12 +416,53 @@ screwy. Removing it needs an SGI host to test against.
 the vocabulary. Plan 9 is the sharpest available test of whether the vocabulary
 is complete: if the contract survives `8c`, cmake is straightforward.
 
-Land the port's **general** fixes as separate commits — the `extract.sh` paren
-bug, `ar q` → `ar r`, the missing `#!` lines — since those help every platform
-and should be cherry-pickable upstream, not buried in a Plan 9 commit.
+Land the port's **general** fixes as separate commits, cherry-pickable upstream
+rather than buried in a Plan 9 commit. On inspection only two of the three
+named here qualify, and neither is quite what was claimed:
+
+- **`util/extract.sh`'s parens** `[seen]` -- landed as `abce3273`. Portability
+  hardening, not a bug fix: bare parens are literal in POSIX BRE, so the script
+  works here. Bracketing them is correct under both syntaxes. Verified
+  byte-identical output over all 6 `.gnrc` files, three sections each.
+- **The missing `#!` lines** `[seen]` -- landed as `e5ae0006`, on all four
+  `util/*.sh`. None carries a NOTICE, so the licence condition is untouched.
+- **`ar q` → `ar r`** is **not general** `[answered]`. Plan 9's `ar` omits the
+  symbol table for the `q` key specifically; GNU `ar` does not, and `ranlib`
+  would supply it regardless. Measured here: `libisode.a` has 439 members and
+  439 unique names, and `psap/Makefile` removes the archive before rebuilding,
+  so the quick append has nothing stale to append to. It belongs in the Plan 9
+  work.
+
+The port also documents a defect in 8.0.5's stdarg conversion, where `pyyerror`
+took `fmt` first but kept fetching the `YP` with `va_arg`. **It is absent from
+this tree** `[answered]`: Wildboar converted from base 8.0 independently and
+got the signature right in both `pepy/pepy.c` and `pepy/posy.c`. The
+alarming-looking second definition in each file, and the one in `rosy/rosy.c`
+that calls itself, are the historic lint stubs under `#else` -- compiled only
+when `lint` is defined, which never happens. That patch is not carried across.
 
 Expect to offer the Plan 9 platform upstream as config number 35; `config/`
 already holds 34, so a new platform is the idiom there, not a bolt-on.
+
+#### 4a — the contract, tested against Plan 9 `[seen]`
+
+The point of doing Plan 9 before cmake was to find out whether the vocabulary
+is complete. It was not, and the gap is instructive.
+
+`config/plan9.h` defines nine macros the vocabulary did not declare, and they
+divide in two. `PLAN9` is a genuine platform question -- four files consult it,
+`h/internet.h`, `compat/getpassword.c`, `tsap/tsaplisten.c` and
+`support/isoc.c` -- so it joins `h/config.h.in` as the 52nd macro. The other
+eight are not questions at all: `SFD`, `SFP`, `bzero`, `index`, `rindex`,
+`toascii`, `vfork` and `FD_SETSIZE` supply or redirect what APE's headers lack.
+
+That is a category the contract never admitted existed. A hand-written config
+legitimately carries local repairs as well as answers, and demanding they be
+declared would push platform-specific patching into a vocabulary the generated
+path shares. So a config header now marks the boundary with a `%FIXUPS%` line,
+spelled after ISODE's own convention in `util/extract.sh`, and the check stops
+enforcing there. Verified in both directions: an invented macro above the
+marker still fails, the same macro below it passes.
 
 `port/` largely dissolves here: its patches become real commits and its config
 becomes `config/plan9.*`. Keep `port/README.md` as the record of the traps —

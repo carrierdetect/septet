@@ -83,9 +83,16 @@ def main():
                 if m in known or m in here or RESERVED.match(m):
                     continue
                 undeclared.setdefault(m, rel)
-            # a config header may define only what the vocabulary declares
+            # A config header may define only what the vocabulary declares --
+            # until a %FIXUPS% marker, after which it may carry the
+            # compatibility definitions its platform needs. See h/config.h.in.
             if rel.replace(os.sep, '/').startswith('config/'):
-                for m in here:
+                vocab_part = lines
+                for i, ln in enumerate(lines):
+                    if '%FIXUPS%' in ln:
+                        vocab_part = lines[:i]
+                        break
+                for m in scan(vocab_part)[0]:
                     if m not in known and not RESERVED.match(m):
                         defined_out.setdefault(m, rel)
 
