@@ -230,6 +230,27 @@ conformance probe to run over directories already converted, not a default.
 That makes the dialect rules enforceable per-directory as the conversion
 advances, rather than only by review.
 
+## Storage backends
+
+`[decided]` Quipu's storage is tiered like everything else here, because the
+obvious modern answer does not port.
+
+| Tier | Backend | Status |
+| --- | --- | --- |
+| 1 | sqlite, possibly the default | `[proposed]`, not started |
+| 2, 3 | GDBM, via the existing `TURBO_DISK` path | present, unbuilt, needs the dependency declaring |
+| any | text EDB files plus `journal()` | the current default, works everywhere |
+
+sqlite wants a modern toolchain and brings a quarter of a million lines; `ndbm`
+shipped with SVR4 and with BSD. So the split is not a compromise but the same
+reasoning as the rest of the straddle: each tier gets the mechanism that suits
+it, behind one interface. ISODE anticipated this -- `quipu/turbo/` already
+holds `edb2dbm.c` and `edbcat.c` to migrate between the text and dbm formats.
+
+The text EDB path stays regardless. It is the only one that needs no library
+at all, which makes it the right default for a first build on an unfamiliar
+platform.
+
 ## Order of work
 
 `[proposed]` Phases, with the reason each sits where it does. The ordering
@@ -334,16 +355,27 @@ workaround for an SGI compiler, and four defined but read nowhere --
 `FEDORA`, `SOLARIS`, `TSBRIDGE`, `aiws`. The make fragments add only three via
 `-D`, which is what makes a single generated header a sufficient contract.
 
-A further 291 macros are tested and set nowhere, in four kinds that the CI
-check must treat differently: 4 dead-code markers over 195 sites, 69 vendor
-compiler predefines over 136, 28 system header probes over 71, and **190
-orphan build options over 475 sites** that nothing can currently switch on.
+A further 291 macros over 877 sites are tested and set nowhere, in four kinds
+the CI check must treat differently. Restricted to what a default build
+actually compiles -- `everything` never recurses into `others/` or `paradise/`
+-- that is **162 macros over 513 sites**: 4 dead-code markers over 130, 51
+vendor predefines over 91, 15 system header probes over 39, and **92 orphan
+build options over 253**.
 
-That last figure is the finding. It is a larger surface than the vocabulary
-itself, and it is the reason the closed-vocabulary rule has teeth: a check that
-merely listed the 51 live macros would pass a tree in which 190 features are
-unreachable and undocumented. Resolving them -- each is a feature to expose or
-dead code to cut -- is its own body of work and must not block 3b.
+Two corrections to the first pass are recorded in the document. The orphans are
+not undocumented: `config/OPTIONS`, dated 7 December 1989 and signed `/mtr`,
+documents 63 compile-time options, 21 of these among them, and it reveals the
+original design -- `OPTIONS` is the menu a port chooses from, and
+`config/<platform>.h` is one porter's selection. A macro no shipped header sets
+is unchosen, not lost. It also supplies descriptions for 37 of the 49 live
+macros, leaving 12 to write, all post-1989 additions. And the dead-code idiom
+has at least seven spellings, not four, `NOT_ANY_MORE`, `NOTANYMORE` and
+`FIXME` joining the rest, which any allowlist must account for.
+
+The three largest orphans were examined and all three are kept, for different
+reasons: `NO_STATS` as a tier 2 and 3 instrument where the tailor file does the
+job on tier 1, `TURBO_DISK` as the tier 2 storage backend, and `HULA` as an
+archive. See [doc/macros.md](doc/macros.md) for each.
 
 #### 3b — the header and the check
 

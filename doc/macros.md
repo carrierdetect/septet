@@ -72,12 +72,20 @@ contract.
 **291 macros** are tested somewhere and defined nowhere in the tree. They are
 not one problem but four:
 
-| Category | Macros | Sites | Belongs in the vocabulary? |
+Counts are given twice, because the second is the one that matters. The
+top-level `everything` target is `all` plus `all-ftam all-ftam-ftp all-vt
+all-quipu all-snmp all-lpp`; it never recurses into `others/` or `paradise/`,
+where `others` survives only in an unused variable. So a macro tested solely
+under those trees, or under the vendored `tests/unity` and `snmp/gawk`, is not
+part of anything a default build compiles.
+
+| Category | All of the tree | Inside the default build | In the vocabulary? |
 | --- | --- | --- | --- |
-| Dead-code markers | 4 | 195 | No -- these disable code |
-| Vendor compiler predefines | 69 | 136 | No -- the compiler supplies them |
-| System header probes | 28 | 71 | No -- the system headers supply them |
-| Orphan build options | 190 | 475 | **This is the problem** |
+| Dead-code markers | 4 macros / 195 sites | 4 / 130 | No -- these disable code |
+| Vendor compiler predefines | 69 macros / 136 sites | 51 / 91 | No -- the compiler supplies them |
+| System header probes | 28 macros / 71 sites | 15 / 39 | No -- the system headers supply them |
+| Orphan build options | 190 macros / 475 sites | **92 / 253** | Case by case |
+| **Total** | **291 / 877** | **162 / 513** | |
 
 **Dead-code markers** are the K&R idiom for commenting out a block:
 `lint` (102 files), `notdef` (69), `notanymore` (15), `notyet` (9). Nothing
@@ -152,3 +160,83 @@ never-built directories is worth doing before any of this is acted on.
 4. The 190 orphan options need a decision that is not purely mechanical: each
    is a feature to document and expose, or dead code to excise. That is a
    separate body of work from the contract itself and should not block it.
+
+## Decisions on the three largest orphans
+
+These were looked at in detail because they are the biggest, and the answers
+turned out to differ. All three are kept.
+
+### `NO_STATS` -- keep, for tier 2 and 3
+
+Appears as `#ifndef NO_STATS` around `pslog (log_stat, LLOG_TRACE, ...)` calls,
+so Quipu's statistics logging is compiled **in** by default and defining the
+macro strips it. Nothing is unreachable; what is unreachable is the slimmer
+build.
+
+On tier 1 it is redundant. ISODE already has a runtime logging framework --
+`LLog` with levels, configured from the tailor file, as `docker/quiputailor`
+does with `dsaplog level=all sflags=tty`. Turning logging down there needs no
+rebuild.
+
+It is kept because tiers 2 and 3 are a different proposition `[decided]`. On
+period hardware the binary size and the cost of a disabled logging call are
+real, and there the compile-time strip is the right instrument. Document it as
+a supported option; reach for the tailor file on tier 1 and the macro on
+vintage targets.
+
+### `TURBO_DISK` -- keep, as the tier 2 storage backend
+
+An alternative storage layer built on **GDBM**: `quipu/turbo_disk.c` includes
+`<gdbm.h>` and works in `GDBM_FILE` and `datum`. The default path writes text
+EDB files wholesale and journals changes through `journal()`; the turbo path
+writes per entry into a key-value database and searches through AVL-based
+indexes. `quipu/turbo/` carries the migration tools, `edb2dbm.c` and
+`edbcat.c`.
+
+The intended direction is sqlite as the tier 1 backend, possibly by default
+`[proposed]`. That leaves tiers 2 and 3 needing something else, and the dbm
+family is a far better fit for them than sqlite: `ndbm` shipped with SVR4 and
+with BSD, where sqlite wants a modern toolchain and brings a quarter of a
+million lines with it. `TURBO_DISK` is the skeleton that split already has
+`[decided]`.
+
+Two facts to know before working on it. Only `turbo_disk.c` is guarded -- the
+`#ifdef` spans lines 23 to 319 of 322, so with the macro off the file compiles
+to a single empty stub. `turbo_search.c` (722 lines) and `turbo_debug.c` (271)
+carry **no guard at all** and are compiled and linked unconditionally; most of
+their content is unreachable, but not all, `idn_cmp` being called from the live
+`quipu/ds_search.c`. And **gdbm is declared as a dependency nowhere** -- not in
+`quipu.dockerfile`, the make fragments or `quipu/Makefile` -- so `-DTURBO_DISK`
+does not build today until that is added.
+
+The AVL routines in `h/quipu/turbo.h` are already used across `dsap`,
+`paradise` and the Quipu core, so that part of the infrastructure is shared
+regardless of the macro.
+
+### `HULA` -- keep as an archive, not a feature
+
+`others/cl` is ISODECL, the connectionless ISODE built by the **High
+Performance Upper Layers** project. Its own `READ-ME` describes ROS over a
+UNIT-DATA protocol stack using UDP as the network provider for connectionless
+ISO transport, with `rousap`, `acusap`, `pusap2`, `susap` and `tusap` replacing
+`rosap`, `acsap`, `psap2`, `ssap` and `tsap`, and `hulatest` replacing `imisc`.
+
+The same file says, in its own words, ***"It does not compile"***. It is based
+on ISODE 4.0 -- four major versions behind the 8.0 this tree forks -- and was
+left as a place marker: "If nobody is interested it will be droped from future
+releases." Nothing builds it, and all 17 `HULA` sites are inside it, one of
+them the comment `/* billy, for HULA */`.
+
+It is kept `[decided]`, on the grounds that connectionless OSI is squarely the
+area Septet's sibling work occupies and a parallel implementation is worth
+having to read, even a 4.0-era one that does not build. It is an archive to
+mine, not a build option to switch on, and it should not be counted as a
+feature in any status reporting. Note it took the easier road: UDP as the
+network provider, rather than CLNP with TP4.
+
+## A smaller finding: the markers are spelled inconsistently
+
+The dead-code idiom is not four macros but at least seven. Alongside `lint`,
+`notdef`, `notanymore` and `notyet` the built tree also tests `NOT_ANY_MORE`
+(3 sites), `NOTANYMORE` (2) and `FIXME` (2). Any check that allowlists the
+convention has to allowlist the spellings too, or normalise them first.
