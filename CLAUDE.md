@@ -136,7 +136,7 @@ directory holds the subject's repositories, one cache and one scratch area:
   osi-refs/       third-party material; disposable, re-fetchable
     specs/          ITU X-series, NIST/OIW agreements, the OSI RFCs
     vendor/         Solstice, VSI OSAK, Wireshark ASN.1
-    isode-8.0/      pristine ISODE 8.0, the final public release
+    isode-8.0/      Kampbell's ISODE 8.0 **ported to modern Linux** -- not pristine
     osimis/         ISODE 8.0.5 (8.0 + 5 patch sets) and OSIMIS 4.0.12
     netiso-netbsd/  netbsd-6 sys/netiso at 0bcaaa35c4b0
     plan9-4e/       0intro mirror checkout
@@ -153,17 +153,36 @@ versioned here, and nothing in it is irreplaceable except `fetch-refs.sh`
 and the `INDEX.md` files that catalogue it, which belong in a repository.
 
 Two ISODE trees, not one, and the difference matters for track 1.
-`isode-8.0/` is pristine 8.0 — the tree isonet.md's citations were read
-against. `osimis/` is 8.0.5, that plus the five UCL patch archives, which
+`isode-8.0/` is **not** pristine 8.0, despite what this file said until
+2026-12-29: `fetch-refs.sh` clones `github.com/Kampbell/isode-8.0` at its
+modern tip, and its own comment says "ported to modern Linux". Measured
+against the verified 1992 import, **923 of its 931 `.c` files and 76 of its
+79 headers differ** `[seen]`. It is a useful tree -- it is the upstream our
+own import came from -- but it is a *ported* one, and diffing anything
+against it attributes the port's changes to whatever else is being compared.
+That mistake was made once already, and it made the 8.0.5 patches look 87%
+cosmetic when they are not.
+
+**For a pristine baseline use `git show e58b99dc:<path>`**, this repository's
+own import, confirmed 1992 by its K&R `void asprintf (), _asprintf ();` where
+Kampbell's tree has `#include <stdarg.h>` and `isosprintf` prototypes. The
+`isode-8.tar.gz` member inside `osimis/isode-8.0.5.tar` is the other clean
+copy.
+
+`osimis/` is 8.0.5, that plus the five UCL patch archives, which
 clns's `doc/vendor-implementations.md` establishes are **overwhelmingly
 portability work** — Linux and Solaris config, flex/bison, gcc 4 fallout —
 with small fixes in `tsap/tp0ts.c` and `tsap/tsaprovider.c`, and nothing
 touching `ts2bsd.c` **[seen]**. So **build from 8.0.5 and cite 8.0**: the
 patches add the newest `config/<platform>.{h,make}` pairs in existence,
 which are the closest available template for the `plan9` pair this project
-has to write. **[check]** whether they also convert any K&R definitions to
-prototypes — `8c -B` wants the K&R, so a modern-gcc port could cut the
-wrong way.
+has to write. **[seen]** They do convert K&R definitions to prototypes, but
+**only the variadic ones**, and that is the answer this check wanted: the
+conversion is confined to what `varargs.h` → `stdarg.h` forces, because a
+variadic function cannot be defined K&R-style under stdarg. `tsaplose` goes
+from `(va_alist) va_dcl` to `(struct TSAPdisconnect* td, ...)`; ordinary K&R
+definitions in the same files are left untouched. So 8.0.5 does **not** cut
+the wrong way for Plan 9, and `8c -B` keeps what it wants.
 
 Plan 9 4th edition and NetBSD `netbsd-6` are both still on GitHub. URLs in
 isonet.md.

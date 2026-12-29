@@ -132,6 +132,64 @@ and not from 8.0.5 at all. Convergent fixes to the same 1992 source are the
 norm in this lineage, so provenance has to be checked per change rather than
 assumed from a resemblance.
 
+#### What patch 5 actually contains `[seen]`
+
+Diffed against this repository's own 1992 import, `e58b99dc`, which is the
+baseline to use -- see [CLAUDE.md](CLAUDE.md) on why `../osi-refs/isode-8.0`
+is not one. **73 files: 63 that 8.0 already had, changed by 1,044 lines of
+which 1,040 survive a whitespace-insensitive diff, and 8 that are new.** It is
+almost pure substance; there is no reformatting to see through.
+
+The new files are `config/linux.{h,make}`, `config/solaris.{h,make}`,
+`h/config.h`, and pre-generated `lex.c` for `pepy`, `pepsy` and `rosy` -- the
+last three so a build needs no `lex`.
+
+The changes fall into four kinds.
+
+**The varargs conversion, and the prototypes it forces.** Every `*lose()`
+error reporter -- `tsaplose`, `ssaplose`, `acsaplose`, `rosaplose`,
+`rtsaplose`, `ronotlose`, `psaplose` -- plus `ll_log`, `ll_printf`,
+`ll_preset`, `vprint` and `TManGen`. Definitions go from `(va_alist) va_dcl`
+with a `va_arg` to recover the first argument, to `(struct TSAPdisconnect* td,
+...)` with `va_start (ap, td)`. Declarations in the headers get a dual form:
+
+    #ifdef __STDC__
+    int     tsaplose (struct TSAPdisconnect*, ...);
+    #else
+    int     tsaplose ();
+    int     tpktlose ();
+    #endif
+
+which also splits the combined `int tpktlose (), tsaplose ();` declarations,
+since only one of each pair is variadic. **Only variadic definitions are
+converted**; ordinary K&R definitions in the same files are left alone, which
+is what the `[check]` in CLAUDE.md was asking and the reason 8.0.5 is safe
+prior art for a tree that still has to meet `8c -B`.
+
+**Linux and SVR4 configuration, in the code rather than the config header.**
+`#ifndef LINUX` around `h/general.h`'s `sprintf()` redeclarations, which glibc
+makes conflicting; `#ifdef LINUX #include <time.h>`; `SVR4_UCB` added to the
+`BSD44 || _AIX` arm; `LINUX` added to the `!SYS5 && !XOS_2` guards in
+`compat/getpassword.c`; `SYS5 || LINUX` in `h/sys.file.h`.
+
+**Accommodations to a libc that hides its internals.** `dirent/scandir.c` can
+no longer reach `dirp->dd_fd`, glibc's `DIR` being opaque, and passes the
+`DIR *` itself.
+
+**And a handful of real fixes that have nothing to do with portability**,
+which is the part worth reading for its own sake rather than for the port:
+
+- `quipu/dish/add.c`: `mktemp` → **`mkstemp`**, closing the classic race.
+- `support/isod.c`: `adios()` gains a severity as its first argument,
+  `adios (NULLCP, ...)` becoming `adios (LLOG_FATAL, NULLCP, ...)`, which is
+  a signature change propagated through the file.
+- `h/quipu/entry.h`: several declarations gain the **`static`** their
+  definitions already had.
+
+The three biggest single files are `support/isod.c` (127 lines),
+`support/tsapd.c` (121) and `support/lppd.c` (79) -- the daemons, and
+`tsapd.c` is one this fork has already had reason to touch.
+
 Its stdarg conversion is defective in three places. `pepy/pepy.c`,
 `pepy/posy.c` and `rosy/rosy.c` each name `fmt` as the first parameter of
 `pyyerror` while keeping the `va_arg (ap, YP)` line that the old `va_alist`
