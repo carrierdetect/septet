@@ -79,6 +79,59 @@ In substance **8.0.5 is the Solaris 2 and Linux port**: `/usr/ccs/bin/make`
 detection throughout the `make` wrappers, `config/solaris.{h,h.ucb,make}`, and
 changes of the form `getdtablesize()` → `sysconf(_SC_OPEN_MAX)`.
 
+#### It is a 2006 port, not a 1990s one `[seen]`
+
+Easy to assume the patches are contemporaneous with 8.0. They are not, and the
+archive dates itself. Inside `isode-8.0.5.tar`:
+
+| Member | mtime |
+| --- | --- |
+| `isode-8.tar.gz` | 1998-10-29 |
+| `isode-8-patch1.tar.gz` | **2006-12-21** |
+| `isode-8-patch2.tar.gz` | 1998-10-29 |
+| `isode-8-patch3.tar.gz` | 1999-01-14 |
+| `isode-8-patch4.tar.gz` | 1998-12-06 |
+| `isode-8-patch5.tar.gz` | **2006-12-23** |
+
+The outer tar preserved each member's mtime -- which is exactly why the two
+2006 dates mean something. Had the archive simply been repacked, every member
+would carry one date; instead four kept their 1998 and 1999 stamps while two
+did not. Those two were genuinely rebuilt, eight years after the rest.
+
+Patch 5 is the substantial one: **73 files, with mtimes spread from 2006-03-17
+to 2006-12-23** -- nine months of work, not an afternoon's. The files it
+carries are `compat/asprintf.c`, `compat/getpassword.c`, `compat/serror.c`,
+`compat/logger.c`, `dirent/getcwd.c`, `dirent/scandir.c`, `h/general.h` and
+most of `h/*.h`.
+
+The accompanying `isode-readme.txt` states the purpose outright: *"The ISODE-8.0
+upper layer OSI stack library and ASN.1 compiler pepsy required for OSIMIS
+compile with GNU gcc version 4.0.2 on linux."* gcc 4.0.2 was released in
+September 2005, which fits the dates. The tar's members are owned by
+`ees2gp/eestaff`, a UCL Electronic Engineering account, and the archive is
+published under a UCL project page whose path names Emanics.
+
+Two things follow, and both matter here.
+
+**OSIMIS was plausibly the last software to depend on the original ISODE
+stack.** December 2006 is the newest date anywhere in this lineage, it is
+maintenance rather than packaging, and the reason given for it is that OSIMIS
+needed ISODE's `pepsy` to build. Nothing later is known to this project.
+
+**8.0.5 is a second, independent attempt at Septet's own problem** -- making
+1992 C compile on a modern toolchain -- made fourteen years earlier against
+gcc 4 instead of gcc 14. That reframes the 117 non-varargs changes from
+historical curiosity into prior art, and it explains why the files patch 5
+touches overlap so heavily with the ones this fork has had to fix. Worth
+reading before solving any of them a third time.
+
+It also means overlaps will keep appearing that are **not** inheritance. The
+`getdtablesize()` → `sysconf(_SC_OPEN_MAX)` change named above is in this tree,
+but it arrived in `9c41cbca` (2022) as a per-file `#define` from the Linux work
+and not from 8.0.5 at all. Convergent fixes to the same 1992 source are the
+norm in this lineage, so provenance has to be checked per change rather than
+assumed from a resemblance.
+
 Its stdarg conversion is defective in three places. `pepy/pepy.c`,
 `pepy/posy.c` and `rosy/rosy.c` each name `fmt` as the first parameter of
 `pyyerror` while keeping the `va_arg (ap, YP)` line that the old `va_alist`

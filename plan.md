@@ -1151,6 +1151,14 @@ The file-by-file read of the 117 non-stdarg 8.0.5 changes. It is slow because
 the reformat forces a semantic comparison per file, and it blocks nothing after
 phase 2, so it should never sit on the critical path.
 
+Its value is higher than first assessed, now that the patches are dated:
+patches 1 and 5 were rebuilt in **December 2006**, patch 5 over nine months,
+to make ISODE build under gcc 4.0.2 for OSIMIS -- see
+[history.md](history.md). So these are not 1990s housekeeping but a prior
+attempt at the problem this fork is solving, one toolchain generation earlier,
+touching many of the same files. Read them as prior art rather than as
+archaeology.
+
 ## Known hazards
 
 `[check]` Named so they are not discovered later:
