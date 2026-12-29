@@ -29,9 +29,11 @@
 #if (defined (SYS5) || defined (__STDC__) || defined (_AIX)) && !defined (HPUX) && !defined (masscomp)
 #define MALLOC_RETURN void *
 #define FREE_RETURN void
+#define MALLOC_PARAM void *
 #else
 #define MALLOC_RETURN char *
 #define FREE_RETURN int
+#define MALLOC_PARAM char *
 #endif
 
 #ifndef MALLOC_TEST
@@ -656,11 +658,7 @@ x_free(s1)
 #else
 free(s1)
 #endif
-#ifndef LINUX
-char *s1;
-#else
-void *s1;
-#endif
+MALLOC_PARAM s1;
 {
 	struct header * ptr;
 	struct header * next;
@@ -716,11 +714,7 @@ x_realloc(
 #else
 realloc(
 #endif
-#ifndef LINUX
-char *s1,
-#else
-void *s1,
-#endif
+MALLOC_PARAM s1,
 size_t n)
 {
 	char *mem, *s = (char*) s1;
