@@ -27,7 +27,6 @@
 #endif
 #ifdef TERMIOS
 #include <sys/termios.h>
-#include <unistd.h>
 #endif
 #include <fcntl.h>
 static void realptyecho (int on);

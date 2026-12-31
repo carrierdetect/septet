@@ -47,7 +47,6 @@
 #endif
 #ifdef	TP4
 #include "tp4.h"
-#include "vt.h"
 
 static int f_bulk (char **vec);
 static int f_compile (char **vec);
