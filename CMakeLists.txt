@@ -189,6 +189,17 @@ add_subdirectory(dsap)
 add_subdirectory(quipu)
 
 # ---------------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------------
+#
+# enable_testing() belongs here rather than in tests/, so that ctest can be
+# run from the build root. The tests themselves are Unity, and tests/Makefile
+# builds and runs the same ones for tiers 2 and 3.
+
+enable_testing()
+add_subdirectory(tests)
+
+# ---------------------------------------------------------------------------
 # The other place the two builds meet
 # ---------------------------------------------------------------------------
 #
@@ -212,4 +223,5 @@ message(STATUS "  build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "  yacc:       ${SEPTET_YACC}")
 message(STATUS "  lex:        ${SEPTET_LEX}")
 message(STATUS "  objects:    ${PROJECT_BINARY_DIR}/septet-objects.txt")
+message(STATUS "  tests:      ctest --test-dir ${PROJECT_BINARY_DIR}")
 message(STATUS "")

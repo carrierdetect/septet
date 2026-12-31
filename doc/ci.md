@@ -392,8 +392,8 @@ Cadence follows from where a target runs, not from its tier -- which is the
 whole point of getting the axis right.
 
 - **Hosted, per commit**: Linux builds clean, the unit tests pass, and the
-  four checks hold. **NetBSD x86-64 and sparc64** build clean and round-trip
-  the test vectors `[seen]` -- the latter on a big-endian machine, which is
+  four checks hold. **NetBSD x86-64 and sparc64** build clean, run the unit
+  tests, and round-trip the test vectors `[seen]` -- the latter on a big-endian machine, which is
   the single most valuable thing CI asserts. FreeBSD and OpenBSD probably come
   free on the same action `[estimate]`. i386 is left out for now: another
   guest's minutes for one distinct property, an `off_t` wider than `long`, and

@@ -1154,10 +1154,14 @@ two are Septet's business.
 
 **Core directories, in the agreed order:**
 
-1. `tests/` into CTest. Not in the cmake build at all -- no `enable_testing()`,
-   no `add_test()`, and nothing in `build.yml` refers to it -- so the Unity
-   unit tests have never run under the tier 1 build or in CI. The cheapest
-   item here and the one that most wants doing before a conformance phase.
+1. `tests/` into CTest `[seen]`. **Done.** It was in no cmake build at all --
+   no `enable_testing()`, no `add_test()`, and nothing in `build.yml` referring
+   to it -- so the Unity tests had never run under the tier 1 build or in CI,
+   although doc/ci.md already claimed they did. Now one `unittests` target
+   assembled the same way the makefile assembles it, registered with ctest and
+   run by both the Linux and NetBSD jobs: 14 tests on each. The declared test
+   list is checked against `tests/test_*.c` at configure time, so a new file
+   cannot be picked up by the makefile and silently skipped by cmake.
 2. `support/iaed`. `support/CMakeLists.txt` says it is left out because it
    needs libdsap; that stopped being true when `dsap` was wired up. It is
    `tsapd.c` again with `-DIAE`.

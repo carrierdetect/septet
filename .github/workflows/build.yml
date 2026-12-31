@@ -94,6 +94,13 @@ jobs:
       - name: Check no file has lost its ISODE notice
         run: python3 util/check-notices.py
 
+      # The Unity tests, which until now were built and run by nothing: they
+      # had only tests/Makefile, which no job here invokes. --output-on-failure
+      # so that a failing assertion shows its expected and actual values in the
+      # log rather than just a test number.
+      - name: Run the unit tests
+        run: ctest --test-dir build --output-on-failure
+
       - name: Decode the ASN.1 test vectors
         run: |
           # pepytest exercises the generated decoder; a non-zero exit or a
@@ -253,7 +260,11 @@ jobs:
           progs=$(find build -maxdepth 3 -type f -perm -u+x ! -path '*/CMakeFiles/*' ! -name '*.a' | wc -l | tr -d ' ')
           echo "libraries: $libs  programs: $progs"
           [ "$libs" -eq 19 ] || { echo "expected 19 libraries, got $libs"; exit 1; }
-          [ "$progs" -eq 15 ] || { echo "expected 15 programs, got $progs"; exit 1; }
+          [ "$progs" -eq 16 ] || { echo "expected 16 programs, got $progs"; exit 1; }
+
+      # ctest comes with the cmake installed above, so this needs nothing extra.
+      - name: Run the unit tests
+        run: ctest --test-dir build --output-on-failure
 
       - name: Decode the ASN.1 test vectors
         run: |
