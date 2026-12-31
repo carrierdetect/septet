@@ -62,3 +62,14 @@ add_custom_command(TARGET dsap POST_BUILD
 		-P "${PROJECT_SOURCE_DIR}/cmake/SeptetMergeLib.cmake"
 	COMMENT "Merging three libraries into libdsap.a"
 	VERBATIM)
+
+# ---------------------------------------------------------------------------
+# Install
+# ---------------------------------------------------------------------------
+#
+# The directory side's tailoring and its object identifier tables. ISODE's
+# makefile also installs ufnrc and ufnrc.old, which are not in this tree --
+# noted rather than invented.
+
+install(FILES dsaptailor oidtable.at oidtable.gen oidtable.oc
+	DESTINATION "${SEPTET_ETCDIR}")

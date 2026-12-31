@@ -40,3 +40,9 @@ endforeach()
 # IMISC-stubs.c is generated and not compiled, here or in ISODE. It is the
 # skeleton a new service would start from, written out for the programmer to
 # copy; the lint targets are the only thing that reads it.
+
+# imiscd is deliberately not installed: ISODE installs only the client, and
+# the responder is reached through isod's argv[0] dispatch rather than run
+# directly.
+install(TARGETS imisc
+	RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")

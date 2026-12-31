@@ -54,3 +54,17 @@ target_include_directories(quipu PRIVATE
 # version stamp is the reason it has to be: version.sh reads version.major
 # from the module's source directory, and from here that is quipu's.
 add_subdirectory(dish)
+
+# ---------------------------------------------------------------------------
+# Install
+# ---------------------------------------------------------------------------
+#
+# ISODE installs the DSA as ros.quipu, not quipu: the ros. prefix is how
+# tsapd and isod find a responder for an application context, so the name is
+# part of the interface rather than decoration.
+
+install(PROGRAMS "$<TARGET_FILE:quipu>"
+	DESTINATION "${CMAKE_INSTALL_SBINDIR}" RENAME ros.quipu)
+
+install(FILES quiputailor
+	DESTINATION "${SEPTET_ETCDIR}")

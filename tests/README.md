@@ -79,9 +79,31 @@ machine running it, only a socket between them. That makes it the test that
 can be pointed at a vintage guest from a modern runner, which is the only
 practical way to check tiers 2 and 3 automatically.
 
-One thing it still needs, on any tier: an `xtsapd` that will start. The tailor
-file's path is compiled in -- `compat/tailor.o` is built with `-DBINPATH=` and
-friends -- so a daemon run straight out of a build tree finds no tailoring and
-exits after complaining about each community in turn. Installing the tree is
-part of phase 6; until then this probe has been run against a guest and not
-against tier 1.
+It needs a `tsapd` that will start, and for a long time there was none to
+point it at. The tailor file's path is compiled in -- `compat/tailor.o` is
+built with `-DBINPATH=` and friends -- so a daemon run straight out of a build
+tree finds no tailoring and gives up after complaining about each community in
+turn. That is what the install target fixed.
+
+Against an installed tier 1 tree, on 31 December 2026:
+
+    $ /usr/local/sbin/tsapd -p 18102
+    $ python3 -I tests/cotp_probe.py 127.0.0.1 18102
+    -> TPKT+CR   0300001510e00000000100c10570726f6265c0010b
+    <- TPKT      version 3 length 14
+    <- TPDU      09d00001290500c0010b
+    <- decoded   CC (Connection Confirm)
+
+and with a called TSAP ID that no service claims, the listener says so rather
+than ignoring it:
+
+    $ python3 -I tests/cotp_probe.py 127.0.0.1 18102 probe
+    <- decoded   DR (Disconnect Request)
+    <- DR reason 0xb5
+
+whose data decodes to `OSI service tsap/"probe" not found`. `tsapd`'s own log
+records the other half of each exchange, a `T-CONNECT.INDICATION` and then
+`service not started at ssap: Transport disconnect`.
+
+`-p` keeps it off privileged port 102, which is the only concession needed to
+run the whole thing as an ordinary user.

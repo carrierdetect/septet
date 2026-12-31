@@ -147,3 +147,57 @@ add_custom_target(septet_tables ALL DEPENDS
 	"${CMAKE_CURRENT_BINARY_DIR}/isomacros"
 	"${CMAKE_CURRENT_BINARY_DIR}/isobjects"
 	"${CMAKE_CURRENT_BINARY_DIR}/isoservices")
+
+# ---------------------------------------------------------------------------
+# Install
+# ---------------------------------------------------------------------------
+#
+# Destinations follow ISODE's own: listeners in SBINDIR, user programs in
+# BINDIR, run-time tables in ETCDIR. Those are not a matter of taste here --
+# compat/tailor.c compiles BINPATH, SBINPATH and ETCPATH in, so a table
+# installed anywhere else is a table the programs will not find.
+#
+# Nothing worked before this. tsapd, isod, isoc, iaed, imisc and imiscd all
+# stopped at "internal error for community", which is macro2comm() in
+# compat/tailor.c:632 failing for each built-in community because isomacros
+# was not at ETCPATH to be read.
+
+install(TARGETS tsapd iaed isore
+	RUNTIME DESTINATION "${CMAKE_INSTALL_SBINDIR}")
+
+install(TARGETS isoc
+	RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+
+# isod dispatches on argv[0], so ISODE installs one binary as isod.tsap and
+# links the other five names to it. Symbolic here where ISODE used $(LN):
+# the effect is the same and a symlink survives being copied about.
+install(PROGRAMS "$<TARGET_FILE:isod>"
+	DESTINATION "${CMAKE_INSTALL_SBINDIR}" RENAME isod.tsap)
+
+# CMAKE_INSTALL_SBINDIR is expanded here, at configure time, while DESTDIR,
+# CMAKE_INSTALL_PREFIX and the loop variable are escaped so that they survive
+# into the install script. Bracket syntax looked tidier and was wrong: it
+# deferred all four, and only the latter three exist at install time, so
+# SBINDIR came out empty and the five links landed at the top of the prefix
+# instead of beside isod.tsap. Caught by installing to a scratch prefix and
+# looking, which is worth doing for anything whose output is a directory tree.
+install(CODE "
+	foreach(layer ssap psap acsap rtsap rosap)
+		set(dest
+			\"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_SBINDIR}/isod.\${layer}\")
+		file(CREATE_LINK \"isod.tsap\" \"\${dest}\" SYMBOLIC)
+		message(STATUS \"Linking: \${dest} -> isod.tsap\")
+	endforeach()
+")
+
+# The tailor file first, then the five tables built above.
+install(FILES isotailor
+	DESTINATION "${SEPTET_ETCDIR}")
+
+install(FILES
+		"${CMAKE_CURRENT_BINARY_DIR}/isoaliases"
+		"${CMAKE_CURRENT_BINARY_DIR}/isoentities"
+		"${CMAKE_CURRENT_BINARY_DIR}/isomacros"
+		"${CMAKE_CURRENT_BINARY_DIR}/isobjects"
+		"${CMAKE_CURRENT_BINARY_DIR}/isoservices"
+	DESTINATION "${SEPTET_ETCDIR}")

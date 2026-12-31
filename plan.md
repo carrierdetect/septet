@@ -1078,11 +1078,12 @@ is the price of a check that cannot be done from a snapshot -- nothing can
 tell that a file has lost something without the version that had it.
 
 `[open]` Still missing from phase 6, in the order they are worth doing:
-NetBSD on the same action (per commit, measured cheap in `doc/ci.md`, and the
-first automated exercise of the `BSD42` branches phase 4d found broken); an
-install target, so `tests/cotp_probe.py` can run against tier 1; packaging;
-the container, which still has no runtime here to verify against; and the
-eight directories cmake does not build.
+packaging; the container, which still has no runtime here to verify against;
+and the directories cmake does not build, whose order is settled in 6c.
+
+Two items are off that list. NetBSD on the same action is done, in 6b. The
+install target is done, in 6d, and with it the thing it was wanted for:
+`tests/cotp_probe.py` has now run against tier 1 and been answered.
 
 #### 6b — NetBSD, verified locally first `[seen]`
 
@@ -1197,6 +1198,55 @@ time.
 
 **Never:** the six `patches/isode-8.0/*` Makefiles, which are patch material
 rather than source.
+
+#### 6d -- the install target `[seen]`
+
+**Done.** Six of the seventeen programs the build produces could not run at
+all: `tsapd`, `isod`, `isoc`, `iaed`, `imisc` and `imiscd` each stopped at
+`internal error for community`. The cause is `macro2comm()` in
+`compat/tailor.c:632` failing for every built-in community, because
+`isomacros` was not at `ETCPATH` to be read. `compat/tailor.c` compiles
+`BINPATH`, `SBINPATH` and `ETCPATH` in as the initial values of
+`isodebinpath` and friends, so a table anywhere else is a table nothing finds.
+cmake already set those three from `GNUInstallDirs`; what was missing was any
+`install()` rule to put files where they point.
+
+Destinations follow ISODE's own, read off its `inst-` rules rather than
+chosen: listeners in `SBINDIR`, user programs in `BINDIR`, run-time tables in
+`ETCDIR`. Two details are part of the interface rather than decoration, and
+both are kept. `isod` dispatches on `argv[0]`, so it installs as `isod.tsap`
+with `isod.ssap`, `.psap`, `.acsap`, `.rtsap` and `.rosap` linked to it --
+symbolic here where ISODE used `$(LN)`. And the DSA installs as `ros.quipu`,
+not `quipu`, because the `ros.` prefix is how `tsapd` and `isod` find a
+responder for an application context. The ASN.1 compilers lose their `x`
+prefix on the way in, as they do in ISODE: `xpepsy` to `pepsy`, and so on.
+
+Not installed, as in ISODE: `imiscd`, reached through `isod`'s dispatch
+rather than run directly, and the `pepytest`, `pp` and `acsaptest` drivers.
+Nor `unittests`. `dsap`'s makefile also installs `ufnrc` and `ufnrc.old`,
+which are not in this tree -- noted rather than invented.
+
+Still to do here: headers and libraries, so that something outside the tree
+can build against it, and the man pages. Neither is needed to run anything.
+
+What it was wanted for, and the reason it came before the remaining
+directories: **`tests/cotp_probe.py` has now run against tier 1 and been
+answered.** `tsapd` starts, logs `listening on Internet=+18102`, and returns a
+Connection Confirm -- `DST-REF` echoing the client's `SRC-REF`, class 0, 2048
+negotiated -- to a client that shares no code with it. With a called TSAP ID
+that no service claims it returns a Disconnect Request carrying
+`OSI service tsap/"probe" not found`, which is the correct answer and a more
+interesting one. Both are in tests/README.md. CI now installs on Linux and
+NetBSD and probes on Linux; NetBSD starts the listener and checks its log,
+because neither image has python3.
+
+One defect found by testing rather than reasoning, worth recording because
+the class of it will recur: the five `isod` symlinks first landed at the top
+of the prefix. `install(CODE [[...]])` defers every expansion to install time,
+and `CMAKE_INSTALL_SBINDIR` does not exist then -- only `DESTDIR` and
+`CMAKE_INSTALL_PREFIX` do -- so the directory component came out empty. The
+fix expands `SBINDIR` at configure time and escapes the rest. Anything whose
+output is a directory tree wants installing to a scratch prefix and looking.
 
 Also outstanding inside directories cmake does cover: `acsap/dased`
 ("stand-alone DASE"), and the test and demo drivers left out deliberately --

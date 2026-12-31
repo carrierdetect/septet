@@ -89,3 +89,6 @@ septet_library(rosy
 	SOURCES ${rosy_sources} $<TARGET_OBJECTS:rosy_pepsy>)
 
 add_dependencies(rosy rosy_pepsy)
+
+install(PROGRAMS "$<TARGET_FILE:xrosy>"
+	DESTINATION "${CMAKE_INSTALL_BINDIR}" RENAME rosy)

@@ -185,3 +185,9 @@ foreach(prog pepytest pp)
 		"${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
 	target_link_libraries(${prog} PRIVATE pepy pepsy psap compat m)
 endforeach()
+
+# pepytest and pp are test drivers and are not installed, as in ISODE.
+install(PROGRAMS "$<TARGET_FILE:xpepy>"
+	DESTINATION "${CMAKE_INSTALL_BINDIR}" RENAME pepy)
+install(PROGRAMS "$<TARGET_FILE:xposy>"
+	DESTINATION "${CMAKE_INSTALL_BINDIR}" RENAME posy)

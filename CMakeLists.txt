@@ -83,6 +83,15 @@ set(SEPTET_BINPATH  "${CMAKE_INSTALL_FULL_BINDIR}/")
 set(SEPTET_SBINPATH "${CMAKE_INSTALL_FULL_SBINDIR}/")
 set(SEPTET_ETCPATH  "${CMAKE_INSTALL_FULL_SYSCONFDIR}/isode/")
 
+# The same directory again, relative to the prefix, for install(DESTINATION).
+# Two spellings of one place, and both are needed: the absolute one above is
+# compiled into tailor.c and must be where the files actually end up at run
+# time, while install() wants a relative path so that CMAKE_INSTALL_PREFIX and
+# DESTDIR can be re-pointed -- for a staged package build, or for testing an
+# install without writing to /usr/local. Set from the same variable, so they
+# cannot drift.
+set(SEPTET_ETCDIR "${CMAKE_INSTALL_SYSCONFDIR}/isode")
+
 # Where the ASN.1 compilers look for the headers they have generated before.
 # pepsy and pepy each compile one of these in as a fallback search path and
 # take an environment variable of the same name ahead of it; the leading "."

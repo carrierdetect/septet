@@ -130,3 +130,8 @@ target_compile_definitions(pepsy PRIVATE
 # keeps the source tree clean and keeps it away from pepy's unrelated file of
 # the same name, which stays private there.
 target_include_directories(pepsy PUBLIC "${CMAKE_CURRENT_BINARY_DIR}")
+
+# ISODE builds xpepsy and installs the copy as pepsy; here the target keeps
+# the x name, as the build directory shows, and the rename happens on install.
+install(PROGRAMS "$<TARGET_FILE:xpepsy>"
+	DESTINATION "${CMAKE_INSTALL_BINDIR}" RENAME pepsy)

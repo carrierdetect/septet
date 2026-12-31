@@ -397,8 +397,11 @@ whole point of getting the axis right.
   the single most valuable thing CI asserts. FreeBSD and OpenBSD probably come
   free on the same action `[estimate]`. i386 is left out for now: another
   guest's minutes for one distinct property, an `off_t` wider than `long`, and
-  no defect has yet come from it `[open]`. Once the tree installs,
-  `xtsapd` answers the probe on Linux. Pull requests included, forks included.
+  no defect has yet come from it `[open]`. Linux installs the tree and
+  `tsapd` answers the probe `[seen]`; NetBSD installs and starts the listener
+  but does not probe it, because neither image carries python3 and pulling one
+  in through pkgin to run a single script is not worth the minutes on an
+  emulated guest. Pull requests included, forks included.
   This is the bulk of the cover, and none of it touches our hardware.
 - **Local, on a human's say-so**: NetBSD/vax, the only non-IEEE target there
   is, moved off hosted on cost grounds -- see **What it costs**. It needs a

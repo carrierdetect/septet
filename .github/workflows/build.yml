@@ -128,6 +128,40 @@ jobs:
             echo "test$n: agree, $(printf '%s\n' "$a" | wc -l) lines"
           done
 
+      # Installing is what makes the daemons runnable at all: compat/tailor.c
+      # compiles ETCPATH in, so until the tables are at that path every one of
+      # them stops at "internal error for community". Installed to the default
+      # prefix on purpose, and so with sudo: a staged prefix would test a path
+      # that no compiled-in constant points at, which is the opposite of the
+      # thing being checked.
+      - name: Install
+        run: |
+          set -e
+          sudo cmake --install build
+          ls /usr/local/etc/isode/
+
+      # The first time this probe has run against tier 1. It is deliberately
+      # not ISODE code -- TPKT framing and the Connection Request written from
+      # RFC 1006 and ISO 8073 -- so it checks that the stack agrees with the
+      # standard rather than with itself. -p keeps it off privileged port 102.
+      - name: Probe the transport listener
+        run: |
+          set -e
+          mkdir -p /tmp/isodelog
+          /usr/local/sbin/tsapd -p 18102
+          sleep 2
+          grep -q listening /tmp/isodelog/tsapd.log || {
+            echo "tsapd did not report listening"; cat /tmp/isodelog/tsapd.log; exit 1; }
+          out=$(python3 -I tests/cotp_probe.py 127.0.0.1 18102)
+          echo "$out"
+          # -x and not -f: an -f pattern containing the command line can
+          # match the very shell running this step. It did, over ssh.
+          pkill -x tsapd || true
+          case "$out" in
+            *"CC (Connection Confirm)"*) echo "probe: connection confirmed" ;;
+            *) echo "probe: no Connection Confirm" >&2; exit 1 ;;
+          esac
+
       - name: Summarise
         if: always()
         run: |
@@ -293,3 +327,29 @@ jobs:
               [ -s "pe$n.txt" ] || { echo "test$n produced nothing"; exit 1; }
               echo "test$n: agree, $(wc -l < "pe$n.txt" | tr -d ' ') lines"
           done
+
+      # As on Linux, to the default prefix, because the point is the path that
+      # tailor.c has compiled in.
+      - name: Install
+        run: |
+          set -e
+          sudo cmake --install build
+          ls /usr/local/etc/isode/
+
+      # Started but not probed: this image has no python3 at all, and pulling
+      # one in through pkgin to run one script is not worth the minutes on an
+      # emulated guest. Starting the listener still exercises what differs
+      # here -- the platform's own socket, bind and listen -- and the probe
+      # itself is the same bytes whichever end runs it.
+      - name: Start the transport listener
+        run: |
+          set -e
+          mkdir -p /tmp/isodelog
+          /usr/local/sbin/tsapd -p 18102
+          sleep 2
+          cat /tmp/isodelog/tsapd.log
+          grep -q listening /tmp/isodelog/tsapd.log || {
+            echo "tsapd did not report listening"; exit 1; }
+          # -x and not -f: an -f pattern containing the command line can
+          # match the very shell running this step. It did, over ssh.
+          pkill -x tsapd || true
