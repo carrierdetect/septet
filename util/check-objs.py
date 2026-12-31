@@ -26,7 +26,21 @@ import re
 import sys
 
 CFILES = re.compile(r'^CFILES\s*=\s*(.*)$', re.M)
-VARIABLE = re.compile(r'^\$\(.*\)$')
+VARIABLE = re.compile(r'^\$\((.*)\)$')
+# Make's own assignments, for the one round of expansion in makefile_cfiles.
+# ISODE's variable names include hyphens, as in HAND-C.
+ASSIGN = re.compile(r'^([A-Za-z0-9_-]+)\s*=\s*(.*)$', re.M)
+
+
+# A cmake target whose name is not the name of the directory it is built
+# from. The three X.500 libraries are subdirectories of dsap/, which is itself
+# only an archive of them, and dish is a subdirectory of quipu/.
+SUBDIRS = {
+    'x500as': 'dsap/x500as',
+    'dsapcommon': 'dsap/common',
+    'dsapnet': 'dsap/net',
+    'dish': 'quipu/dish',
+}
 
 
 def read_manifest(path):
@@ -54,8 +68,23 @@ def makefile_cfiles(path):
     m = CFILES.search(text)
     if not m:
         return None
+    items = m.group(1).split()
+    # One round of expansion against assignments in the same Makefile, so that
+    # a CFILES written entirely in variables still names its sources.
+    # dsap/x500as is the case that needs it: its CFILES is $(HAND-C) and
+    # $(PESPY-C), the hand-written source and the generated tables. A variable
+    # that is not assigned here stays unexpanded and is reported as such,
+    # which is what the build-wide ones like $(CTSAP) want.
+    assigned = dict(ASSIGN.findall(text))
+    expanded = []
+    for item in items:
+        name = VARIABLE.match(item)
+        if name and name.group(1) in assigned:
+            expanded.extend(assigned[name.group(1)].split())
+        else:
+            expanded.append(item)
     sources, variables = [], []
-    for item in m.group(1).split():
+    for item in expanded:
         (variables if VARIABLE.match(item) else sources).append(item)
     return sources, variables
 
@@ -88,7 +117,7 @@ def main():
         generated = set(entry.get('generated', []))
         excluded = set(entry.get('excluded', []))
 
-        mk = os.path.join(root, module, 'Makefile')
+        mk = os.path.join(root, SUBDIRS.get(module, module), 'Makefile')
         try:
             found = makefile_cfiles(mk)
         except OSError as exc:

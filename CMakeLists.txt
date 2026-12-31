@@ -185,6 +185,8 @@ add_subdirectory(ronot)
 add_subdirectory(rosy)
 add_subdirectory(support)
 add_subdirectory(imisc)
+add_subdirectory(dsap)
+add_subdirectory(quipu)
 
 # ---------------------------------------------------------------------------
 # The other place the two builds meet

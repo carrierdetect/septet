@@ -158,12 +158,21 @@ RemoteSystemsTempFiles/
 # in silence.
 [A-Z]*
 !/[A-Z]*
-!*/Makefile
-!tests/Makefile
+!**/Makefile
 # cmake names its files the same way ASN.1 modules are named, so the rule
 # above swallows them too: CMakeLists.txt in every module directory, and the
 # modules under cmake/. Same trap that dropped LICENSING.md.
-!*/CMakeLists.txt
+#
+# ** and not *, because * matches exactly one path component. These read
+# !*/CMakeLists.txt and !*/Makefile until the X.500 directory arrived, which
+# is the first part of the tree two levels deep: dsap/x500as, dsap/common,
+# dsap/net and quipu/dish. Their CMakeLists.txt files were silently ignored
+# by a rule written to stop exactly that happening, and were caught only
+# because "git add -A" staged the parent directories' files and not theirs.
+# The Makefile line needed the same widening and had tests/Makefile bolted on
+# beside it as a special case, which is what one-level matching looks like
+# when it is being worked around rather than fixed.
+!**/CMakeLists.txt
 !/cmake/*.cmake
 
 # cmake build directories. The tier 1 build must be out of tree -- the

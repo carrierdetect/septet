@@ -84,14 +84,40 @@ endfunction()
 # SUBST applies one textual replacement to the generated header afterwards.
 # Only acsap needs it, and only for OACS-types.h; see cmake/SeptetSubst.cmake.
 #
+# FLAGS overrides the compiler flags, which default to what every module above
+# psap wants. dsap/x500as passes a different set: ISODE's Makefile there omits
+# -f and -h, and the generated encoders differ accordingly, so the flags are
+# per-module rather than a property of the compiler.
+#
+# INCLUDE names a header for xpepsy to #include at the top of what it writes
+# (its -i). The X.500 modules use it for their hand-written -cdefs.h, which
+# declare the structs the embedded C actions assign to.
+#
+# EXTRA_DEPENDS adds order-only inputs: a .ph file another module produced, or
+# one copied in beside the input.
+#
 # The input is copied into the build directory and named relatively, because
 # xpepsy writes the path it is given into the "# line" markers of what it
 # generates. See the longer note in pepsy/CMakeLists.txt.
 function(septet_pepsy base)
-	cmake_parse_arguments(ARG "" "INPUT" "SUBST" ${ARGN})
+	cmake_parse_arguments(ARG "" "INPUT;INCLUDE"
+		"SUBST;FLAGS;EXTRA_DEPENDS" ${ARGN})
 
 	if(NOT ARG_INPUT)
 		message(FATAL_ERROR "septet_pepsy(${base}): INPUT is required")
+	endif()
+	if(ARG_UNPARSED_ARGUMENTS)
+		message(FATAL_ERROR
+			"septet_pepsy(${base}): unrecognised "
+			"'${ARG_UNPARSED_ARGUMENTS}'")
+	endif()
+
+	if(NOT ARG_FLAGS)
+		set(ARG_FLAGS -A -f -h -m)
+	endif()
+	set(iflag "")
+	if(ARG_INCLUDE)
+		set(iflag -i "${ARG_INCLUDE}")
 	endif()
 
 	get_filename_component(stem "${ARG_INPUT}" NAME)
@@ -124,10 +150,11 @@ function(septet_pepsy base)
 
 	add_custom_command(
 		OUTPUT "${tables}" "${types}"
-		COMMAND xpepsy -A -f -h -m "${stem}"
+		COMMAND xpepsy ${iflag} ${ARG_FLAGS} "${stem}"
 		${post}
 		WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
 		DEPENDS xpepsy "${CMAKE_CURRENT_BINARY_DIR}/${stem}"
+			${ARG_EXTRA_DEPENDS}
 		COMMENT "xpepsy ${stem}"
 		VERBATIM)
 endfunction()

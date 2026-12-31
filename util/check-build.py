@@ -34,6 +34,10 @@ LIBRARIES = [
     'librtsap.a', 'libronot.a', 'librosy.a',
     # and the merged archive built from the thirteen above
     'libisode.a',
+    # the X.500 directory: the three parts, their merged archive, and the
+    # command library dish and the other DUAs are built from
+    'libx500as.a', 'libdsapcommon.a', 'libdsapnet.a', 'libdsap.a',
+    'libdish.a',
 ]
 
 # The 13 programs. The three ASN.1 compilers are built to run during the
@@ -44,6 +48,7 @@ PROGRAMS = [
     'pepytest', 'pp', 'acsaptest',         # test drivers
     'tsapd', 'isod', 'isoc', 'isore',      # transport daemon and friends
     'imisc', 'imiscd',                     # IMISC client and server
+    'quipu', 'dish',                       # the DSA and its user agent
 ]
 
 

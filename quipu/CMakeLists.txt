@@ -1,0 +1,56 @@
+# quipu/CMakeLists.txt - the QUIPU DSA and the dish user agent
+#
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
+#
+# QUIPU is ISODE's X.500(1988) directory: a DSA, and dish, the shell-like DUA
+# that drives it. Neither has been in the cmake build until now, so neither
+# has been compiled by a modern toolchain in this tree -- the signature bug
+# fixed in malloc.c, found by reading rather than by building, is a fair
+# sample of what sixty uncompiled files can hold.
+#
+# What the DSA is, in one paragraph, because the file names do not say it:
+# conn*.c is the DSA-to-DSA association state machine, task*.c and oper*.c the
+# two halves of an operation in flight (a task is work this DSA was asked to
+# do, an operation is work it asked another DSA for), ds_*.c the eight DAP
+# operations, dsa_chain.c and referral.c the two ways a request leaves here,
+# turbo_*.c the on-disk index, and entry_load.c/entry_dump.c the EDB file
+# format that is both QUIPU's database and its replication mechanism.
+#
+# Deliberately not built, as in ISODE's own "all":
+#
+#   malloc_test.c, testedb.c   test drivers
+#   turbo/                     edb2dbm and friends, offline index tools
+#
+# malloc.c is built. It is QUIPU's own allocator, reached only when the DSA is
+# compiled with -DMALLOC_DEBUG; the file compiles unconditionally and defines
+# qmalloc() either way.
+
+add_executable(quipu
+	sys_init.c sys_tai.c tai_args.c tai_init.c control.c acl_info.c
+	eis_select.c parse2.c schema.c dsp_cache.c entry_dump.c entry_load.c
+	ds_read.c ds_add.c ds_compare.c ds_modify.c ds_modifyrdn.c ds_list.c
+	ds_remove.c ds_search.c ds_abandon.c ds_bind.c get_dsa_info.c
+	update.c find_entry.c referral.c ds_init.c net_init.c dsa.c conn.c
+	task_act.c oper_act.c di_block.c task_select.c dsa_work.c dsa_chain.c
+	dsa_wait.c conn_disp.c conn_init.c conn_release.c conn_request.c
+	conn_retry.c conn_finish.c conn_abort.c task_invoke.c task_result.c
+	task_error.c task_ureject.c oper_invoke.c oper_result.c oper_error.c
+	oper_preject.c oper_ureject.c pseudo.c shadow.c turbo_disk.c
+	turbo_debug.c turbo_search.c checkacl.c malloc.c)
+
+septet_version_stamp(quipu stamp)
+target_sources(quipu PRIVATE "${stamp}")
+
+# -ldsap then -lisode, as ISODE's link line has it. dsap carries PEPYPATH and
+# the generated headers along the link.
+target_link_libraries(quipu PRIVATE dsap isode m)
+target_include_directories(quipu PRIVATE
+	"${CMAKE_CURRENT_SOURCE_DIR}"
+	"${CMAKE_CURRENT_BINARY_DIR}")
+
+# dish is a module in its own right, with its own version.major and its own
+# Makefile, so it is built from its own directory rather than from here. The
+# version stamp is the reason it has to be: version.sh reads version.major
+# from the module's source directory, and from here that is quipu's.
+add_subdirectory(dish)

@@ -131,7 +131,7 @@ jobs:
             echo "### Tier 1 build"
             echo
             echo "- libraries: $(find build -name '*.a' | wc -l)"
-            echo "- programs:  $(find build -maxdepth 2 -type f -executable \
+            echo "- programs:  $(find build -maxdepth 3 -type f -executable \
                                    ! -path '*/CMakeFiles/*' | wc -l)"
             echo "- errors:    $(grep -c 'error:' build-output.log || true)"
             echo "- warnings:  $(grep -c 'warning:' build-output.log || true)"
@@ -242,14 +242,18 @@ jobs:
       # the same explicit ones the script asserts, and for the same reason: a
       # list derived from the build cannot notice a target that stopped being
       # built.
+      #
+      # maxdepth 3 rather than 2 because dish is built one level deeper than
+      # everything else, in quipu/dish; at maxdepth 2 it is simply not seen,
+      # which is how a count of built programs quietly stops counting one.
       - name: Check the artefacts exist
         run: |
           set -e
           libs=$(find build -name '*.a' | wc -l | tr -d ' ')
-          progs=$(find build -maxdepth 2 -type f -perm -u+x ! -path '*/CMakeFiles/*' ! -name '*.a' | wc -l | tr -d ' ')
+          progs=$(find build -maxdepth 3 -type f -perm -u+x ! -path '*/CMakeFiles/*' ! -name '*.a' | wc -l | tr -d ' ')
           echo "libraries: $libs  programs: $progs"
-          [ "$libs" -eq 14 ] || { echo "expected 14 libraries, got $libs"; exit 1; }
-          [ "$progs" -eq 13 ] || { echo "expected 13 programs, got $progs"; exit 1; }
+          [ "$libs" -eq 19 ] || { echo "expected 19 libraries, got $libs"; exit 1; }
+          [ "$progs" -eq 15 ] || { echo "expected 15 programs, got $progs"; exit 1; }
 
       - name: Decode the ASN.1 test vectors
         run: |
