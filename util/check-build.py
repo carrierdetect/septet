@@ -35,6 +35,9 @@ LIBRARIES = [
     # RFC 1085 presentation services over TCP: a replacement for libpsap2.a
     # rather than an addition, and not merged into libisode.a for that reason
     'libpsap2-lpp.a',
+    # ISO 8571, the file service. Not in libisode.a either: ISODE keeps it a
+    # library of its own and links it ahead of libisode.a where it is wanted
+    'libftam.a',
     # and the merged archive built from the thirteen above
     'libisode.a',
     # the X.500 directory: the three parts, their merged archive, and the
@@ -49,7 +52,10 @@ LIBRARIES = [
 PROGRAMS = [
     'xpepsy', 'xpepy', 'xposy', 'xrosy',   # ASN.1 compilers
     'pepytest', 'pp', 'acsaptest',         # test drivers
-    'psaptest', 'hex2pe', 'dec2pe',        # presentation-element tools
+    'psaptest', 'hex2pe', 'dec2pe',
+    # FTAM: the responder, the user agent (built as xftam, since libftam.a
+    # has the name ftam), and the two gateways
+    'ftamd', 'xftam', 'ftamd-ftp', 'ftpd-ftam',        # presentation-element tools
     'tsapd', 'isod', 'isoc', 'isore',      # transport daemon and friends
     'iaed',                                # the same listener, via X.500
     'imisc', 'imiscd',                     # IMISC client and server

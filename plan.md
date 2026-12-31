@@ -1198,7 +1198,18 @@ two are Septet's business.
    needs a `NOSTUB`-style guard in `acsapaddr.c`, which is new code and so a
    decision rather than a port.
 5. `ftam`, `ftam2`, `ftam-ftp`, `ftp-ftam`. 47 `.c` files, and the FTP
-   gateways both ways. `ftam` wants `dirent` working for real.
+   gateways both ways. `ftam` wants `dirent` working for real. **Done.**
+   `libftam.a` from 28 sources and three ASN.1 modules; `ftamd` and the user
+   agent, whose target is `xftam` because the library already has the name;
+   and both gateways, which recompile `ftam2`'s sources under `-DBRIDGE`
+   while sharing its `DOCS_tables.o` as an object library, the way ISODE's
+   `DOCS-O` does. Installed as `iso.ftam`, `ftam`, `iso.ftam-ftp` and
+   `in.ftpd-ftam` -- `iso.` for an OSI listener, `in.` for the one that
+   answers on the Internet side. `ftam/isodocuments` installs too, which the
+   Makefile does at line 161 and which is easy to miss: without it the
+   programs start and warn that the realstore supports no document types.
+   Found by running `xftam`, not by reading. `FErrString` returned the
+   address of a local and now does not.
 6. `vt`. 11 `.c` files. Note the latent `h/vt.h` `setmode` collision recorded
    in doc/netbsd.md, which this will walk straight into.
 

@@ -203,7 +203,14 @@ static int diag_rvy_cnt = sizeof diag_rvy / sizeof diag_rvy[0];
 
 char *FErrString (int code) {
 	int    offset;
-	char    buffer[BUFSIZ];
+	/* static, like TErrString, PErrString, AcErrString and RoErrString,
+	   every one of which spells it that way: the function returns this
+	   buffer to its caller, so an automatic one is a dangling pointer the
+	   moment it returns. ISODE 8.0 had the same defect here and nowhere
+	   else, which is why the fix is to match the siblings rather than to
+	   redesign the interface. Not thread-safe, but neither is any of the
+	   other five, and that is a separate decision. */
+	static char    buffer[BUFSIZ];
 
 	offset = FS_CODE2OFF (code);
 	switch (code - offset) {

@@ -160,6 +160,27 @@ jobs:
           sudo cmake --install build
           ls /usr/local/etc/isode/
 
+      # Does the FTAM user agent come up against the installed tables? It
+      # reads isoentities, isobjects, isoservices and -- the one easy to
+      # forget, since ftam/ is the only library directory that installs a
+      # table at all -- isodocuments. Each is a separate failure with its own
+      # message on stdout and an exit status of 0 either way, so the check is
+      # that it says nothing, and `grep -q .` is what asserts that.
+      #
+      # Only xftam: ftamd and both gateways are daemons, and isodetailor
+      # reads the per-user tailor file for programs and not for those, so
+      # there is nothing to redirect and nothing extra this would prove.
+      - name: Start the FTAM user agent
+        run: |
+          set -e
+          out=$(ftam </dev/null 2>&1 || true)
+          if printf '%s' "$out" | grep -q .; then
+                  echo "ftam said something it should not have:"
+                  printf '%s\n' "$out"
+                  exit 1
+          fi
+          echo "ftam: started clean against the installed tables"
+
       # The first time this probe has run against tier 1. It is deliberately
       # not ISODE code -- TPKT framing and the Connection Request written from
       # RFC 1006 and ISO 8073 -- so it checks that the stack agrees with the
@@ -313,8 +334,8 @@ jobs:
           libs=$(find build -name '*.a' | wc -l | tr -d ' ')
           progs=$(find build -maxdepth 3 -type f -perm -u+x ! -path '*/CMakeFiles/*' ! -name '*.a' | wc -l | tr -d ' ')
           echo "libraries: $libs  programs: $progs"
-          [ "$libs" -eq 20 ] || { echo "expected 20 libraries, got $libs"; exit 1; }
-          [ "$progs" -eq 20 ] || { echo "expected 20 programs, got $progs"; exit 1; }
+          [ "$libs" -eq 21 ] || { echo "expected 21 libraries, got $libs"; exit 1; }
+          [ "$progs" -eq 24 ] || { echo "expected 24 programs, got $progs"; exit 1; }
 
       # ctest comes with the cmake installed above, so this needs nothing extra.
       - name: Run the unit tests
