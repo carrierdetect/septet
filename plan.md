@@ -941,12 +941,12 @@ stands, all **13 libraries agree** `[seen]`.
 
 It also reports coverage, so that a module cmake does not build yet is
 visible rather than simply absent: 2 directories (`imisc`, `support`) that
-cmake builds as programs with no library of their own, and 8 (`ftam`,
-`ftam-ftp`, `ftam2`, `ftp-ftam`, `psap2-lpp`, `quipu`, `snmp`, `vt`) not yet
-built by cmake at all. Those 8 are what remains of the tree, and they are
-phase 6's business rather than phase 5's: `quipu` wants GDBM, `ftam` wants
-`dirent` working for real, and none of them is on the path between a socket
-and an association.
+cmake builds as programs with no library of their own, and the rest not built
+at all. At the close of phase 5 that was 8 -- `ftam`, `ftam-ftp`, `ftam2`,
+`ftp-ftam`, `psap2-lpp`, `quipu`, `snmp`, `vt` -- and none of them was on the
+path between a socket and an association, so they were phase 6's business
+rather than phase 5's. `quipu` has since been wired up and brought `dsap` with
+it, which leaves 7. The order for those is settled in 6c.
 
 ### Phase 6 — packaging, CI, test expansion
 
@@ -1144,6 +1144,56 @@ new warnings, which is the point of doing it this way round.
 
 `[open]` The CI job itself. Now worth adding, because it should go green on
 the first run.
+
+#### 6c -- the rest of the tree, in order `[decided]`
+
+A directory-level count understates what is left, because `check-objs.py`
+walks only the top level. Measured across all 97 tracked Makefiles against 22
+`CMakeLists.txt`, what remains divides into four groups, and only the first
+two are Septet's business.
+
+**Core directories, in the agreed order:**
+
+1. `tests/` into CTest. Not in the cmake build at all -- no `enable_testing()`,
+   no `add_test()`, and nothing in `build.yml` refers to it -- so the Unity
+   unit tests have never run under the tier 1 build or in CI. The cheapest
+   item here and the one that most wants doing before a conformance phase.
+2. `support/iaed`. `support/CMakeLists.txt` says it is left out because it
+   needs libdsap; that stopped being true when `dsap` was wired up. It is
+   `tsapd.c` again with `-DIAE`.
+3. `psap/psaptest`, `psap/hex2pe`, `psap/dec2pe`. Small, and useful to the
+   conformance work: `hex2pe` is twenty lines of `scanf("%02x")` to raw bytes,
+   and piped into `pp` it answers "what does this captured PDU decode to".
+   Note `hex2pe.c` leaves `count` uninitialised in its error path.
+4. `psap2-lpp`, with `support/lppd` as its pair. 10 `.c` files. Worth doing
+   together: `lppd` is the "lpp listen and dispatch daemon" and Meerkat
+   advertises an `lpp` URL scheme, so this is a third surface the two share.
+5. `ftam`, `ftam2`, `ftam-ftp`, `ftp-ftam`. 47 `.c` files, and the FTP
+   gateways both ways. `ftam` wants `dirent` working for real.
+6. `vt`. 11 `.c` files. Note the latent `h/vt.h` `setmode` collision recorded
+   in doc/netbsd.md, which this will walk straight into.
+
+**Parked:** `snmp`, 29 `.c` files. Its OSI half cannot be exercised on any
+platform Septet targets, so building it would produce only the UDP agent --
+the half nobody needs Septet for. The full finding, and what carrying it over
+the owner's user-space CLNS would take, is in doc/snmp-osi.md.
+
+**Not Septet's, and staying out:** `others/`, 191 `.c` across 24 directories
+of contributed applications -- alternative DUAs (`fred`, `de`, `sd`, `pod`),
+`dsaconfig`, `tsbridge`, `osilookup`, an NTP implementation, an X11 pair, and
+the ISODECL connectionless stack under `others/cl`. And `paradise/`, 61 `.c`:
+the PARADISE pilot's fork of parts of this tree, with its own `dsap/net` and
+`quipu`, which is why it keeps surfacing in greps and needs excluding each
+time.
+
+**Never:** the six `patches/isode-8.0/*` Makefiles, which are patch material
+rather than source.
+
+Also outstanding inside directories cmake does cover: `acsap/dased`
+("stand-alone DASE"), and the test and demo drivers left out deliberately --
+`pepsy/pep` (waiting on three more ASN.1 modules), `pepy`'s `bigpepytest`,
+`hello_world`, `mpp` and `salary`, `dirent/testdir`, `quipu`'s `malloc-test`,
+`qmalloc-test` and `testedb`, and `dsap/common`'s `test` and `testavl`.
 
 ### Running throughout
 
