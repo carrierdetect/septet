@@ -664,7 +664,7 @@ void control_ud (CO_UPDATE *coptr) {
 #ifdef TERMIOS
 							ptyecho(0);
 #else
-							setmode(0,ECHO);
+							vt_setmode(0,ECHO);
 #endif
 #else
 							if (char_bis (&na_image, ECHO_OBJ) != 0)
@@ -681,7 +681,7 @@ void control_ud (CO_UPDATE *coptr) {
 #ifdef TERMIOS
 							ptyecho(0);
 #else
-							setmode(0,ECHO);
+							vt_setmode(0,ECHO);
 #endif
 						}
 					} else {	/*Else now in Local Echo*/

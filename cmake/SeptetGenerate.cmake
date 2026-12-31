@@ -177,6 +177,46 @@ function(septet_yacc output input)
 		VERBATIM)
 endfunction()
 
+# septet_pepy_compile(<stem> [OUTPUT <name.c>])
+#
+# ISODE's ".py.c" suffix rule, one file at a time: xpepy rather than xpepsy,
+# which emits encode and decode functions where pepsy emits tables. The input
+# is copied into the binary directory first, as the pepsy rule does, because
+# xpepy writes its output beside its input and the source tree is not the
+# place for it.
+#
+# OUTPUT exists for vt/, which does not take the suffix rule's name. Its
+# Makefile spells every one of its ten modules out with -o:
+#
+#     BK_CONTENT.c: bk_content.py $(TOPDIR)pepy/xpepy
+#             $(TOPDIR)pepy/xpepy -a PY_advise -m $(PYFLAGS) -o $@ bk_content.py
+#
+# so bk_content.py becomes BK_CONTENT.c. Without OUTPUT the stem's own name is
+# used, which is what pepy/ wants for testdebug.py.
+#
+# $(PYFLAGS) is in that command line and in five of dsap/x500as's, and no
+# config defines it, so it has always expanded to nothing. See issue #7.
+function(septet_pepy_compile stem)
+	cmake_parse_arguments(ARG "" "OUTPUT" "" ${ARGN})
+	if(ARG_UNPARSED_ARGUMENTS)
+		message(FATAL_ERROR
+			"septet_pepy_compile(${stem}): unrecognised "
+			"'${ARG_UNPARSED_ARGUMENTS}'")
+	endif()
+	if(NOT ARG_OUTPUT)
+		set(ARG_OUTPUT "${stem}.c")
+	endif()
+
+	configure_file(${stem}.py ${stem}.py COPYONLY)
+	add_custom_command(
+		OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${ARG_OUTPUT}"
+		COMMAND xpepy -a PY_advise -m -o "${ARG_OUTPUT}" ${stem}.py
+		WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+		DEPENDS xpepy "${CMAKE_CURRENT_BINARY_DIR}/${stem}.py"
+		COMMENT "xpepy ${stem}.py"
+		VERBATIM)
+endfunction()
+
 # septet_lex(<output.c> <input.l>)
 function(septet_lex output input)
 	add_custom_command(

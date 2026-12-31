@@ -1094,7 +1094,7 @@ void vbrkind (PE brk_pe) {
 #ifdef TERMIOS
 		ptyecho(0);
 #else
-		setmode(0,ECHO);	/*Return to Local Echo.  This call is not
+		vt_setmode(0,ECHO);	/*Return to Local Echo.  This call is not
 			  the same for user (vtp) and server (vtpd) so for
 			  now, VT-BREAK can only be requested at user side.*/
 #endif

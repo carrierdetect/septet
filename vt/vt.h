@@ -116,7 +116,14 @@ void finalbye (void);
 void adios (char *what, char *fmt, ...);
 void advise (int code, char *what, char *fmt, ...);
 void ptyecho (int on);
-void setmode (int on, int off);
+/* vt_setmode, not setmode: BSD's <unistd.h> declares
+   void *setmode(const char *), the mode-string parser behind chmod, and both
+   vtd.c and vt.c need <unistd.h> for read, write, close, fork, dup2, isatty,
+   sleep and lseek -- which ISODE's own headers declare nowhere, and dropping
+   it would give lseek an implicit int return and truncate off_t on every LP64
+   target, in a daemon. So the definitions move rather than the include. The
+   name is 1992's; the libc that later claimed it is not. See issue #9. */
+void vt_setmode (int on, int off);
 
 /* vt_telnet.c */
 void vt_newline (void);

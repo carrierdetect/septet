@@ -1430,5 +1430,5 @@ void advise (int code, char *what, char *fmt) {
 #ifdef TERMIOS
 void ptyecho (int on) {}
 #else
-void setmode (int on, int off) {}
+void vt_setmode (int on, int off) {}
 #endif

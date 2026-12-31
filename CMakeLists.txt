@@ -196,6 +196,7 @@ add_subdirectory(ftam2)
 # The two gateways, which recompile ftam2's sources under -DBRIDGE.
 add_subdirectory(ftam-ftp)
 add_subdirectory(ftp-ftam)
+add_subdirectory(vt)
 add_subdirectory(rosap)
 add_subdirectory(rtsap)
 add_subdirectory(ronot)

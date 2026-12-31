@@ -140,19 +140,6 @@ add_custom_command(
 	COMMENT "xpepy UNIV-types.py -> ${VPEPY_COUNT} VPEPY files"
 	VERBATIM)
 
-# septet_pepy_compile(<stem>) - ISODE's ".py.c" suffix rule, one file at a
-# time. The input is copied in first for the same path reason as above.
-function(septet_pepy_compile stem)
-	configure_file(${stem}.py ${stem}.py COPYONLY)
-	add_custom_command(
-		OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${stem}.c"
-		COMMAND xpepy -a PY_advise -m ${stem}.py
-		WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
-		DEPENDS xpepy "${CMAKE_CURRENT_BINARY_DIR}/${stem}.py"
-		COMMENT "xpepy ${stem}.py"
-		VERBATIM)
-endfunction()
-
 septet_pepy_compile(testdebug)
 
 septet_library(pepy

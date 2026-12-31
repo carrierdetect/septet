@@ -1211,7 +1211,21 @@ two are Septet's business.
    Found by running `xftam`, not by reading. `FErrString` returned the
    address of a local and now does not.
 6. `vt`. 11 `.c` files. Note the latent `h/vt.h` `setmode` collision recorded
-   in doc/netbsd.md, which this will walk straight into.
+   in doc/netbsd.md, which this will walk straight into. **Done**, and it did.
+   The rename is made -- `vt_setmode`, two definitions, three calls and the
+   declaration -- which closes issue #9. `libvt.a` from nine hand-written
+   sources and ten `xpepy` modules, the only directory in the tree whose ASN.1
+   goes through pepy rather than pepsy, and the only one whose generated names
+   are not derived from the stem: `bk_content.py` becomes `BK_CONTENT.c`, so
+   `septet_pepy_compile` has grown an `OUTPUT` and moved out of
+   `pepy/CMakeLists.txt` into the shared helpers. Installed as `iso.vt` and
+   `vt`. `-lutil` is found rather than named, for `forkpty` and `logwtmp`.
+
+   The collision was not the thing that actually broke the NetBSD build: a
+   port-added `#include <pty.h>` did, which is glibc's and exists on no BSD.
+   Now conditional, and deliberately placed below the ISODE includes, since
+   `LINUX` comes from `h/config.h` and testing it any earlier takes the wrong
+   branch. Appended to the upstream report as its third finding.
 
 **Parked:** `snmp`, 29 `.c` files. Its OSI half cannot be exercised on any
 platform Septet targets, so building it would produce only the UDP agent --

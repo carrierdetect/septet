@@ -20,12 +20,27 @@
 #include <time.h>
 #include <unistd.h>
 #include <sys/stat.h>
-#include <pty.h>
 #include "vtpm.h"
 #include "sector1.h"
 #include "tailor.h"
 #include "general.h"
 #include "compat.h"
+
+/* forkpty, at :213 under #ifdef TERMIOS, and logout and logwtmp further down.
+   ISODE 8.0 called all three with no declaration in scope at all, which K&R C
+   allowed; the port added a bare #include <pty.h>, which is glibc's spelling
+   and exists on no BSD, so vtd could not be compiled anywhere but Linux. BSD
+   keeps the three in <util.h>.
+
+   Below compat.h and not above it, which is the whole of why this took two
+   goes: LINUX is defined in h/config.h, and config.h arrives through these
+   ISODE headers. Tested before them the macro is simply absent, so a Linux
+   build takes the BSD branch and fails on a header it has never had. */
+#ifdef LINUX
+#include <pty.h>
+#else
+#include <util.h>
+#endif
 #ifndef	SVR4_UCB
 #include <sys/ioctl.h>
 #endif
@@ -822,7 +837,7 @@ void ptyecho (int on) {
 	}
 }
 #else
-void setmode (int on, int off) {
+void vt_setmode (int on, int off) {
 	struct sgttyb b;
 
 	ptyflush();

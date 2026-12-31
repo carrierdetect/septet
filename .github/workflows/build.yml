@@ -334,8 +334,8 @@ jobs:
           libs=$(find build -name '*.a' | wc -l | tr -d ' ')
           progs=$(find build -maxdepth 3 -type f -perm -u+x ! -path '*/CMakeFiles/*' ! -name '*.a' | wc -l | tr -d ' ')
           echo "libraries: $libs  programs: $progs"
-          [ "$libs" -eq 21 ] || { echo "expected 21 libraries, got $libs"; exit 1; }
-          [ "$progs" -eq 24 ] || { echo "expected 24 programs, got $progs"; exit 1; }
+          [ "$libs" -eq 22 ] || { echo "expected 22 libraries, got $libs"; exit 1; }
+          [ "$progs" -eq 26 ] || { echo "expected 26 programs, got $progs"; exit 1; }
 
       # ctest comes with the cmake installed above, so this needs nothing extra.
       - name: Run the unit tests
