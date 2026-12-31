@@ -188,6 +188,8 @@ add_subdirectory(pepsy)
 add_subdirectory(pepy)
 add_subdirectory(psap2)
 add_subdirectory(acsap)
+# After acsap and tsap, whose sources it compiles again against its own ps.py.
+add_subdirectory(psap2-lpp)
 add_subdirectory(rosap)
 add_subdirectory(rtsap)
 add_subdirectory(ronot)

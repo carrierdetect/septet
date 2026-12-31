@@ -40,6 +40,7 @@ SUBDIRS = {
     'dsapcommon': 'dsap/common',
     'dsapnet': 'dsap/net',
     'dish': 'quipu/dish',
+    'psap2lpp': 'psap2-lpp',
 }
 
 
@@ -132,6 +133,14 @@ def main():
 
         sources, variables = found
 
+        # CFILES spells a source from another directory $(TOPDIR)x/y.c, and
+        # the manifest records it x/y.c, so drop the variable and compare the
+        # paths. Keeping the directory matters: psap2-lpp compiles
+        # psap2/psap2error.c, and a bare psap2error.c would equally match one
+        # of its own, which is the kind of drift this check exists to catch.
+        sources = [s[len('$(TOPDIR)'):] if s.startswith('$(TOPDIR)') else s
+                   for s in sources]
+
         # A generated source appears in the Makefile in a rule of its own,
         # not in CFILES -- except in ronot, which lists its tables there.
         # Accept either, by taking the generated names out of both sides.
@@ -178,10 +187,17 @@ def main():
     # visible rather than simply absent. A directory with a Makefile that has
     # no CFILES builds no library and is not expected here; one that cmake
     # builds as programs rather than a library has no object list to compare.
+    # Keyed by directory, not by module: a target's name need not be its
+    # directory's. psap2lpp lives in psap2-lpp, because the version stamp
+    # turns a module name into a C identifier and a hyphen does not survive
+    # that, so without the mapping the directory looks uncovered and the
+    # module it holds is reported as having no library of its own.
+    covered = set(modules) | {SUBDIRS.get(m, m) for m in modules}
+
     missing, programs = [], []
     for name in sorted(os.listdir(root)):
         mk = os.path.join(root, name, 'Makefile')
-        if name in modules or not os.path.isfile(mk):
+        if name in covered or not os.path.isfile(mk):
             continue
         try:
             if not makefile_cfiles(mk):

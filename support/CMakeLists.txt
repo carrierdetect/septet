@@ -201,3 +201,22 @@ install(FILES
 		"${CMAKE_CURRENT_BINARY_DIR}/isobjects"
 		"${CMAKE_CURRENT_BINARY_DIR}/isoservices"
 	DESTINATION "${SEPTET_ETCDIR}")
+
+# lppd is deliberately not built here. It cannot be linked -- not in this
+# build and not in ISODE's either -- and the reason is in ISODE's own library
+# lists rather than in anything cmake does. See issue #10, which carries the
+# symbol trace.
+#
+# The short form: libisode-lpp.a is built by extracting every member of every
+# library and deleting acsapstub.o and acsapdse.o before re-archiving, and
+# lppd.o pulls acsapaddr.o directly, for aei2addr and _str2aei. acsapaddr.c:87
+# then calls str2aei_dse and aei2addr_dse, which acsapdse.c defines and which
+# the merge has just thrown away. The call sits behind the runtime test
+# "if (ns_enabled)" and no macro at all, in 8.0 as here, so no configuration
+# switches it off. Restoring acsapdse.o does not help either: it reaches
+# aetdase.o, which needs ts_read, defined only in psap/ts2ps.c, which calls
+# TReadRequest -- back in the libtsap this configuration exists to avoid.
+#
+# Making it link would mean giving acsapaddr.c a way to omit the DSE path,
+# which is new code rather than a port, so it waits for a decision rather
+# than being invented here. libpsap2-lpp.a itself builds and is checked.

@@ -1185,6 +1185,18 @@ two are Septet's business.
 4. `psap2-lpp`, with `support/lppd` as its pair. 10 `.c` files. Worth doing
    together: `lppd` is the "lpp listen and dispatch daemon" and Meerkat
    advertises an `lpp` URL scheme, so this is a third surface the two share.
+   **Library done, program blocked.** The file count was the wrong measure
+   here: `Makefile:263` makes LPP a *parallel configuration* of the upper
+   stack -- no `tsap`, `ssap` or `psap2` -- rather than one more directory.
+   `libpsap2-lpp.a` builds on both platforms, with the `-DLPP` the Makefile
+   applies in rules of its own, and is kept out of `libisode.a`. `lppd`
+   cannot be linked at all, in this build or ISODE's: `libisode-lpp.a` is
+   merged with `acsapdse.o` deleted, and `acsapaddr.c:87` calls
+   `str2aei_dse` from it behind a runtime test and no macro. Restoring it
+   leads through `aetdase.o` and `ts_read` back to the `libtsap` the
+   configuration exists to avoid. Issue #10 carries the symbol trace; it
+   needs a `NOSTUB`-style guard in `acsapaddr.c`, which is new code and so a
+   decision rather than a port.
 5. `ftam`, `ftam2`, `ftam-ftp`, `ftp-ftam`. 47 `.c` files, and the FTP
    gateways both ways. `ftam` wants `dirent` working for real.
 6. `vt`. 11 `.c` files. Note the latent `h/vt.h` `setmode` collision recorded

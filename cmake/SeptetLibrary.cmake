@@ -117,11 +117,29 @@ function(septet_write_manifest path)
 			if(src MATCHES "^\\$<")
 				continue()
 			endif()
+			# Absolute is not the same as generated. A module may
+			# compile a source from another directory -- psap2-lpp
+			# takes five, because in its directory they see its own
+			# PS-types.h -- and those are as much source as the
+			# ones beside them. What makes a file generated is
+			# living under the build tree, so test for that and
+			# record a borrowed source by the path CFILES names it
+			# with, which is the only way the check can tell
+			# psap2/psap2error.c from a psap2error.c of its own.
 			get_filename_component(name "${src}" NAME)
-			if(IS_ABSOLUTE "${src}")
-				list(APPEND gen "${name}")
-			else()
+			if(NOT IS_ABSOLUTE "${src}")
 				list(APPEND own "${name}")
+			else()
+				string(FIND "${src}" "${PROJECT_BINARY_DIR}/"
+					in_build)
+				if(in_build EQUAL 0)
+					list(APPEND gen "${name}")
+				else()
+					file(RELATIVE_PATH rel
+						"${PROJECT_SOURCE_DIR}"
+						"${src}")
+					list(APPEND own "${rel}")
+				endif()
 			endif()
 		endforeach()
 		get_property(excluded GLOBAL

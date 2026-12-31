@@ -32,6 +32,9 @@ LIBRARIES = [
     'libcompat.a', 'libdirent.a', 'libtsap.a', 'libssap.a', 'libpsap.a',
     'libpepsy.a', 'libpepy.a', 'libpsap2.a', 'libacsap.a', 'librosap.a',
     'librtsap.a', 'libronot.a', 'librosy.a',
+    # RFC 1085 presentation services over TCP: a replacement for libpsap2.a
+    # rather than an addition, and not merged into libisode.a for that reason
+    'libpsap2-lpp.a',
     # and the merged archive built from the thirteen above
     'libisode.a',
     # the X.500 directory: the three parts, their merged archive, and the
