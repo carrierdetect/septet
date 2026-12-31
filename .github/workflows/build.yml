@@ -163,23 +163,40 @@ jobs:
       # Does the FTAM user agent come up against the installed tables? It
       # reads isoentities, isobjects, isoservices and -- the one easy to
       # forget, since ftam/ is the only library directory that installs a
-      # table at all -- isodocuments. Each is a separate failure with its own
-      # message on stdout and an exit status of 0 either way, so the check is
-      # that it says nothing, and `grep -q .` is what asserts that.
+      # table at all -- isodocuments.
       #
-      # Only xftam: ftamd and both gateways are daemons, and isodetailor
-      # reads the per-user tailor file for programs and not for those, so
-      # there is nothing to redirect and nothing extra this would prove.
+      # The check is for the absence of the failure messages, not for silence.
+      # An earlier version of this step asserted that ftam printed nothing and
+      # failed the build, because a *successful* tailoring run is not quiet:
+      # the installed isotailor turns on address tracing, so ftam dumps the
+      # macros and communities it just read. That dump is the evidence the
+      # tables were found. Hence both halves below -- no failure markers, and
+      # the community table demonstrably parsed.
+      #
+      # Each missing table is its own message and the exit status is 0 either
+      # way, so grep is what decides, not $?.
+      #
+      # Only ftam: ftamd and both gateways are daemons, and isodetailor reads
+      # the per-user tailor file for programs and not for those.
       - name: Start the FTAM user agent
         run: |
           set -e
           out=$(ftam </dev/null 2>&1 || true)
-          if printf '%s' "$out" | grep -q .; then
-                  echo "ftam said something it should not have:"
-                  printf '%s\n' "$out"
+          printf '%s\n' "$out" | sed 's/^/  /'
+          for bad in 'internal error for community' \
+                     'has no support for' \
+                     'bad community name' \
+                     'unable to read'; do
+                  if printf '%s\n' "$out" | grep -qF "$bad"; then
+                          echo "ftam reported: $bad"
+                          exit 1
+                  fi
+          done
+          printf '%s\n' "$out" | grep -q 'community Internet value' || {
+                  echo "ftam did not parse the community table"
                   exit 1
-          fi
-          echo "ftam: started clean against the installed tables"
+          }
+          echo "ftam: tables loaded"
 
       # The first time this probe has run against tier 1. It is deliberately
       # not ISODE code -- TPKT framing and the Connection Request written from

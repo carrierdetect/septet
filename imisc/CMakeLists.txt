@@ -25,10 +25,40 @@ set(imisc_generated
 	"${CMAKE_CURRENT_BINARY_DIR}/IMISC_tables.c"
 	"${CMAKE_CURRENT_BINARY_DIR}/IMISC-types.h")
 
-add_executable(imiscd imiscd.c ryresponder.c ${imisc_generated})
+# The generated four as an object library, compiled once, rather than named
+# in both programs below. Listing one custom command's output in two targets
+# of the same directory is a race with the Makefile generator, which writes
+# the rule into each target's build.make: with -j2 both ran xpepsy at the same
+# time, in the same working directory, over the same temporary file --
+#
+#     [ 89%] xpepsy IMISC-asn.py
+#     [ 90%] xpepsy IMISC-asn.py
+#     type ObjectDescriptor: unable to read file IMISC-t.tmp
+#     *** [imisc/IMISC_tables.c] Error code 1
+#
+# -- which failed a NetBSD CI build after months of passing, the build graph
+# having changed enough to lose the dice roll. It is luck, not FTAM, and it
+# was latent from the day imisc was wired up.
+#
+# One object serves both because none of the four tests PERFORMER or INVOKER;
+# those two macros reach only the hand-written sources, which stay per
+# program. Checked, not assumed -- the generated files were grepped for both.
+#
+# pepsy/, pepy/ and rosy/ were audited for the same shape and are clean: each
+# has one consuming target, the second mention being set_source_files_properties
+# or the custom command's own OUTPUT.
+add_library(imisc_asn OBJECT ${imisc_generated})
+target_include_directories(imisc_asn PRIVATE
+	"${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
+# pepsy, for the same reason psap2 gives: everything pepsy generates includes
+# its UNIV-types.h, and linking pepsy is what carries the directory holding
+# it. The two programs got it from libisode.a; an object library has to ask.
+target_link_libraries(imisc_asn PRIVATE septet_common pepsy)
+
+add_executable(imiscd imiscd.c ryresponder.c $<TARGET_OBJECTS:imisc_asn>)
 target_compile_definitions(imiscd PRIVATE PERFORMER)
 
-add_executable(imisc imisc.c ryinitiator.c ${imisc_generated})
+add_executable(imisc imisc.c ryinitiator.c $<TARGET_OBJECTS:imisc_asn>)
 target_compile_definitions(imisc PRIVATE INVOKER)
 
 foreach(prog imiscd imisc)
