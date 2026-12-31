@@ -1162,9 +1162,14 @@ two are Septet's business.
    run by both the Linux and NetBSD jobs: 14 tests on each. The declared test
    list is checked against `tests/test_*.c` at configure time, so a new file
    cannot be picked up by the makefile and silently skipped by cmake.
-2. `support/iaed`. `support/CMakeLists.txt` says it is left out because it
-   needs libdsap; that stopped being true when `dsap` was wired up. It is
-   `tsapd.c` again with `-DIAE`.
+2. `support/iaed` `[seen]`. **Done.** It was left out because it needs
+   libdsap, which stopped being true when `dsap` was wired up. Its man page
+   calls it an "OSI transport listener (using the Directory)": the same
+   listener as `tsapd`, resolving services through X.500 rather than a local
+   table, which is why it needed the directory libraries. ISODE builds it by
+   linking `tsapd.c` to `iaed.c` and compiling that with `-DIAE`; cmake
+   compiles the one source twice instead. Runs as far as the missing tailor
+   file, like every other daemon here until the tree installs.
 3. `psap/psaptest`, `psap/hex2pe`, `psap/dec2pe`. Small, and useful to the
    conformance work: `hex2pe` is twenty lines of `scanf("%02x")` to raw bytes,
    and piped into `pp` it answers "what does this captured PDU decode to".

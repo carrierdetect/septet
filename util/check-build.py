@@ -47,6 +47,7 @@ PROGRAMS = [
     'xpepsy', 'xpepy', 'xposy', 'xrosy',   # ASN.1 compilers
     'pepytest', 'pp', 'acsaptest',         # test drivers
     'tsapd', 'isod', 'isoc', 'isore',      # transport daemon and friends
+    'iaed',                                # the same listener, via X.500
     'imisc', 'imiscd',                     # IMISC client and server
     'quipu', 'dish',                       # the DSA and its user agent
     'unittests',                           # the Unity tests, run by ctest

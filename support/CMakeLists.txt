@@ -66,8 +66,19 @@ add_custom_command(TARGET isode POST_BUILD
 # name, and needs nothing above the compatibility layer. The other three link
 # the whole of libisode.
 #
-# iaed is not built. It is tsapd.c again with -DIAE, and it needs libdsap,
-# which arrives with quipu; ISODE leaves it out of "all" for the same reason.
+# iaed is tsapd under another name: "OSI transport listener (using the
+# Directory)", the same listener resolving services through X.500 instead of
+# a local table, which is why it needs libdsap. ISODE builds it by linking
+# tsapd.c to iaed.c, compiling that with -DIAE and deleting the link again;
+# cmake compiles the one source twice instead, which is the same thing without
+# the temporary file. 31 conditionals in tsapd.c turn on IAE.
+#
+# It links dsap before isode, as its makefile rule does, and the forward
+# reference is deliberate: dsap is added after support in the top-level file,
+# since libisode must exist before quipu, and cmake resolves target names at
+# generate time rather than where they are written. The makefile also names
+# $(LIBGDBM) here, which no config defines, so it has always expanded to
+# nothing.
 
 add_executable(isore isore.c)
 target_link_libraries(isore PRIVATE compat m)
@@ -76,6 +87,10 @@ foreach(prog tsapd isod isoc)
 	add_executable(${prog} ${prog}.c)
 	target_link_libraries(${prog} PRIVATE isode m)
 endforeach()
+
+add_executable(iaed tsapd.c)
+target_compile_definitions(iaed PRIVATE IAE)
+target_link_libraries(iaed PRIVATE dsap isode m)
 
 # ---------------------------------------------------------------------------
 # The run-time tables
