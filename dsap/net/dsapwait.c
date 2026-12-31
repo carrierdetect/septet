@@ -23,20 +23,8 @@
 #include "pepsycodec.h"
 static void dsap_wait_err (char *str, struct RoSAPindication *roi, int sd);
 static int QspWaitRequest (int sd, int secs, struct DSAPindication *di);
-static
-#ifdef LINUX
-void
-#else
-SFP
-#endif
-watch_dog_activate (int sd);
-static
-#ifdef LINUX
-void
-#else
-SFP
-#endif
-slack_watch_dog_activate (int sd);
+static void watch_dog_activate (int sd);
+static void slack_watch_dog_activate (int sd);
 static void slack_watch_dog (char *where);
 
 
@@ -926,13 +914,7 @@ void (*restart_fn)(int) = NULL;
 static char * watch_dog_where;
 static int watchdogfinal = FALSE;
 
-void watch_dog_final (
-#ifdef LINUX
-	SIGHANDLER fn
-#else
-	SFP fn
-#endif
-) {
+void watch_dog_final (SIGHANDLER fn) {
 	watchdogfinal = TRUE;
 	if (dsa_mode) {
 		watch_dog_where = "FINAL";
@@ -941,12 +923,7 @@ void watch_dog_final (
 	}
 }
 
-#ifdef LINUX
-static void
-#else
-SFP
-#endif
-watch_dog_activate (int sd) {
+static void watch_dog_activate (int sd) {
 	static char called = FALSE;
 
 	if (!called) {
@@ -962,13 +939,7 @@ watch_dog_activate (int sd) {
 	exit(-1);
 }
 
-static
-#ifdef LINUX
-void
-#else
-SFP
-#endif
-slack_watch_dog_activate (int sd) {
+static void slack_watch_dog_activate (int sd) {
 	LLOG (log_dsap, LLOG_EXCEPTIONS,
 		  ("Watchdog: blocking in %s, trying again...",
 		   watch_dog_where));

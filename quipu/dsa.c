@@ -96,11 +96,7 @@ struct task_act	* task_select(int *secs);
 
 char quipu_shutdown = FALSE;
 
-#ifdef LINUX
 extern SIGHANDLER abort_vector;
-#else
-extern SFP abort_vector;
-#endif
 
 #ifndef NO_STATS
 extern LLog    *log_stat;
@@ -281,41 +277,22 @@ no_copy:
 	/*
 	* Do stop_dsa() on receiving a Ctrl-C
 	*/
-#ifdef LINUX
-	signal (SIGINT, (SIGHANDLER)stop_dsa);
-	signal (SIGTERM,(SIGHANDLER)stop_dsa);
-	signal (SIGHUP, (SIGHANDLER)stop_dsa);
+	signal (SIGINT,  stop_dsa);
+	signal (SIGTERM, stop_dsa);
+	signal (SIGHUP,  stop_dsa);
 	/* now started don't stop on core dumps !!! */
-	signal (SIGQUIT, (SIGHANDLER)attempt_restart);
-	signal (SIGILL,  (SIGHANDLER)attempt_restart);
-	signal (SIGBUS,  (SIGHANDLER)attempt_restart);
-	signal (SIGSEGV, (SIGHANDLER)attempt_restart);
-	signal (SIGSYS,  (SIGHANDLER)attempt_restart);
-	signal (SIGPIPE,  (SIGHANDLER)attempt_restart);
+	signal (SIGQUIT, attempt_restart);
+	signal (SIGILL,  attempt_restart);
+	signal (SIGBUS,  attempt_restart);
+	signal (SIGSEGV, attempt_restart);
+	signal (SIGSYS,  attempt_restart);
+	signal (SIGPIPE, attempt_restart);
 #ifdef	SIGUSR1
-	signal (SIGUSR1, (SIGHANDLER)list_status);
+	signal (SIGUSR1, list_status);
 #ifdef	SIGUSR2
-	signal (SIGUSR2, (SIGHANDLER)list_status2);
+	signal (SIGUSR2, list_status2);
 #endif
 #endif
-#else // LINUX
-signal (SIGINT, stop_dsa);
-signal (SIGTERM,stop_dsa);
-signal (SIGHUP, stop_dsa);
-/* now started don't stop on core dumps !!! */
-signal (SIGQUIT, attempt_restart);
-signal (SIGILL,  attempt_restart);
-signal (SIGBUS,  attempt_restart);
-signal (SIGSEGV, attempt_restart);
-signal (SIGSYS,  attempt_restart);
-signal (SIGPIPE,  attempt_restart);
-#ifdef	SIGUSR1
-signal (SIGUSR1, list_status);
-#ifdef	SIGUSR2
-signal (SIGUSR2, list_status2);
-#endif
-#endif
-#endif // LINUX
 	abort_vector = attempt_restart;
 	parse_line = 0;
 	sprintf (start_buf,"DSA %s has started on %s",mydsaname,
@@ -709,19 +686,11 @@ fork_ok:
 		here_again++;
 		for (sd = 0; sd < NSIG ; sd++)
 			signal (sd, SIG_DFL); /* to stop recursion */
-#ifdef LINUX
-		signal (SIGQUIT, (SIGHANDLER)attempt_restart);
-		signal (SIGILL,  (SIGHANDLER)attempt_restart);
-		signal (SIGBUS,  (SIGHANDLER)attempt_restart);
-		signal (SIGSEGV, (SIGHANDLER)attempt_restart);
-		signal (SIGSYS,  (SIGHANDLER)attempt_restart);
-#else
 		signal (SIGQUIT, attempt_restart);
 		signal (SIGILL,  attempt_restart);
 		signal (SIGBUS,  attempt_restart);
 		signal (SIGSEGV, attempt_restart);
 		signal (SIGSYS,  attempt_restart);
-#endif
 		if (sig >= 0 && debug)
 			fprintf (stderr, "DSA %s encountered a problem, as indicated by signal: %d\n", mydsaname, sig);
 		dsa_abort (1);

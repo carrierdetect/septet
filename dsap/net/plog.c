@@ -22,11 +22,7 @@ static int SetROPS (int ad);
 
 extern	LLog	* log_dsap;
 
-#ifdef LINUX
 SIGHANDLER	abort_vector = NULL;
-#else
-SFP	abort_vector = NULL;
-#endif
 
 void ros_log (struct RoSAPpreject *rop, char *event) {
 	int level = LLOG_EXCEPTIONS;

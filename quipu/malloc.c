@@ -832,14 +832,14 @@ calloc(size_t n, size_t size)
 }
 
 #ifndef lint
-FREE_RETURN cfree(char *mem);
+FREE_RETURN cfree(MALLOC_PARAM mem);
 #endif
 
 FREE_RETURN
 #ifdef lint
-x_cfree(char *mem)
+x_cfree(MALLOC_PARAM mem)
 #else
-cfree(char *mem)
+cfree(MALLOC_PARAM mem)
 #endif
 {
 	free(mem);

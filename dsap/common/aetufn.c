@@ -22,7 +22,6 @@
 #include "quipu/bind.h"
 #include "tailor.h"
 #include "quipu/IF-types.h"
-#include "vt.h"
 
 static DNS ufn_interact (
 	DNS dns,
