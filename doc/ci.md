@@ -44,9 +44,17 @@ there, it needs the local machine.
 | --- | --- | --- |
 | Linux, cmake | hosted, native | tier 1 |
 | **NetBSD** x86-64, i386 | **hosted, QEMU** | `cross-platform-actions/action` v1.9.0 |
-| **NetBSD sparc64** | **hosted, QEMU, per commit** -- ~35 min, free now the repo is public `[seen]` | **big-endian**, and the thing this project most needs checked |
+| **NetBSD sparc64** | **hosted, QEMU, per commit** -- ~55 min, free now the repo is public `[seen]` | **big-endian**, and the thing this project most needs checked |
 | **NetBSD vax** | **local**, SIMH -- it did not boot in time when hosted `[seen]` | VAX floating point is **not IEEE 754** |
 | FreeBSD, OpenBSD | hosted, QEMU | same action; free extra cover for the same code paths |
+
+Measured on `0d9ff9d0`, the three jobs that run today: Linux under a minute,
+NetBSD x86-64 two minutes, NetBSD sparc64 **56**. The sparc64 figure above
+said ~35 until that run; it is emulated, so it tracks the size of the tree and
+will keep drifting as directories are wired in. Treat it as the one job worth
+waiting for rather than as a fixed cost, and re-measure it rather than trusting
+this line -- a stale number here is what made a healthy 45-minute run look
+stuck.
 | Solaris 2.x, SunOS 4.x | **local** | no action supports it, and the media is not ours to redistribute |
 | Plan 9 4e | **local, for now** | MIT-licensed and redistributable; what is missing is something to drive it, there being no sshd for the run-steps-in-a-VM pattern to attach to |
 | SPARC, big-endian | **local** | TCG either way; a weekly emulated build is cheaper in wall-clock on hardware we own than in hosted minutes |
