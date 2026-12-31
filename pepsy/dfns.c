@@ -152,7 +152,12 @@ static int hash_val (char *s) {
 int init(void) {
 	int     i;
 
-	for (i = 0; i <= TABLESIZE; i++)
+	/* < and not <=: id_table has TABLESIZE entries, so the original wrote
+	   one past the end of it. Present in ISODE 8.0 and harmless there, but
+	   gcc now reports it as undefined behaviour under
+	   -Waggressive-loop-optimizations and may optimise on the assumption,
+	   which makes a 1992 off-by-one a current one. */
+	for (i = 0; i < TABLESIZE; i++)
 		id_table[i] = NULL;
 }
 #define BUFSIZE		128
