@@ -22,17 +22,25 @@
 
 name: build
 
+# Docs-only pushes are skipped. A run is skipped only when every changed path
+# matches, so a commit touching both history.md and a .c file still builds. If
+# these ever become required status checks on pull requests, note that a skipped
+# check reports nothing at all and a docs-only PR would wait for ever.
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'doc/**', 'LICENSE']
   pull_request:
+    paths-ignore: ['**.md', 'doc/**', 'LICENSE']
 
 permissions:
   contents: read
 
-# A new push supersedes the one before it. The private-repo allowance is 2,000
-# minutes a month and billing rounds each job up to a whole minute, so letting
-# superseded runs finish is money spent to learn nothing.
+# A new push supersedes the one before it. Standard hosted runners are free and
+# unlimited on public repositories, so this is not about money: without this, a
+# superseded sparc64 run would spend half an hour of emulation reporting on a
+# commit nobody is waiting for, and the push that replaced it would get its own
+# answer that much later.
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true

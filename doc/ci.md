@@ -576,6 +576,16 @@ sparc64 reports in roughly half an hour, so the Linux job -- a minute, and
 carrying all four checks -- stays the fast signal, with sparc64 the slow
 confirmation behind it.
 
+Wall-clock is also why `paths-ignore` excludes `**.md`, `doc/**` and
+`LICENSE`. Free minutes make a wasted sparc64 run cheap but not harmless: with
+`cancel-in-progress`, a docs commit followed by a code commit cancels the
+first run, and without the filter the half hour would instead have gone on
+proving that a Markdown file still compiles. A run is skipped only when every
+changed path matches, so a commit touching both a `.md` and a `.c` builds as
+usual. The caveat to remember is that these are not required status checks: if
+they ever become required on pull requests, a skipped check reports nothing
+rather than success, and a docs-only PR would wait indefinitely.
+
 Three things about sparc64 differ from x86-64, none of them guessable from the
 x86-64 setup, all of them in [netbsd.md](netbsd.md):
 
