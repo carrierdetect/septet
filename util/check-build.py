@@ -46,6 +46,7 @@ LIBRARIES = [
 PROGRAMS = [
     'xpepsy', 'xpepy', 'xposy', 'xrosy',   # ASN.1 compilers
     'pepytest', 'pp', 'acsaptest',         # test drivers
+    'psaptest', 'hex2pe', 'dec2pe',        # presentation-element tools
     'tsapd', 'isod', 'isoc', 'isore',      # transport daemon and friends
     'iaed',                                # the same listener, via X.500
     'imisc', 'imiscd',                     # IMISC client and server

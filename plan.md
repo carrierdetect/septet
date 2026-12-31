@@ -1171,10 +1171,17 @@ two are Septet's business.
    linking `tsapd.c` to `iaed.c` and compiling that with `-DIAE`; cmake
    compiles the one source twice instead. Runs as far as the missing tailor
    file, like every other daemon here until the tree installs.
-3. `psap/psaptest`, `psap/hex2pe`, `psap/dec2pe`. Small, and useful to the
-   conformance work: `hex2pe` is twenty lines of `scanf("%02x")` to raw bytes,
-   and piped into `pp` it answers "what does this captured PDU decode to".
-   Note `hex2pe.c` leaves `count` uninitialised in its error path.
+3. `psap/psaptest`, `psap/hex2pe`, `psap/dec2pe` `[seen]`. **Done.** Small,
+   and useful to the conformance work: twenty lines apiece, linking nothing,
+   reading a hex or decimal dump on standard input and writing the bytes, so
+   that `hex2pe < capture.hex | pp -` answers "what does this captured PDU
+   decode to". Verified both ways round against `pepy/test/test1.pe`: the
+   dump back through each tool reproduces the vector byte for byte, and `pp`
+   reads the result. That round trip is now a CI step on both platforms,
+   since the tools would otherwise be built and never run. Left as found:
+   both read `count` in their error message without initialising it, and
+   `dec2pe` reads `%d` into an `unsigned int` -- neither reached on
+   well-formed input, and both ISODE's code rather than the build's.
 4. `psap2-lpp`, with `support/lppd` as its pair. 10 `.c` files. Worth doing
    together: `lppd` is the "lpp listen and dispatch daemon" and Meerkat
    advertises an `lpp` URL scheme, so this is a third surface the two share.
