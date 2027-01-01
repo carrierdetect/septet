@@ -30,11 +30,55 @@ And they are reported, in five different ways:
 | `dish -version` | the ISODE, DSAP and DISH stamps together |
 | `ros.quipu` | **publishes its stamp in the Directory**, `quipu/ds_init.c:113` |
 
-The last one is the one to think about. The DSA writes `quipuversion` into its
-own entry as the `version` attribute, so the number is not cosmetic: it is on
-the wire, and another implementation can read it. A peer reading `quipu 8.0`
-is being told this is ISODE 8.0's QUIPU, which after enough fixes stops being
-true.
+The last one is the one that matters, and it is worth being precise about why,
+because the obvious objection is a good one: **no DUA needs to know what
+software a DSA is running, and X.500 does not ask it to.** The edition is
+declared at bind -- `DirectoryBindArgument` carries
+`versions [1] Versions DEFAULT {v1988}`, and `Versions ::= BIT STRING
+{ v1988(0) }` in `dsap/x500as/das.py:211` -- and capability beyond the edition
+is in the DIT, as `supportedApplicationContext` and object class. That is
+exactly what `quipu_ctx_supported()` reads: DAP only, Internet context, QUIPU
+context. `dish -version` prints the stamps for a person to read and does
+nothing else with them.
+
+QUIPU then sniffs the peer's implementation version anyway, and the sniff is
+load-bearing. `quipu_version_7()` in `quipu/get_dsa_info.c` parses the
+`version` attribute of the *other* DSA's entry, and its answer decides:
+
+| Site | Decision |
+| --- | --- |
+| `shadow.c:74` | whether a master entry is shadowed to that DSA |
+| `find_entry.c:112`, `:136` | whether to chain or look up through it |
+| `ds_read.c:318` | whether a read needs a pseudo-DSA |
+
+always paired with `quipu_ctx_supported() > 2`, so the standards-based test is
+there and this is an extra "and is it a recent enough QUIPU" on top. Which is
+historically reasonable -- QUIPU's replication predates X.525, so there was no
+standard capability bit to ask for -- and it means the number in the stamp is
+part of the interop surface rather than decoration.
+
+The parse is crude: text up to the first space must be exactly `quipu`, and
+`major * 10 + minor` must be at least 68. Run against the real function,
+compiled out of `get_dsa_info.c`:
+
+```
+TRUE    quipu 6.8 #69 (trellis) of Thu Nov 15 ... 1990
+TRUE    quipu 8.0 #1 (ctrl1) of Fri 1 Jan ... 2027
+TRUE    quipu 2027.1 #1 (ctrl1) of Fri 1 Jan ... 2027
+FALSE   quipu(septet) 8.0 #1 (ctrl1) of Fri 1 Jan ... 2027
+FALSE   septet 2027.1 #1 (ctrl1) of Fri 1 Jan ... 2027
+```
+
+So the **number** is free to move, CalVer included, and the **name** is not.
+Marking the fork in that stamp -- by renaming the module or by using
+`version.sh`'s note field -- turns the peer test off with no error, no log
+line and no symptom except a DSA that quietly stops being shadowed to. That
+answers the question this file previously left open: leave it saying `quipu`.
+
+Two things fell out of running it. The function edits the string in place and
+puts it back, so a version string in read-only memory would crash it -- it is
+always `strdup`ed today, at `ds_init.c:113` and `attribute.c:231`, so this is
+a hazard rather than a bug. And nothing tests any of it; see issue #12.
 
 What *was* true in that earlier draft: none of this is Septet's number, no
 program took `-V`, the formats all differ, and the manual pages are dated
@@ -221,10 +265,7 @@ was tested by making one of them disagree.
 - Leave the per-module stamps at 8.0: they name the ISODE module a file came
   from, and carry their own counter, host and date. `-V` is where Septet's
   release belongs.
-- **Still to decide: what the DSA advertises.** `ros.quipu` publishes
-  `quipu 8.0 #N (host) of <date>` into its own Directory entry, where peers
-  read it. Leaving it is a claim to be ISODE 8.0's QUIPU exactly; changing the
-  number invents a QUIPU release nobody has heard of. `util/version.sh` has a
-  note field, inserted straight after the module name, which could make it
-  `quipu(septet) 8.0 #N` and keep both facts -- but it changes what goes out on
-  the wire, so it is not a decision to take in passing.
+- **The DSA's stamp keeps the name `quipu`.** It goes into the Directory where
+  peers read it, and `quipu_version_7()` requires that exact word before it
+  will shadow to, or chain through, another DSA. The number may change; the
+  name may not. Measured, not assumed -- see above.

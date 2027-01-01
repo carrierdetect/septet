@@ -39,6 +39,28 @@ add_executable(quipu
 	oper_preject.c oper_ureject.c pseudo.c shadow.c turbo_disk.c
 	turbo_debug.c turbo_search.c checkacl.c malloc.c)
 
+# This stamp goes on the wire, which no other one does. ds_init.c:113 writes
+# quipuversion into the DSA's own Directory entry as the version attribute, so
+# a peer reads it -- and quipu_version_7() in get_dsa_info.c parses a peer's
+# copy to decide whether to shadow to it (shadow.c:74), whether to chain or
+# look up through it (find_entry.c:112 and :136) and whether a read needs a
+# pseudo-DSA (ds_read.c:318).
+#
+# The parse is atoi-crude: it takes the text up to the first space, requires it
+# to be exactly "quipu", and wants major*10+minor >= 68. Run against the real
+# function, compiled out of this file:
+#
+#   TRUE    quipu 6.8 #69 (trellis) of Thu Nov 15 ... 1990
+#   TRUE    quipu 8.0 #1 (ctrl1) of Fri 1 Jan ... 2027
+#   TRUE    quipu 2027.1 #1 (ctrl1) of Fri 1 Jan ... 2027
+#   FALSE   quipu(septet) 8.0 #1 (ctrl1) of Fri 1 Jan ... 2027
+#   FALSE   septet 2027.1 #1 (ctrl1) of Fri 1 Jan ... 2027
+#
+# So the number here is free to change -- CalVer included -- and the name is
+# not. Renaming the module in this stamp, or using version.sh's note field to
+# mark the fork, turns the peer test off silently: no error, no log line, just
+# a DSA that stops being shadowed to. Leave it saying "quipu". See
+# doc/versioning.md.
 septet_version_stamp(quipu stamp)
 target_sources(quipu PRIVATE "${stamp}")
 
