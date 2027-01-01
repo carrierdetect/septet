@@ -167,6 +167,16 @@ carries on. For a build run out of a scratch prefix, either point
 `-DSEPTET_LOGPATH=` somewhere writable or set `logpath:` in a tailor file of
 your own.
 
+To turn a layer up for one program without touching `/etc/septet`, write a
+per-user tailor file: `isodetailor()` reads `$HOME/.<program>_tailor` after the
+system one, for programs and not for daemons (`ftam2/ftam.c:305` passes
+`wantuser` 1, `ftam2/ftamd.c:48` passes 0).
+
+```shell
+printf 'addrlevel:\tall\naddrfile:\t-\n' > ~/.ftam_tailor
+ftam                                          # now dumps the community table
+```
+
 The libraries log at `fatal exceptions` to one file per layer --
 `/var/log/septet/tsap.log` and so on -- which is what the installed
 `/etc/septet/isotailor` sets. ISODE shipped that file set to `all` for every

@@ -177,22 +177,39 @@ jobs:
       # table at all -- isodocuments.
       #
       # The check is for the absence of the failure messages, not for silence.
-      # An earlier version of this step asserted that ftam printed nothing and
-      # failed the build, because a *successful* tailoring run is not quiet:
-      # the installed isotailor turns on address tracing, so ftam dumps the
-      # macros and communities it just read. That dump is the evidence the
-      # tables were found. Hence both halves below -- no failure markers, and
-      # the community table demonstrably parsed.
+      # Two halves, and the order matters. The installed isotailor is quiet
+      # now -- fatal and exceptions only -- so a successful tailoring run
+      # prints nothing at all, and "printed nothing" is the same evidence as
+      # "never ran". The trace is turned on for one program instead, through
+      # the per-user tailor file isodetailor() reads from $HOME, which is the
+      # documented way to do it and is itself worth exercising.
+      #
+      # An earlier version of this step had it the other way round: it grepped
+      # the community dump out of the default output, because ISODE's isotailor
+      # turned address tracing on for everything. Quietening that file broke
+      # the step, which is the right failure -- the check was resting on a
+      # debugging default nobody should have been shipping.
       #
       # Each missing table is its own message and the exit status is 0 either
       # way, so grep is what decides, not $?.
       #
       # Only ftam: ftamd and both gateways are daemons, and isodetailor reads
-      # the per-user tailor file for programs and not for those.
+      # the per-user tailor file for programs (ftam2/ftam.c:305, wantuser 1)
+      # and not for those (ftam2/ftamd.c:48, wantuser 0).
       - name: Start the FTAM user agent
         run: |
           set -e
+          quiet=$(ftam </dev/null 2>&1 || true)
+          if [ -n "$quiet" ]; then
+                  echo "ftam said something with logging at fatal+exceptions:"
+                  printf '%s\n' "$quiet" | sed 's/^/  /'
+                  exit 1
+          fi
+          echo "ftam: quiet by default"
+
+          printf 'addrlevel:\tall\naddrfile:\t-\n' > "$HOME/.ftam_tailor"
           out=$(ftam </dev/null 2>&1 || true)
+          rm -f "$HOME/.ftam_tailor"
           printf '%s\n' "$out" | sed 's/^/  /'
           for bad in 'internal error for community' \
                      'has no support for' \
@@ -207,7 +224,7 @@ jobs:
                   echo "ftam did not parse the community table"
                   exit 1
           }
-          echo "ftam: tables loaded"
+          echo "ftam: tables loaded, and the per-user tailor file is read"
 
       # The first time this probe has run against tier 1. It is deliberately
       # not ISODE code -- TPKT framing and the Connection Request written from
