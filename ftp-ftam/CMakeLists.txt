@@ -61,3 +61,5 @@ target_link_libraries(ftpd-ftam PRIVATE ftam isode m)
 # side, and in. is the inetd convention for such a service.
 install(PROGRAMS "$<TARGET_FILE:ftpd-ftam>"
 	DESTINATION "${CMAKE_INSTALL_SBINDIR}" RENAME in.ftpd-ftam)
+
+septet_man(ftpd-ftam.8c)

@@ -41,3 +41,5 @@ target_link_libraries(ftamd-ftp PRIVATE ftam isode m)
 # ftam-ftp/Makefile:56
 install(PROGRAMS "$<TARGET_FILE:ftamd-ftp>"
 	DESTINATION "${CMAKE_INSTALL_SBINDIR}" RENAME iso.ftam-ftp)
+
+septet_man(ftamd-ftp.8c)

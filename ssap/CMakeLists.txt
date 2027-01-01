@@ -18,3 +18,5 @@ septet_library(ssap
 		ssapabort.c ssapreport.c
 		ssaprelease1.c ssaprelease2.c
 		ssapwrite.c ssapactchk.c ssapselect.c ssaplose.c)
+
+septet_man(libssap.3n)

@@ -92,3 +92,5 @@ add_dependencies(rosy rosy_pepsy)
 
 install(PROGRAMS "$<TARGET_FILE:xrosy>"
 	DESTINATION "${CMAKE_INSTALL_BINDIR}" RENAME rosy)
+
+septet_man(rosy.1 librosy.3n)

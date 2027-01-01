@@ -77,3 +77,5 @@ set_source_files_properties(
 	"${PROJECT_SOURCE_DIR}/tsap/tsaplisten.c"
 	"${PROJECT_SOURCE_DIR}/acsap/acsapstub.c"
 	PROPERTIES COMPILE_DEFINITIONS LPP)
+
+septet_man(libpsap2-lpp.3n)

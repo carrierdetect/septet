@@ -54,3 +54,18 @@ target_include_directories(ftam PUBLIC "${CMAKE_CURRENT_BINARY_DIR}")
 # because getisodocumentbyentry finds no table to read. Found by running
 # xftam rather than by reading the Makefile.
 install(FILES isodocuments DESTINATION "${SEPTET_ETCDIR}")
+
+# The three modules' compiled interfaces and C structures, in the directory
+# the installed xpepsy searches -- so that somebody's own ASN.1 can say
+# "IMPORTS ... FROM FTAM" the way ftam2 and the gateways do. ISODE installs
+# the same six from ftam/Makefile's HEADERS.
+install(FILES
+		"${CMAKE_CURRENT_BINARY_DIR}/CONT.ph"
+		"${CMAKE_CURRENT_BINARY_DIR}/CONT-types.h"
+		"${CMAKE_CURRENT_BINARY_DIR}/FADU.ph"
+		"${CMAKE_CURRENT_BINARY_DIR}/FADU-types.h"
+		"${CMAKE_CURRENT_BINARY_DIR}/FTAM.ph"
+		"${CMAKE_CURRENT_BINARY_DIR}/FTAM-types.h"
+	DESTINATION "${SEPTET_PEPSYDIR}")
+
+septet_man(libftam.3n isodocuments.5)

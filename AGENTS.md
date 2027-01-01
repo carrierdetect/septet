@@ -134,6 +134,19 @@ is conditional on the notice being retained **in each module**, so a file that
 loses it is a file we may no longer redistribute. It has happened once already:
 see the checker's own docstring.
 
+Two more need something built first, and CI runs both:
+
+| Check | Catches |
+| --- | --- |
+| `python3 util/check-build.py build` | a target that has quietly stopped being built |
+| `sh util/check-install.sh <prefix>` | an install that is incomplete, or complete and unusable |
+
+The second compiles, links and runs `tests/install/consumer.c` against the
+given prefix and then has the installed `pepsy` compile an ASN.1 module it has
+never seen, because an inventory of files cannot tell whether a header can
+actually be reached. It is shell rather than Python so that the NetBSD guest,
+which has no python3, can run it too.
+
 ## Traps
 
 `*.py` under `pepy/`, `vt/` and `dsap/` are PEPY ASN.1 compiler inputs, **not

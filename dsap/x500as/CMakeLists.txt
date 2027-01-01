@@ -137,3 +137,36 @@ target_include_directories(x500as PUBLIC
 	"${CMAKE_CURRENT_SOURCE_DIR}"
 	"${CMAKE_CURRENT_BINARY_DIR}"
 	"${PROJECT_BINARY_DIR}/h")
+
+# ---------------------------------------------------------------------------
+# Install
+# ---------------------------------------------------------------------------
+#
+# The eight modules' compiled interfaces and C structures, where the installed
+# xpepsy searches. h/quipu/syntaxes.h reaches for exactly this directory when
+# PEPYPATH is not defined, which is the case for anything built outside this
+# tree: <isode/pepsy/IF-types.h> and four more.
+#
+# The six hand-written -cdefs.h go with them, and have to: each generated
+# header ends with #include "<module>-cdefs.h", resolved against its own
+# directory, so a pepsy directory without them is a pepsy directory whose
+# headers do not compile. ISODE's x500as/Makefile installs the same fourteen
+# files for the same reason.
+#
+# These six also exist, byte for byte, as h/quipu/*-cdefs.h -- two maintained
+# copies since 1992, where they were two RCS directories holding the same
+# file. h/ installs its copies of everything else in h/quipu but not these,
+# so that the installed tree has one of each. See issue #11.
+set(x500as_install_headers "")
+foreach(entry IN LISTS SEPTET_X500AS_MODULES)
+	string(REPLACE "|" ";" fields "${entry}")
+	list(GET fields 0 base)
+	list(APPEND x500as_install_headers
+		"${CMAKE_CURRENT_BINARY_DIR}/${base}.ph"
+		"${CMAKE_CURRENT_BINARY_DIR}/${base}-types.h")
+endforeach()
+
+install(FILES ${x500as_install_headers}
+		af-cdefs.h das-cdefs.h do-cdefs.h
+		if-cdefs.h nrs-cdefs.h qu-cdefs.h
+	DESTINATION "${SEPTET_PEPSYDIR}")

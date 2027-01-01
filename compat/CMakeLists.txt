@@ -38,3 +38,9 @@ septet_library(compat
 # rule for the same reason.
 set_source_files_properties(tailor.c PROPERTIES COMPILE_DEFINITIONS
 	"BINPATH=\"${SEPTET_BINPATH}\";SBINPATH=\"${SEPTET_SBINPATH}\";ETCPATH=\"${SEPTET_ETCPATH}\";LOGPATH=\"${SEPTET_LOGPATH}\"")
+
+# libicompat(3), which is ISODE's name for this library: its makefile builds
+# libicompat.a where cmake builds libcompat.a, the target being named for the
+# directory as every other module's is. The page keeps ISODE's name, since
+# that is what the manual set and the other pages call it.
+septet_man(libicompat.3)

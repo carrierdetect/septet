@@ -59,3 +59,26 @@ target_include_directories(acsaptest PRIVATE
 	"${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(acsaptest PRIVATE
 	acsap pepy pepsy psap tsap compat m)
+
+# ACS, the ACSE abstract syntax, goes into the installed pepsy directory
+# although ISODE installs no generated header from here at all. It has to:
+# <isode/fpkt.h> is a public header, it includes the generated FTAM-types.h,
+# and FTAM-types.h ends with #include "ACS-types.h" -- resolved against its
+# own directory, which is why one directory holding all of them works and why
+# leaving this pair out left FTAM's headers uncompilable outside the tree.
+# Measured by compiling tests/install/consumer.c against a staged install,
+# which is what util/check-install.sh does.
+#
+# OACS, DSE and DASE are not installed. Nothing in the public headers reaches
+# them, and an ASN.1 module importing FROM them is a module for the 1984
+# ACSE, the directory-service stub or its daemon -- none of which this tree
+# builds a responder for.
+install(FILES
+		"${CMAKE_CURRENT_BINARY_DIR}/ACS.ph"
+		"${CMAKE_CURRENT_BINARY_DIR}/ACS-types.h"
+	DESTINATION "${SEPTET_PEPSYDIR}")
+
+# acsap/dased.8c is left out: dased, the DSE daemon, is not built here. It
+# belongs with the directory-service lookup that acsapaddr.c reaches for when
+# ns_enabled is set, which is the same machinery issue #10 traces.
+septet_man(libacsap.3n)

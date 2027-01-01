@@ -33,3 +33,5 @@ septet_library(psap2
 		psaplose.c
 		"${CMAKE_CURRENT_BINARY_DIR}/PS_tables.c"
 		"${CMAKE_CURRENT_BINARY_DIR}/PS-types.h")
+
+septet_man(libpsap2.3n)

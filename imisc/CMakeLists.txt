@@ -76,3 +76,5 @@ endforeach()
 # directly.
 install(TARGETS imisc
 	RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+
+septet_man(imisc.1c imiscd.8c)

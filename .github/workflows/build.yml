@@ -160,6 +160,17 @@ jobs:
           sudo cmake --install build
           ls /usr/local/etc/isode/
 
+      # The other half of the install rules. check-build.py says the build
+      # produced everything; this says the install put it where a stranger can
+      # use it, and then proves it by compiling, linking and running a program
+      # from outside the tree against it -- and by having the installed pepsy
+      # compile an ASN.1 module it has never seen.
+      #
+      # Shell and not Python, so that the NetBSD job can run the same check:
+      # that image has no python3.
+      - name: Check the install is usable
+        run: sh util/check-install.sh /usr/local
+
       # Does the FTAM user agent come up against the installed tables? It
       # reads isoentities, isobjects, isoservices and -- the one easy to
       # forget, since ftam/ is the only library directory that installs a
@@ -413,6 +424,17 @@ jobs:
           set -e
           sudo cmake --install build
           ls /usr/local/etc/isode/
+
+      # The other half of the install rules. check-build.py says the build
+      # produced everything; this says the install put it where a stranger can
+      # use it, and then proves it by compiling, linking and running a program
+      # from outside the tree against it -- and by having the installed pepsy
+      # compile an ASN.1 module it has never seen.
+      #
+      # Shell and not Python, so that the NetBSD job can run the same check:
+      # that image has no python3.
+      - name: Check the install is usable
+        run: sh util/check-install.sh /usr/local
 
       # Started but not probed: this image has no python3 at all, and pulling
       # one in through pkgin to run one script is not worth the minutes on an

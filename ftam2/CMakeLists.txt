@@ -77,3 +77,5 @@ install(PROGRAMS "$<TARGET_FILE:ftamd>"
 	DESTINATION "${CMAKE_INSTALL_SBINDIR}" RENAME iso.ftam)
 install(PROGRAMS "$<TARGET_FILE:xftam>"
 	DESTINATION "${CMAKE_INSTALL_BINDIR}" RENAME ftam)
+
+septet_man(ftam.1c ftamd.8c ftamusers.5)

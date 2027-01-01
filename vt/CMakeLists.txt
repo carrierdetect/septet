@@ -68,3 +68,5 @@ install(PROGRAMS "$<TARGET_FILE:vtd>"
 	DESTINATION "${CMAKE_INSTALL_SBINDIR}" RENAME iso.vt)
 install(PROGRAMS "$<TARGET_FILE:xvt>"
 	DESTINATION "${CMAKE_INSTALL_BINDIR}" RENAME vt)
+
+septet_man(vt.1c vtd.8c)

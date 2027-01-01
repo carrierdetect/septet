@@ -23,3 +23,5 @@ septet_library(rtsap
 		rt2ssreleas1.c rt2ssreleas2.c rt2ss.c
 		"${CMAKE_CURRENT_BINARY_DIR}/RTS_tables.c"
 		"${CMAKE_CURRENT_BINARY_DIR}/RTS-types.h")
+
+septet_man(librtsap.3n)

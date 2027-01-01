@@ -17,3 +17,5 @@ septet_library(tsap
 		tsaplisten.c tsapmgmt.c tsapmisc.c
 		tp0ts.c ts2tcp.c ts2x25.c
 		ts2bsd.c ts2sunlink.c ts2tli.c ts2xti.c)
+
+septet_man(libtsap.3n)

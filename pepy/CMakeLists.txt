@@ -178,3 +178,13 @@ install(PROGRAMS "$<TARGET_FILE:xpepy>"
 	DESTINATION "${CMAKE_INSTALL_BINDIR}" RENAME pepy)
 install(PROGRAMS "$<TARGET_FILE:xposy>"
 	DESTINATION "${CMAKE_INSTALL_BINDIR}" RENAME posy)
+
+# pepy's own UNIV, which is posy's rendering of the same module and a
+# different file from pepsy's of the same name -- hence a directory of its
+# own, which is what PEPYPATH names above.
+install(FILES
+		"${CMAKE_CURRENT_BINARY_DIR}/UNIV.ph"
+		"${CMAKE_CURRENT_BINARY_DIR}/UNIV-types.h"
+	DESTINATION "${SEPTET_PEPYDIR}")
+
+septet_man(pepy.1 posy.1 libpepy.3)

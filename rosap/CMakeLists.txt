@@ -23,3 +23,5 @@ septet_library(rosap
 		ro2ssreleas1.c ro2ssreleas2.c ro2ss.c ro2ssthorn.c
 		"${CMAKE_CURRENT_BINARY_DIR}/ROS_tables.c"
 		"${CMAKE_CURRENT_BINARY_DIR}/ROS-types.h")
+
+septet_man(librosap.3n)

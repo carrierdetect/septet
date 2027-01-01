@@ -11,7 +11,19 @@
  */
 
 
+/* The same two-branch include that pepsy writes into its own output and that
+ * h/quipu/syntaxes.h carries: FTAM-types.h is generated, and it sits beside
+ * the ASN.1 while the tree is being built and in the installed pepsy
+ * directory afterwards. Every source in ftam/ that includes this file is
+ * compiled with -DPEPYPATH, as ISODE's Makefile and ftam/CMakeLists.txt both
+ * arrange; nothing outside the tree has it, and nothing outside the tree can
+ * find a header in a build directory either.
+ */
+#ifdef	PEPYPATH
 #include "FTAM-types.h"
+#else
+#include <isode/pepsy/FTAM-types.h>
+#endif
 
 #ifndef	_FTAM_
 #include "ftam.h"		/* definitions for FS-USERs */

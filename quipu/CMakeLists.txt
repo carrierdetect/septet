@@ -68,3 +68,5 @@ install(PROGRAMS "$<TARGET_FILE:quipu>"
 
 install(FILES quiputailor
 	DESTINATION "${SEPTET_ETCDIR}")
+
+septet_man(quipu.8c quiputailor.5)

@@ -28,3 +28,5 @@ target_link_libraries(xdish PRIVATE dish dsap isode m)
 # The target is xdish with OUTPUT_NAME dish, so no rename is needed here.
 install(TARGETS xdish
 	RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+
+septet_man(dish.1c)

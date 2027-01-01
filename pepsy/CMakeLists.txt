@@ -135,3 +135,16 @@ target_include_directories(pepsy PUBLIC "${CMAKE_CURRENT_BINARY_DIR}")
 # the x name, as the build directory shows, and the rename happens on install.
 install(PROGRAMS "$<TARGET_FILE:xpepsy>"
 	DESTINATION "${CMAKE_INSTALL_BINDIR}" RENAME pepsy)
+
+# UNIV.ph and UNIV-types.h go where the installed xpepsy will look for them:
+# the directory compiled in as PEPSYPATH above. The .ph is the module's
+# compiled interface -- read_ph_file() in pepsy.c opens <module>.ph along that
+# path when a module being compiled says "IMPORTS ... FROM UNIV", rather than
+# reading the ASN.1 again. Without it an installed compiler can only compile
+# modules that import nothing, which is almost none of them.
+install(FILES
+		"${CMAKE_CURRENT_BINARY_DIR}/UNIV.ph"
+		"${CMAKE_CURRENT_BINARY_DIR}/UNIV-types.h"
+	DESTINATION "${SEPTET_PEPSYDIR}")
+
+septet_man(pepsy.1 libpepsy.3)

@@ -220,3 +220,12 @@ install(FILES
 # Making it link would mean giving acsapaddr.c a way to omit the DSE path,
 # which is new code rather than a port, so it waits for a decision rather
 # than being invented here. libpsap2-lpp.a itself builds and is checked.
+
+# The programs above, and the seven pages describing the tables they read.
+# support/lppd.8c is the one page in this directory that is left out, because
+# lppd is not built -- see the note above and issue #10.
+septet_man(
+	isoc.1c
+	iaed.8c isod.8c isore.8c tsapd.8c
+	isoaliases.5 isobjects.5 isoentities.5 isomacros.5
+	isonsapsnpa.5 isoservices.5 isotailor.5)

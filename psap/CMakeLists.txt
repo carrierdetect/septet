@@ -61,3 +61,5 @@ foreach(tool hex2pe dec2pe)
 	add_executable(${tool} ${tool}.c)
 	target_link_libraries(${tool} PRIVATE septet_common)
 endforeach()
+
+septet_man(libpsap.3)

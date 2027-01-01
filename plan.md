@@ -1078,12 +1078,15 @@ is the price of a check that cannot be done from a snapshot -- nothing can
 tell that a file has lost something without the version that had it.
 
 `[open]` Still missing from phase 6, in the order they are worth doing:
-packaging; the container, which still has no runtime here to verify against;
-and the directories cmake does not build, whose order is settled in 6c.
+packaging; and the container, which still has no runtime here to verify
+against.
 
-Two items are off that list. NetBSD on the same action is done, in 6b. The
-install target is done, in 6d, and with it the thing it was wanted for:
-`tests/cotp_probe.py` has now run against tier 1 and been answered.
+Three items are off that list. NetBSD on the same action is done, in 6b. The
+install target is done -- the programs and tables in 6d, the headers,
+libraries and manual pages in 6e -- and with it the thing it was wanted for:
+`tests/cotp_probe.py` has now run against tier 1 and been answered. And the
+directories cmake does not build, whose order was settled in 6c, are down to
+one: `snmp`, parked behind issue #2.
 
 #### 6b — NetBSD, verified locally first `[seen]`
 
@@ -1270,8 +1273,7 @@ rather than run directly, and the `pepytest`, `pp` and `acsaptest` drivers.
 Nor `unittests`. `dsap`'s makefile also installs `ufnrc` and `ufnrc.old`,
 which are not in this tree -- noted rather than invented.
 
-Still to do here: headers and libraries, so that something outside the tree
-can build against it, and the man pages. Neither is needed to run anything.
+The headers, libraries and manual pages followed in 6e.
 
 What it was wanted for, and the reason it came before the remaining
 directories: **`tests/cotp_probe.py` has now run against tier 1 and been
@@ -1297,6 +1299,69 @@ Also outstanding inside directories cmake does cover: `acsap/dased`
 `pepsy/pep` (waiting on three more ASN.1 modules), `pepy`'s `bigpepytest`,
 `hello_world`, `mpp` and `salary`, `dirent/testdir`, `quipu`'s `malloc-test`,
 `qmalloc-test` and `testedb`, and `dsap/common`'s `test` and `testavl`.
+
+#### 6e -- headers, libraries and manual pages `[seen]`
+
+**Done.** The rest of the install: 36 headers plus the X.500 ones into
+`include/isode`, the generated ASN.1 interfaces into `include/isode/pepsy`
+and `include/isode/pepy`, 22 archives into `lib`, and 42 manual pages.
+
+The header list is ISODE's own `HEADERS` from `h/Makefile`, with `demsa.h`
+and `demsb.h` left out because ISODE marks them "don't install by default",
+and `pepdefs.h`'s two Wildboar successors left out because `pepdefs.h` was
+not installed either. What is *not* carried over is ISODE's rewriting of
+every quoted include into an absolute path as it copied; the headers install
+byte-identical to the ones in the tree, and a quoted include resolves against
+the including file's own directory.
+
+The manual pages lose the BSD section letter on the way in -- `ftam.1c`
+becomes `ftam.1` -- because no man in tier 1 searches `man1c`. They keep
+their stems rather than taking the installed program's name: `ftamd.8c` is
+`.TH FTAMD 8C` and every cross-reference in the other pages points at
+`ftamd(8)`, while the binary it documents installs as `iso.ftam` because that
+is the name `isod` execs it under. `dirent`'s three are deliberately not
+installed: they document Doug Gwyn's 1986 replacements for `readdir(3)` and
+`getdents(2)`, which on a tier 1 platform are not even compiled, and
+installing them would shadow the system's own pages of those names.
+
+**An inventory cannot check this.** Everything above could be present and
+still unusable, so the check is a program that is not part of the tree:
+`tests/install/consumer.c` includes the headers as an outside user must,
+calls into the archives, and `util/check-install.sh` compiles, links and runs
+it against a given prefix -- then has the installed `pepsy` compile
+`tests/install/probe.py`, an ASN.1 module it has never seen, and compiles
+what comes out. Shell and not Python, unlike the other four checks, so that
+the NetBSD guest can run it too. CI runs it on both platforms.
+
+Three things it found, none of which an inventory would have:
+
+- **`<isode/fpkt.h>` could not be included from outside.** It opens with
+  `#include "FTAM-types.h"`, which is generated. Given the two-branch
+  spelling Wildboar already uses in `h/quipu/syntaxes.h`, so the installed
+  copy reaches `<isode/pepsy/FTAM-types.h>`; every source in `ftam/` that
+  includes it is compiled with `-DPEPYPATH` and takes the other branch.
+- **`FTAM-types.h` ends with `#include "ACS-types.h"`**, which ISODE installs
+  nowhere. `acsap`'s `ACS` pair now installs into the pepsy directory, where
+  that quoted include resolves beside it. ISODE's own installed FTAM headers
+  therefore could not have compiled either.
+- **A consumer needs two include paths**, `$prefix/include` and
+  `$prefix/include/isode`, the second because the installed headers include
+  each other by quoted name and `include/isode/quipu/util.h` says
+  `#include "manifest.h"`. A packaged Septet should ship a pkg-config file
+  carrying both so that nobody has to know this. That is packaging's.
+
+And one the check found on the platform it was carried to: `GNUInstallDirs`
+gives `share/man` on Linux and `man` on NetBSD, per `hier(7)`. The script
+looks for both.
+
+Also recorded from this work, as [#11](https://github.com/carrierdetect/septet/issues/11):
+`h/quipu/*-cdefs.h` and `dsap/x500as/*-cdefs.h` are the same six files kept
+twice since 1992, and one pair has already drifted. The install ships one of
+each.
+
+`[open]` Remaining in phase 6: packaging, where a pkg-config file and the
+name question both belong; the container ([#8](https://github.com/carrierdetect/septet/issues/8));
+and `snmp`, parked behind [#2](https://github.com/carrierdetect/septet/issues/2).
 
 ### Running throughout
 

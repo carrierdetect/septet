@@ -13,3 +13,10 @@ septet_library(dirent
 	SOURCES
 		closedir.c getdents.c opendir.c readdir.c rewinddir.c
 		seekdir.c telldir.c getcwd.c scandir.c)
+
+# No manual pages from here, although three are in the directory. They
+# document Doug Gwyn's replacements -- directory(3c), dirent(4) and
+# getdents(2) -- and on a tier 1 platform GETDENTS is set, so none of that
+# code is compiled and the system's own pages of those names are the true
+# ones. Installing ISODE's would put a 1986 page for readdir(3) and for the
+# getdents(2) system call where a reader looking up either would find it.
