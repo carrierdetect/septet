@@ -14,7 +14,7 @@ One `cmake --install` puts down, under the prefix:
 | `include/isode/` | 36 headers, plus `quipu/`, `pepsy/` and `pepy/` |
 | `bin/` | 9 programs: 4 ASN.1 compilers, 5 user agents |
 | `sbin/` | 14: two listeners, six `isod` names, the responders and gateways, the DSA |
-| `etc/isode/` | 12 tailor files and tables |
+| `etc/septet/` | 12 tailor files and tables |
 | `share/man/` | 42 pages |
 | `lib/systemd/system/` | 5 units, or `share/examples/rc.d/` on the BSDs |
 
@@ -29,7 +29,7 @@ an ABI the fork would then have to keep.
 
 | package | arch | contents | depends on |
 | --- | --- | --- | --- |
-| `septet-common` | all | `etc/isode/*` — the tailor files, the five tables, the OID tables; `man5`; `doc/running.md` | — |
+| `septet-common` | all | `etc/septet/*` — the tailor files, the five tables, the OID tables; `man5`; `doc/running.md` | — |
 | `septet` | any | `tsapd`, the six `isod` names, `isore`, `isoc`, `imisc`, `ros.imisc`; `septet-tsapd.service` | `septet-common` |
 | `septet-iaed` | any | `iaed`, `septet-iaed.service` | `septet-common` |
 | `septet-ftam` | any | `iso.ftam`, `ftam`, `isodocuments` | `septet-common`, `septet \| septet-iaed` |
@@ -85,27 +85,40 @@ are out of scope. The nine manual PDFs are ISODE's, and carry its licence like
 everything else here, which is worth a second look before `septet-doc` is
 uploaded anywhere.
 
+## Which name goes where
+
+Settled, and the rule the rest of the tree follows: **what an administrator
+sees is named for the fork, and what a compiler sees is not.**
+
+| Septet | ISODE |
+| --- | --- |
+| `/etc/septet/` | the files in it: `isotailor`, `isoservices`, `isoentities`, ... |
+| `/var/log/septet/` | the files in it: `tsapd.log`, `tsap.log`, ... |
+| `share/doc/septet/` | `include/isode/`, and every `#include <isode/psap.h>` |
+| the package names | `libisode.a` and the other archives |
+
+Renaming the second column would mean renaming the internals, and every
+include line with them, for no gain to anyone. The first column is what
+somebody has to type, look for in `/etc`, or read in a package list, and
+"isode" there would be claiming a name this project does not own.
+
+`/usr/local/etc/septet/` in the hand-built configs, to match. `config/mips.make`
+and the other 1992 platform files keep ISODE's paths: they are museum pieces,
+not tiers anybody builds.
+
 ## Things to settle before any of it is built
 
-- **`/etc/isode`, not `/etc/septet`.** `compat/tailor.c` compiles the path in,
-  and every file in it is named `iso*`. Changing it is possible and would have
-  to be done in the one place; keeping it matches the manual set and thirty
-  years of other people's notes.
-- **The shipped tailor files are ISODE's 1992 examples.** `quiputailor` names
-  a DSA at UCL; `dsaptailor` names the same machine; `isotailor` turns on
-  tracing for every layer. As conffiles they would be wrong on the first boot
-  and wrong again after every upgrade. `septet-common` should ship an
-  `isotailor` with tracing off, and `septet-dsa` a `quiputailor` template with
-  a local `mydsaname` and `treedir`, with ISODE's originals kept under
-  `share/doc/septet/examples/`.
-- **The log path.** `SEPTET_LOGPATH` still defaults to `/tmp/isodelog/`, which
-  is ISODE's default and wrong for a package: world-writable, cleared at boot.
-  A package build should configure `-DSEPTET_LOGPATH=/var/log/septet/`. The
-  default stays as it is so that a tier 1 build matches a tier 2 one.
 - **Version numbering.** Every module still reports 8.0, and the cmake project
   says 8.0.0, which is ISODE's number and not Septet's. A package needs a
   version of its own, and `8.0.0+septet1` or similar would say plainly what it
-  is.
+  is. Open: see the versioning note at the end.
+- **`quiputailor` and `dsaptailor` are still ISODE's 1992 examples**, naming a
+  DSA at UCL. `isotailor` has been dealt with -- it shipped set to `all` for
+  every layer, pointed at the terminal, and is now a working default -- but the
+  DSA's two are templates a site must edit, and as conffiles they would be
+  wrong on the first boot and wrong again after every upgrade. `septet-dsa`
+  should ship a `quiputailor` with a local `mydsaname` and `treedir`, with
+  ISODE's originals under `share/doc/septet/examples/`.
 - **The DSA's default password.** `docker/run.sh` seeds an entry whose
   password is `asdf`, in the clear in the script (#8). Nothing like that may
   reach a package.

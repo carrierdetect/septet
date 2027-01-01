@@ -46,7 +46,14 @@ Conflicts=septet-iaed.service
 
 [Service]
 Type=exec
-ExecStartPre=/bin/mkdir -p @SEPTET_LOGDIR@
+# LogsDirectory=septet would be the idiomatic directive, and would set the
+# mode and ownership itself, but it can only name a directory under /var/log.
+# The log path is a build option here -- SEPTET_LOGPATH, /var/log/septet by
+# default -- so the unit creates whatever that was set to instead. 0750
+# because ISODE creates the log files themselves 0666 (compat/logger.c opens
+# with its own umask dance), which leaves the directory as the only thing
+# keeping a local user out of them.
+ExecStartPre=/bin/mkdir -p -m 0750 @SEPTET_LOGDIR@
 ExecStart=@SEPTET_SBINPATH@tsapd -f
 Restart=on-failure
 RestartSec=5

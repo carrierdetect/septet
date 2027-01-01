@@ -14,8 +14,10 @@ HDIR	=	$(TOPDIR)h/
 UTILDIR	=	$(TOPDIR)util/
 BINDIR	=	/usr/local/bin/
 SBINDIR	=	/usr/local/sbin/
-ETCDIR	=	/usr/local/etc/isode/
-LOGDIR	=	/usr/tmp/isode
+ETCDIR	=	/usr/local/etc/septet/
+# Was /usr/tmp/isode, with no trailing slash -- _isodefile() joins with a bare
+# sprintf("%s%s"), so that spelling wrote /usr/tmp/isodetsapd.log.
+LOGDIR	=	/var/log/septet/
 INCDIRM	=	/usr/local/include/isode
 INCDIR	=	$(INCDIRM)/
 PEPYDIRM=	$(INCDIR)pepy

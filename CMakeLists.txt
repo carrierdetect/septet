@@ -81,7 +81,13 @@ include(GNUInstallDirs)
 
 set(SEPTET_BINPATH  "${CMAKE_INSTALL_FULL_BINDIR}/")
 set(SEPTET_SBINPATH "${CMAKE_INSTALL_FULL_SBINDIR}/")
-set(SEPTET_ETCPATH  "${CMAKE_INSTALL_FULL_SYSCONFDIR}/isode/")
+# septet, not isode, and this is the line that draws the distinction the rest
+# of the tree follows: what a system administrator sees is named for the fork,
+# and what a compiler sees is not. So /etc/septet and /var/log/septet, but
+# include/isode, libisode.a, and isotailor, isoservices and isoentities keeping
+# their names inside the directory -- renaming those would be renaming the
+# internals, and every #include <isode/psap.h> with them.
+set(SEPTET_ETCPATH  "${CMAKE_INSTALL_FULL_SYSCONFDIR}/septet/")
 
 # The same directory again, relative to the prefix, for install(DESTINATION).
 # Two spellings of one place, and both are needed: the absolute one above is
@@ -90,7 +96,7 @@ set(SEPTET_ETCPATH  "${CMAKE_INSTALL_FULL_SYSCONFDIR}/isode/")
 # DESTDIR can be re-pointed -- for a staged package build, or for testing an
 # install without writing to /usr/local. Set from the same variable, so they
 # cannot drift.
-set(SEPTET_ETCDIR "${CMAKE_INSTALL_SYSCONFDIR}/isode")
+set(SEPTET_ETCDIR "${CMAKE_INSTALL_SYSCONFDIR}/septet")
 
 # Where the ASN.1 compilers look for the headers they have generated before.
 # pepsy and pepy each compile one of these in as a fallback search path and
@@ -115,13 +121,21 @@ set(SEPTET_PEPYDIR  "${SEPTET_INCDIR}/pepy")
 set(SEPTET_DOCDIRM "${CMAKE_INSTALL_FULL_DATAROOTDIR}/doc/septet")
 set(SEPTET_DOCDIR  "${CMAKE_INSTALL_DATAROOTDIR}/doc/septet")
 
-# ISODE logs under /tmp by default and config/linux.make keeps that. It is the
-# wrong answer for a packaged build -- /tmp is world-writable and cleared on
-# boot -- but changing it changes where a tier 1 build differs from a tier 2
-# one, so it stays the default and becomes a cache variable instead. Phase 6
-# settles where a packaged Septet should log.
-set(SEPTET_LOGPATH "/tmp/isodelog/" CACHE STRING
-	"Directory ISODE writes its logs to (keep the trailing slash)")
+# ISODE logged under /tmp, which is world-writable and cleared on boot: fine
+# for 1992 and for a tree you are debugging, wrong for anything a machine is
+# expected to keep. /var/log/septet instead, and the legacy configs for the
+# platforms still built by hand say the same, so the two builds do not drift.
+#
+# Logging is best-effort, which is what makes this safe to move: ll_open() in
+# compat/logger.c returns NOTOK if it cannot open the file and the caller
+# carries on, so a build run from a scratch prefix by a user who cannot write
+# to /var/log loses its logs and nothing else. Point this elsewhere for that
+# case -- it is a cache variable for exactly that -- or run the service
+# managers' units, which create the directory.
+#
+# The trailing slash is load-bearing here too; see _isodefile() above.
+set(SEPTET_LOGPATH "/var/log/septet/" CACHE STRING
+	"Directory the programs write their logs to (keep the trailing slash)")
 
 # ---------------------------------------------------------------------------
 # The contract
@@ -297,6 +311,8 @@ message(STATUS "  compiler:   ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}
 message(STATUS "  build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "  yacc:       ${SEPTET_YACC}")
 message(STATUS "  lex:        ${SEPTET_LEX}")
+message(STATUS "  config:     ${SEPTET_ETCPATH}")
+message(STATUS "  logs:       ${SEPTET_LOGPATH}")
 message(STATUS "  objects:    ${PROJECT_BINARY_DIR}/septet-objects.txt")
 message(STATUS "  tests:      ctest --test-dir ${PROJECT_BINARY_DIR}")
 message(STATUS "")

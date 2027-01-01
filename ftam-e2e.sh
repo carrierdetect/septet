@@ -4,7 +4,7 @@
 #
 # This does not require ISODE to be installed. It uses the binaries built in
 # this source tree and a throwaway tree under .ftam-e2e/. bubblewrap overlays
-# that tree onto /usr/local/etc/isode and replaces /etc/passwd with a copy
+# that tree onto /usr/local/etc/septet and replaces /etc/passwd with a copy
 # whose test-user hash is known, so tsapd can find iso.ftam and ftamd can
 # authenticate without root or the caller's real password.
 #
@@ -182,7 +182,7 @@ EOF
 
 	# Client-side backup if argv[0] is ftam or xftam.
 	cat > "$WORKDIR/.xftam_tailor" <<EOF
-etcpath:	/usr/local/etc/isode/
+etcpath:	/usr/local/etc/septet/
 logpath:	${WORKDIR}/
 EOF
 	cp "$WORKDIR/.xftam_tailor" "$WORKDIR/.ftam_tailor"
@@ -197,7 +197,7 @@ prepare_workdir() {
 	stop_tsapd
 	rm -rf "$WORKDIR"
 	USR_LOCAL_ETC="$WORKDIR/usr-local-etc"
-	ETCDIR="$USR_LOCAL_ETC/isode"
+	ETCDIR="$USR_LOCAL_ETC/septet"
 	FILESTORE="$WORKDIR/filestore"
 	mkdir -p "$ETCDIR" "$FILESTORE"
 	write_passwd

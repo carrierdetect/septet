@@ -43,7 +43,9 @@ Conflicts=septet-tsapd.service
 
 [Service]
 Type=exec
-ExecStartPre=/bin/mkdir -p @SEPTET_LOGDIR@
+# The log directory, 0750, created here rather than with LogsDirectory=; the
+# reason is in septet-tsapd.service.
+ExecStartPre=/bin/mkdir -p -m 0750 @SEPTET_LOGDIR@
 ExecStart=@SEPTET_SBINPATH@iaed -f
 Restart=on-failure
 RestartSec=5

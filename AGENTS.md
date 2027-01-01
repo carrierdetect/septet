@@ -94,7 +94,7 @@ build dies immediately with `invalid value 'sarif-stderr'`, `cc` is Clang.
 ### Installing
 
 `./make inst-everything` installs under
-`/usr/local/{bin,sbin,etc/isode,lib,include/isode}`. It can exit non-zero at
+`/usr/local/{bin,sbin,etc/septet,lib,include/isode}`. It can exit non-zero at
 the end because historic Unix `lint1` is not present; the Quipu, DISH and
 `tsapd` binaries still install. `./make lint` and `lint-everything` are
 unusable for the same reason.
@@ -109,7 +109,7 @@ DSA entry in the EDB must match `mydsaname` in `quiputailor`.
 | --- | --- |
 | Quipu + DISH smoke test (no install) | `./quipu-e2e.sh` (DSA on `QUIPU_E2E_PORT`, default 21703) |
 | FTAM smoke test (no install) | `./ftam-e2e.sh` (needs `bwrap`; tsapd on `FTAM_E2E_PORT`, default 21704) |
-| Installed DSA | `/usr/local/sbin/ros.quipu -t /usr/local/etc/isode/quiputailor` |
+| Installed DSA | `/usr/local/sbin/ros.quipu -t /usr/local/etc/septet/quiputailor` |
 | DISH (DAP client) | `quipu/dish/xdish` or `/usr/local/bin/dish` |
 | ASN.1 encodings | `pepy/pepytest < pepy/test/test1.pe` |
 | Classic OSI stack test | install, start `tsapd`, then `./make test` (`isode-test.sh`) |

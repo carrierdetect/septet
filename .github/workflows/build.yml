@@ -158,7 +158,7 @@ jobs:
         run: |
           set -e
           sudo cmake --install build
-          ls /usr/local/etc/isode/
+          ls /usr/local/etc/septet/
 
       # The other half of the install rules. check-build.py says the build
       # produced everything; this says the install put it where a stranger can
@@ -216,11 +216,15 @@ jobs:
       - name: Probe the transport listener
         run: |
           set -e
-          mkdir -p /tmp/isodelog
+          # tsapd logs to /var/log/septet now, and this step runs it as the
+          # runner rather than through its unit, so the directory has to exist
+          # and be writable by that user. The service manager does this itself
+          # -- see the ExecStartPre in septet-tsapd.service.
+          sudo install -d -m 0750 -o "$(id -u)" -g "$(id -g)" /var/log/septet
           /usr/local/sbin/tsapd -p 18102
           sleep 2
-          grep -q listening /tmp/isodelog/tsapd.log || {
-            echo "tsapd did not report listening"; cat /tmp/isodelog/tsapd.log; exit 1; }
+          grep -q listening /var/log/septet/tsapd.log || {
+            echo "tsapd did not report listening"; cat /var/log/septet/tsapd.log; exit 1; }
           out=$(python3 -I tests/cotp_probe.py 127.0.0.1 18102)
           echo "$out"
           # -x and not -f: an -f pattern containing the command line can
@@ -257,7 +261,10 @@ jobs:
           sudo systemctl start septet-tsapd
           systemctl is-active septet-tsapd
           sleep 2
-          grep -q listening /tmp/isodelog/tsapd.log || {
+          # sudo to read it: the unit creates /var/log/septet 0750 root:root,
+          # because ISODE creates the log files themselves 0666 and the
+          # directory is the only thing keeping other local users out.
+          sudo grep -q listening /var/log/septet/tsapd.log || {
             echo "tsapd did not report listening"
             sudo journalctl -u septet-tsapd --no-pager | tail -20
             exit 1; }
@@ -491,7 +498,7 @@ jobs:
         run: |
           set -e
           sudo cmake --install build
-          ls /usr/local/etc/isode/
+          ls /usr/local/etc/septet/
 
       # The other half of the install rules. check-build.py says the build
       # produced everything; this says the install put it where a stranger can
@@ -512,11 +519,13 @@ jobs:
       - name: Start the transport listener
         run: |
           set -e
-          mkdir -p /tmp/isodelog
+          # Run as the runner, not through rc.d, so the log directory has to
+          # belong to it; the rc.d script does this itself in start_precmd.
+          sudo install -d -m 0750 -o "$(id -u)" -g "$(id -g)" /var/log/septet
           /usr/local/sbin/tsapd -p 18102
           sleep 2
-          cat /tmp/isodelog/tsapd.log
-          grep -q listening /tmp/isodelog/tsapd.log || {
+          cat /var/log/septet/tsapd.log
+          grep -q listening /var/log/septet/tsapd.log || {
             echo "tsapd did not report listening"; exit 1; }
           # -x and not -f: an -f pattern containing the command line can
           # match the very shell running this step. It did, over ssh.

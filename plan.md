@@ -1420,6 +1420,35 @@ another port: the address it builds comes from the community prefix in
 `isomacros`, which ends at 102. Worth keeping: it gives a privileged port
 without giving anything privilege, and nothing on the host changes.
 
+**Settled while writing it up**, and the rule the rest of the tree now
+follows: what an administrator sees is named for the fork, what a compiler
+sees is not. So `/etc/septet/`, `/var/log/septet/` and `share/doc/septet/`,
+with `isotailor`, `isoservices`, `tsapd.log`, `include/isode/` and
+`libisode.a` keeping their names -- renaming those would be renaming the
+internals, and every `#include <isode/psap.h>` with them. The hand-built
+configs say `/usr/local/etc/septet/` to match; `config/mips.make` and the
+other 1992 platform files keep ISODE's paths, being museum pieces rather than
+tiers.
+
+The log move is the one with consequences. ISODE logged under `/tmp`:
+world-writable and cleared on boot, which is right for a tree being debugged
+and wrong for a machine expected to keep anything. It is safe to move because
+logging is best-effort -- `ll_open()` in `compat/logger.c` returns `NOTOK` and
+the caller carries on -- so a build run out of a scratch prefix by a user who
+cannot write to `/var/log` loses its logs and nothing else. The directory is
+created 0750 because the programs create the log *files* 0666, through their
+own umask dance, which leaves the directory as the only thing keeping other
+local users out.
+
+`isotailor` now ships as a working default rather than ISODE's example. It was
+set to `all` for every layer with every log pointed at the terminal -- a
+debugging configuration, and never installed, so nobody had to live with it.
+It is `fatal exceptions` per layer now, to one file per layer, with the old
+behaviour in a commented block at the end. Proved to be the file actually read
+by setting `logpath:` in the installed copy and watching `addr.log` appear
+where it said. `quiputailor` and `dsaptailor` are still 1992's, naming a DSA at
+UCL; they are templates a site must edit, and belong with the DSA package.
+
 `[proposed]` The package split is written up in
 [doc/packaging.md](doc/packaging.md) and is a decision still to take. Its
 shape: `septet-common` for the tables every program reads at startup,

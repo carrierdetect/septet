@@ -146,21 +146,39 @@ drop-in. Reasonable starting points, none of them safe to assume:
 NoNewPrivileges=yes          # breaks a setuid responder, if a site has one
 ProtectSystem=strict         # and ReadWritePaths= for what FTAM may write
 ProtectHome=read-only        # unless FTAM serves user directories
-PrivateTmp=yes               # breaks the default log path, /tmp/isodelog
+PrivateTmp=yes               # safe now the logs are not under /tmp
 RestrictAddressFamilies=AF_INET AF_UNIX
 ```
 
-The last one is why the log path matters: `SEPTET_LOGPATH` defaults to
-`/tmp/isodelog/`, which is ISODE's own default and wrong for anything
-packaged. Configure a package build with
-`-DSEPTET_LOGPATH=/var/log/septet/`, and the units will create it.
+## Where it logs
+
+`/var/log/septet/`, created by the unit at 0750 and owned by root. ISODE
+logged under `/tmp`, which is world-writable and cleared on boot; that is the
+right answer for a tree you are debugging and the wrong one for a machine
+expected to keep anything, so `SEPTET_LOGPATH` defaults to `/var/log/septet/`
+instead and the legacy configs for the hand-built platforms agree with it.
+
+Two consequences worth knowing. The programs create their log *files* 0666 --
+`ll_open()` in `compat/logger.c` opens them through its own umask dance -- so
+the directory's 0750 is the only thing keeping other local users out of them;
+read them as root. And a program run by a user who cannot write there loses
+its logging and nothing else: `ll_open()` returns `NOTOK` and the caller
+carries on. For a build run out of a scratch prefix, either point
+`-DSEPTET_LOGPATH=` somewhere writable or set `logpath:` in a tailor file of
+your own.
+
+The libraries log at `fatal exceptions` to one file per layer --
+`/var/log/septet/tsap.log` and so on -- which is what the installed
+`/etc/septet/isotailor` sets. ISODE shipped that file set to `all` for every
+layer, pointed at the terminal, and never installed it. The commented block at
+the end of it is how to get the old behaviour back when you want a trace.
 
 ## Checking it came up
 
 ```shell
 systemctl status septet-tsapd
 journalctl -u septet-tsapd
-grep listening /var/log/septet/tsapd.log      # or /tmp/isodelog/tsapd.log
+sudo grep listening /var/log/septet/tsapd.log  # sudo: the directory is 0750
 python3 -I tests/cotp_probe.py 127.0.0.1 102  # a Connection Confirm, from
                                               # code that shares none with it
 imisc 127.0.0.1 utctime                       # the whole stack, and back

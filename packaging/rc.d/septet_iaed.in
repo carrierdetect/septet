@@ -57,7 +57,7 @@ septet_iaed_precmd()
 		     "services from isoservices. Stop it first."
 		return 1
 	fi
-	mkdir -p "@SEPTET_LOGDIR@" || return 1
+	mkdir -p -m 0750 "@SEPTET_LOGDIR@" || return 1
 }
 
 load_rc_config $name

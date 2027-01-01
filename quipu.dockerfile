@@ -31,7 +31,7 @@ ADD config/*.local support/
 RUN ./make everything && ./make inst-everything
 
 RUN rm -rf /isode
-WORKDIR /usr/local/etc/isode/
+WORKDIR /usr/local/etc/septet/
 ADD docker/run.sh /
 RUN chmod +x /run.sh
 

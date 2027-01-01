@@ -25,8 +25,11 @@ HDIR	=	$(TOPDIR)h/
 UTILDIR	=	$(TOPDIR)util/
 BINDIR	=	/usr/local/bin/
 SBINDIR	=	/usr/local/sbin/
-ETCDIR	=	/usr/local/etc/isode/
-LOGDIR	=	/tmp/isodelog/
+ETCDIR	=	/usr/local/etc/septet/
+# /sys/log is where Plan 9 services log, and where compat/p9syslog.c already
+# appends, so the logs stay in one place rather than half in /sys/log and half
+# under /var, which Plan 9 does not have.
+LOGDIR	=	/sys/log/septet/
 INCDIRM	=	/usr/local/include/isode
 INCDIR	=	$(INCDIRM)/
 PEPYDIRM=	$(INCDIR)pepy

@@ -1,30 +1,17 @@
 ###############################################################################
 #
-# isotailor - ISODE tailoring file
+# isotailor - run-time tailoring for the ISODE libraries
 #
-#	This file is purposely not installed; it is an example only!
+# Installed as /etc/septet/isotailor. Every program linked against these
+# libraries reads it at startup, through isodetailor() in compat/tailor.c, and
+# what it does not find here keeps the value compiled in.
 #
+# ISODE shipped this file as an example that was never installed, with every
+# layer set to "all" and every log redirected to the terminal -- a debugging
+# configuration, and the wrong thing to hand a machine that is expected to run
+# unattended. What follows is a working default instead: errors and
+# exceptional events recorded, per-layer, and nothing else.
 #
-# 
-#
-#
-# 
-#
-#
-#
-#
-# sync
-#
-#
-# rel7_2
-#
-#
-# "Release
-#
-#
-#
-# 
-# 
 ###############################################################################
 
 ###############################################################################
@@ -56,23 +43,71 @@
 #
 #		all		- all of the above
 #
+#	For the xsapfiles, <value> is a file name, taken relative to the log
+#	directory compiled in at build time -- /var/log/septet here, which
+#	"logpath" below can override. A "-" means the standard error stream.
+#	A name containing %d is expanded with the process id: that is how ISODE
+#	wrote these by default, one file per process per layer, which suits a
+#	trace and does not suit a log. The names below are shared instead, so
+#	that each layer has one file to read and each line carries the program
+#	and pid that wrote it.
+#
+#	Logging is best-effort: ll_open() in compat/logger.c returns NOTOK if
+#	it cannot open the file, and the program carries on without it.
+#
 ###############################################################################
 
-compatlevel:	all
-compatfile:	-
-addrlevel:	all
-addrfile:	-
-tsaplevel:	all
-tsapfile:	-
-ssaplevel:	all
-ssapfile:	-
-psaplevel:	all
-psapfile:	-
-psap2level:	all
-psap2file:	-
-acsaplevel:	all
-acsapfile:	-
-rtsaplevel:	all
-rtsapfile:	-
-rosaplevel:	all
-rosapfile:	-
+# The libraries, at the two levels that report something has gone wrong.
+# Everything above "notice" needs a -DDEBUG build to be compiled in at all.
+
+compatlevel:	fatal exceptions
+compatfile:	compat.log
+addrlevel:	fatal exceptions
+addrfile:	addr.log
+tsaplevel:	fatal exceptions
+tsapfile:	tsap.log
+ssaplevel:	fatal exceptions
+ssapfile:	ssap.log
+psaplevel:	fatal exceptions
+psapfile:	psap.log
+psap2level:	fatal exceptions
+psap2file:	psap2.log
+acsaplevel:	fatal exceptions
+acsapfile:	acsap.log
+rtsaplevel:	fatal exceptions
+rtsapfile:	rtsap.log
+rosaplevel:	fatal exceptions
+rosapfile:	rosap.log
+
+###############################################################################
+#
+# To watch a connection being built, layer by layer, put the levels up and the
+# files back to one per process -- on a -DDEBUG build, or the PDU and trace
+# levels are not there to turn on:
+#
+#	tsaplevel:	all
+#	tsapfile:	%d.tpkt
+#	ssaplevel:	all
+#	ssapfile:	%d.spkt
+#	psap2level:	all
+#	psap2file:	%d.ppkt
+#	acsaplevel:	all
+#	acsapfile:	%d.acpkt
+#	rosaplevel:	all
+#	rosapfile:	%d.ropkt
+#
+# To send a layer to the terminal instead, for a program run by hand:
+#
+#	tsapfile:	-
+#
+# The four paths compiled in at build time can be overridden here as well --
+# binpath, sbinpath, etcpath and logpath, each needing its trailing slash.
+# They are left commented out on purpose: a packaged install has them right
+# already, and a second copy of the answer is a second thing to get wrong.
+#
+#	logpath:	/var/log/septet/
+#
+# Addresses, transport stacks and X.25 are tailored here too; isotailor(5)
+# lists every variable, and compat/tailor.c is the authority.
+#
+###############################################################################

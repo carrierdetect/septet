@@ -7,7 +7,7 @@ if [ ! -f /var/db/EDB ]; then
         # Copy the database from the database init folder.
         cp /usr/local/etc/isode-init/* /var/db || exit 33
     else # ...otherwise, just create an EDB file from a template.
-        DSA_NAME=$(grep -oP 'mydsaname\s+.*' /usr/local/etc/isode/quiputailor | sed -e 's/^mydsaname\s\+//g')
+        DSA_NAME=$(grep -oP 'mydsaname\s+.*' /usr/local/etc/septet/quiputailor | sed -e 's/^mydsaname\s\+//g')
         cat >> /var/db/EDB <<EOF
 MASTER
 1221127185525Z
@@ -27,7 +27,7 @@ EOF
     fi
 fi
 
-cd /usr/local/etc/isode/
+cd /usr/local/etc/septet/
 
 # Now for the program itself. You HAVE to use a local path to quiputailor for some reason.
 /usr/local/sbin/ros.quipu -t ./quiputailor

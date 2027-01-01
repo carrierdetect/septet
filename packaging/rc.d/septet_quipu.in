@@ -31,7 +31,7 @@ start_precmd="septet_quipu_precmd"
 # measurement.
 septet_quipu_precmd()
 {
-	mkdir -p "@SEPTET_LOGDIR@" || return 1
+	mkdir -p -m 0750 "@SEPTET_LOGDIR@" || return 1
 }
 
 load_rc_config $name

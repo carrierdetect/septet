@@ -101,7 +101,7 @@ note "programs" "present"
 for f in isotailor isomacros isoentities isobjects isoservices isoaliases \
 	 isodocuments quiputailor dsaptailor
 do
-	[ -f "$prefix/etc/isode/$f" ] || bad "etc/isode/$f"
+	[ -f "$prefix/etc/septet/$f" ] || bad "etc/septet/$f"
 done
 note "run-time tables" "present"
 

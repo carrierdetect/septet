@@ -17,21 +17,21 @@ services:
         read_only: false
       - type: bind
         source: ./docker/quiputailor
-        target: /usr/local/etc/isode/quiputailor
+        target: /usr/local/etc/septet/quiputailor
         read_only: true
       - type: bind
         source: ./docker/isotailor
-        target: /usr/local/etc/isode/isotailor
+        target: /usr/local/etc/septet/isotailor
         read_only: true
       # - type: bind
       #   source: ./docker/oidtable.gen.local
-      #   target: /usr/local/etc/isode/oidtable.gen.local
+      #   target: /usr/local/etc/septet/oidtable.gen.local
       #   read_only: true
       # - type: bind
       #   source: ./docker/oidtable.at.local
-      #   target: /usr/local/etc/isode/oidtable.at.local
+      #   target: /usr/local/etc/septet/oidtable.at.local
       #   read_only: true
       # - type: bind
       #   source: ./docker/oidtable.oc.local
-      #   target: /usr/local/etc/isode/oidtable.oc.local
+      #   target: /usr/local/etc/septet/oidtable.oc.local
       #   read_only: true
