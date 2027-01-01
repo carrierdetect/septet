@@ -1,0 +1,22 @@
+# septet-ftpd-ftam@.service - one FTP-to-FTAM gateway connection
+#
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
+#
+# The per-connection half of septet-ftpd-ftam.socket, which is Accept=yes.
+#
+# StandardInput=socket and nothing else: ftp-ftam/ftpd.c:164 calls
+# getpeername(0) to learn who has connected, and ftpd.c:181 does its own
+# dup2(0, 1), so the program wants the connection on fd 0 exactly as inetd
+# left it and makes its own output descriptor. Telling systemd to connect fd 1
+# as well would be harmless and misleading.
+
+[Unit]
+Description=FTP-to-FTAM gateway (connection %i)
+Documentation=man:ftpd-ftam(8)
+
+[Service]
+Type=exec
+ExecStart=@SEPTET_SBINPATH@in.ftpd-ftam
+StandardInput=socket
+StandardError=journal

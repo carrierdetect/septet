@@ -1,0 +1,28 @@
+# septet-ftpd-ftam.socket - the FTP side of the FTP-to-FTAM gateway
+#
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
+#
+# in.ftpd-ftam is the one program here that inetd started rather than tsapd:
+# it is an FTP *server* that gateways to FTAM, so it is reached on a TCP port
+# of its own and not through a TSAP selector. ISODE's instruction was a line
+# in /etc/inetd.conf plus "ftp-ftam 531/tcp" in /etc/services. Socket
+# activation is that line, and it carries the port number itself, so nothing
+# has to be added to the services file.
+#
+# The `in.` prefix on the binary is inetd's convention and is kept, because
+# that is the name the manual page and the gateway's own log lines use.
+#
+# Not enabled by default. This listens for unauthenticated FTP and bridges it
+# onto an OSI network; a site should decide that deliberately.
+
+[Unit]
+Description=FTP-to-FTAM gateway socket (ftp-ftam, TCP 531)
+Documentation=man:ftpd-ftam(8)
+
+[Socket]
+ListenStream=531
+Accept=yes
+
+[Install]
+WantedBy=sockets.target

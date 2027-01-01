@@ -1,0 +1,64 @@
+#!/bin/sh
+#
+# septet_iaed - the OSI transport listener configured from X.500, under rc.subr
+#
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
+#
+# Installed as an example, not into /etc/rc.d. See septet_tsapd for the note
+# about that and about FreeBSD's rc.subr line.
+#
+# This is an alternative to septet_tsapd, not an addition: iaed is the same
+# listener compiled with -DIAE, reading its services from the Directory
+# instead of isoservices(5). Enable one or the other.
+#
+# -D is almost certainly needed; set septet_iaed_flags in /etc/rc.conf, e.g.
+#
+#	septet_iaed=YES
+#	septet_iaed_flags="-D 'ou=Your Unit@cn=services'"
+#
+# PROVIDE: septet_iaed
+# REQUIRE: DAEMON NETWORKING
+# KEYWORD: shutdown
+
+$_rc_subr_loaded . /etc/rc.subr
+
+name="septet_iaed"
+rcvar=$name
+command="@SEPTET_SBINPATH@iaed"
+
+# The trailing & is not decoration, and ISODE's own rc.local example has it
+# too. iaed binds to the Directory before it detaches -- unlike tsapd, which
+# detaches at once, and unlike the DSA, which calls envinit() at dsa.c:218
+# before it loads anything -- so with no DSA reachable it sits in the
+# foreground retrying. Started from rc without this, it stalls the boot.
+# Measured: the first version here hung an ssh session until it was killed.
+command_args="&"
+start_precmd="septet_iaed_precmd"
+
+# procname is deliberately not set: it defaults to $command, which is the full
+# path, and that is what rc.subr needs. Setting it to the bare "tsapd" was the
+# first version here and it silently broke stop -- "septet_tsapd not running?"
+# with the daemon plainly running -- because NetBSD's ps reports the command
+# as the path it was exec'd with, and rc.subr's check_process matches that
+# string. Measured on the guest: check_process /usr/local/sbin/tsapd prints
+# the pid, check_process tsapd prints nothing.
+#
+# For the same reason the interlock below uses check_process and not pgrep.
+# "pgrep -x tsapd" returns no match on NetBSD for a running tsapd, because -x
+# compares the whole name, which here is /usr/local/sbin/tsapd. The first
+# version used it, and the failed match read as "the other listener is not
+# running" -- a check that silently passed, which is worse than no check.
+
+septet_iaed_precmd()
+{
+	if [ -n "$(check_process "@SEPTET_SBINPATH@tsapd")" ]; then
+		warn "tsapd is running: it is the same listener, reading its" \
+		     "services from isoservices. Stop it first."
+		return 1
+	fi
+	mkdir -p "@SEPTET_LOGDIR@" || return 1
+}
+
+load_rc_config $name
+run_rc_command "$1"

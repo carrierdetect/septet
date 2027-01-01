@@ -231,6 +231,74 @@ jobs:
             *) echo "probe: no Connection Confirm" >&2; exit 1 ;;
           esac
 
+      # The units, on the machine rather than on paper. systemd-analyze
+      # verify parses them and resolves what they point at -- so it also
+      # checks that the binaries landed where the units say and that the
+      # manual pages are where "man tsapd" will look, which is two install
+      # assertions for free.
+      #
+      # Then the thing the units exist for: start the listener as a service on
+      # its real port, probe it, and prove the interlock. Starting iaed must
+      # stop tsapd, because the two bind the same addresses and Conflicts= in
+      # each unit is how that is said. iaed itself will fail a moment later --
+      # there is no DSA here for it to read -- which is why the assertion is
+      # about tsapd going inactive and not about iaed coming up.
+      - name: Start the listener through systemd
+        run: |
+          set -e
+          sudo systemctl daemon-reload
+          sudo systemd-analyze verify \
+            /usr/local/lib/systemd/system/septet-tsapd.service \
+            /usr/local/lib/systemd/system/septet-iaed.service \
+            /usr/local/lib/systemd/system/septet-quipu.service \
+            /usr/local/lib/systemd/system/septet-ftpd-ftam.socket
+          echo "units verify clean"
+
+          sudo systemctl start septet-tsapd
+          systemctl is-active septet-tsapd
+          sleep 2
+          grep -q listening /tmp/isodelog/tsapd.log || {
+            echo "tsapd did not report listening"
+            sudo journalctl -u septet-tsapd --no-pager | tail -20
+            exit 1; }
+          out=$(python3 -I tests/cotp_probe.py 127.0.0.1 102)
+          echo "$out"
+          case "$out" in
+            *"CC (Connection Confirm)"*) echo "probe: confirmed on port 102" ;;
+            *) echo "probe: no Connection Confirm" >&2; exit 1 ;;
+          esac
+
+          # And the whole chain, which nothing before this has tested: the
+          # transport probe stops at the Connection Confirm, while this goes
+          # up through every layer and back. imisc resolves "isode
+          # miscellany" to AEI 1.17.4.0.8 in isoentities, builds the
+          # presentation address from the Internet community, connects to
+          # 102, and tsapd reads selector #518 out of the connect request,
+          # finds ros.imisc in isoservices and execs it; ACSE associates,
+          # ROSE invokes, and a UTCTime comes back.
+          #
+          # The installed isotailor turns on tracing for every layer, so the
+          # answer arrives buried in a few hundred lines of encoder trace.
+          # grep is what decides.
+          out=$(/usr/local/bin/imisc 127.0.0.1 utctime 2>&1 || true)
+          if printf '%s\n' "$out" | grep -qE '^[0-9]{12}Z$'; then
+                  echo "imisc: $(printf '%s\n' "$out" | grep -E '^[0-9]{12}Z$')"
+          else
+                  echo "imisc did not get a UTCTime back"
+                  printf '%s\n' "$out" | tail -20
+                  exit 1
+          fi
+
+          # The interlock. iaed is expected to fail; tsapd is expected to be
+          # stopped by systemd before it does.
+          sudo systemctl start septet-iaed || true
+          if systemctl is-active --quiet septet-tsapd; then
+                  echo "Conflicts= did not stop tsapd when iaed started"
+                  exit 1
+          fi
+          echo "interlock: starting iaed stopped tsapd"
+          sudo systemctl stop septet-iaed || true
+
       - name: Summarise
         if: always()
         run: |

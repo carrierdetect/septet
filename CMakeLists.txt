@@ -108,6 +108,13 @@ set(SEPTET_INCDIR   "${CMAKE_INSTALL_INCLUDEDIR}/isode")
 set(SEPTET_PEPSYDIR "${SEPTET_INCDIR}/pepsy")
 set(SEPTET_PEPYDIR  "${SEPTET_INCDIR}/pepy")
 
+# And where the prose goes. Spelled "septet" rather than taken from
+# GNUInstallDirs, whose CMAKE_INSTALL_DOCDIR is share/doc/<PROJECT_NAME> and
+# would give share/doc/Septet: the project is Septet in prose and septet as a
+# path, and a package name is a path.
+set(SEPTET_DOCDIRM "${CMAKE_INSTALL_FULL_DATAROOTDIR}/doc/septet")
+set(SEPTET_DOCDIR  "${CMAKE_INSTALL_DATAROOTDIR}/doc/septet")
+
 # ISODE logs under /tmp by default and config/linux.make keeps that. It is the
 # wrong answer for a packaged build -- /tmp is world-writable and cleared on
 # boot -- but changing it changes where a tier 1 build differs from a tier 2
@@ -257,6 +264,15 @@ install(TARGETS
 
 enable_testing()
 add_subdirectory(tests)
+
+# ---------------------------------------------------------------------------
+# How it all gets started
+# ---------------------------------------------------------------------------
+#
+# Units, rc.d scripts and the prose that goes with them. Last, because it
+# substitutes the install paths the rest of this file has settled.
+
+add_subdirectory(packaging)
 
 # ---------------------------------------------------------------------------
 # The other place the two builds meet

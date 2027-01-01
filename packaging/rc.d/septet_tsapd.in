@@ -1,0 +1,60 @@
+#!/bin/sh
+#
+# septet_tsapd - the OSI transport listener, under rc.subr
+#
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
+#
+# Installed as an example, not into /etc/rc.d: dropping a script straight into
+# the boot path is not an installer's decision to make. Copy it there (or to
+# /usr/local/etc/rc.d on FreeBSD), then add septet_tsapd=YES to /etc/rc.conf.
+#
+# NetBSD form. On FreeBSD replace the rc.subr line below with ". /etc/rc.subr"
+# -- FreeBSD's scripts source it directly, NetBSD's guard against sourcing it
+# twice with the $_rc_subr_loaded idiom.
+#
+# PROVIDE: septet_tsapd
+# REQUIRE: DAEMON NETWORKING
+# KEYWORD: shutdown
+
+$_rc_subr_loaded . /etc/rc.subr
+
+name="septet_tsapd"
+rcvar=$name
+command="@SEPTET_SBINPATH@tsapd"
+start_precmd="septet_tsapd_precmd"
+
+# procname is deliberately not set: it defaults to $command, which is the full
+# path, and that is what rc.subr needs. Setting it to the bare "tsapd" was the
+# first version here and it silently broke stop -- "septet_tsapd not running?"
+# with the daemon plainly running -- because NetBSD's ps reports the command
+# as the path it was exec'd with, and rc.subr's check_process matches that
+# string. Measured on the guest: check_process /usr/local/sbin/tsapd prints
+# the pid, check_process tsapd prints nothing.
+#
+# For the same reason the interlock below uses check_process and not pgrep.
+# "pgrep -x tsapd" returns no match on NetBSD for a running tsapd, because -x
+# compares the whole name, which here is /usr/local/sbin/tsapd. The first
+# version used it, and the failed match read as "the other listener is not
+# running" -- a check that silently passed, which is worse than no check.
+
+# tsapd daemonises itself unless given -f, so rc.subr needs no help to put it
+# in the background, and there is no pidfile for it to track -- rc.subr finds
+# the process by name instead, which is what the note above is about.
+#
+# The listener and iaed bind the same addresses and cannot both run. systemd
+# is told that with Conflicts=; rc.subr has no equivalent, so the check is
+# here. Without it the second one to start fails at bind() with nothing more
+# informative than "address already in use".
+septet_tsapd_precmd()
+{
+	if [ -n "$(check_process "@SEPTET_SBINPATH@iaed")" ]; then
+		warn "iaed is running: it is the same listener, reading its" \
+		     "services from the Directory. Stop it first."
+		return 1
+	fi
+	mkdir -p "@SEPTET_LOGDIR@" || return 1
+}
+
+load_rc_config $name
+run_rc_command "$1"

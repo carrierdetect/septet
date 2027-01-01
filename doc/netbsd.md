@@ -78,6 +78,24 @@ git ls-files -z | tar --null -T - -cf - | ssh -p 2847 -i ~/osi/netbsd-key \
   runner@127.0.0.1 'rm -rf septet && mkdir septet && tar -xf - -C septet'
 ```
 
+## One thing about the image itself
+
+Its hostname does not resolve. `runnervmg1sw1` is in neither DNS nor
+`/etc/hosts`, which is invisible for a build and for the transport probe, and
+fatal the moment an association is attempted: the responder derives its own
+application-entity title from the local hostname, so `imisc` gets a Connection
+Confirm and then `association rejected: [Presentation disconnect]`, with the
+listener's log ending at `T-CONNECT.INDICATION`. One line in `/etc/hosts`
+fixes it:
+
+```shell
+echo "127.0.0.1 $(hostname) $(hostname).local" | sudo tee -a /etc/hosts
+```
+
+This is why the NetBSD CI job starts the listener and checks its log but does
+not run an application test: the same image is what CI boots, and the job would
+have to edit the guest's `/etc/hosts` first.
+
 ## What it found
 
 The first build produced seven errors and stopped in `compat`, the first

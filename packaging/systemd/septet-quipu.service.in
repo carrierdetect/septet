@@ -1,0 +1,42 @@
+# septet-quipu.service - the QUIPU directory service agent
+#
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
+#
+# The DSA is what ISODE calls a static responder: it binds its own transport
+# address and manages its own associations, so it is not exec'd by the
+# listener the way iso.ftam and iso.vt are. That is why ISODE's own
+# isoservices ships the line for it commented out (support/services.db:63),
+# and why it needs a unit while they do not.
+#
+# Type=forking, which the other two units avoid. quipu has no foreground
+# switch: quipu/dsa.c:545 forks unless isatty(2) is true, and under a service
+# manager stderr is the journal, so it always forks. Giving it a -f would mean
+# changing dsa_tai_args, the argument parser it shares with every other DAP
+# program, rather than adding a case to its own -- so the unit accommodates
+# the daemon instead of the other way round. tsapd and iaed each have their
+# own parser, which is why they got -f and this did not.
+#
+# Where the database lives comes from "treedir" in quiputailor, not from here,
+# because the DSA chdirs to it itself (dsa.c:246) and a WorkingDirectory= that
+# disagreed with the tailor file would simply be overridden. The shipped
+# quiputailor is ISODE's 1992 example -- mydsaname CN=toucan, parents at UCL
+# and Queensland -- and has to be replaced before this will do anything
+# useful. doc/running.md says what is needed.
+
+[Unit]
+Description=QUIPU X.500 directory service agent
+Documentation=man:quipu(8) man:quiputailor(5)
+Documentation=file://@SEPTET_DOCDIRM@/running.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+ExecStartPre=/bin/mkdir -p @SEPTET_LOGDIR@
+ExecStart=@SEPTET_SBINPATH@ros.quipu
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

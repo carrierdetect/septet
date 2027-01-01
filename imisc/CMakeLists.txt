@@ -71,10 +71,23 @@ endforeach()
 # skeleton a new service would start from, written out for the programmer to
 # copy; the lint targets are the only thing that reads it.
 
-# imiscd is deliberately not installed: ISODE installs only the client, and
-# the responder is reached through isod's argv[0] dispatch rather than run
-# directly.
+# The responder installs as ros.imisc, which is what isoservices names for
+# TSAP selector #518, "tsap/isode miscellany" -- the ros. prefix being how
+# tsapd finds a responder for an application context, as with ros.quipu.
+#
+# An earlier version of this file said imiscd was "deliberately not installed:
+# ISODE installs only the client". That was wrong, and the mistake is worth
+# keeping a note of: imisc/Makefile:45 installs it as $(SBINDIR)$(ROS)imisc
+# with ROS = ros. set on line 29, so ISODE has always installed it under a
+# name that does not contain the string "imiscd". Grepping the makefile for
+# the target's name found nothing and the wrong conclusion followed. The
+# effect was an installed tree whose isoservices named a program that was not
+# there, so the one service ISODE ships for testing a live stack end to end
+# could not answer.
 install(TARGETS imisc
 	RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+
+install(PROGRAMS "$<TARGET_FILE:imiscd>"
+	DESTINATION "${CMAKE_INSTALL_SBINDIR}" RENAME ros.imisc)
 
 septet_man(imisc.1c imiscd.8c)

@@ -1,0 +1,52 @@
+# septet-iaed.service - the OSI transport listener, configured from X.500
+#
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
+#
+# iaed is tsapd compiled with -DIAE: the same listener, reading its services
+# from the Directory instead of from a local table. It searches the DIT for
+# entries whose objectClass is iSODEApplicationEntity, listens on the address
+# in each entry's presentationAddress, and execs the program named in its
+# execVector. It re-reads the Directory about every 24 hours, or on SIGHUP.
+#
+# So this is an alternative to septet-tsapd.service and not an addition: the
+# two bind the same addresses, and ISODE's own procedure is to replace the
+# tsapd lines in rc.local with iaed ones. Conflicts= in both units is how that
+# is said here.
+#
+# It needs a DSA it can reach before it can listen at all, which is a real
+# ordering problem and a circular one when the DSA is the local machine's.
+# After= the local DSA covers the common case without making it a hard
+# requirement: a remote DSA is equally valid and nothing here can know which
+# it is. iaed retries rather than exiting, so a DSA that is slow to come up
+# costs time and not the service.
+#
+# -D is almost certainly needed. Without it iaed searches from the local_DIT
+# position in dsaptailor, which is ISODE's 1992 example and names a DSA at
+# University College London. Set it with a drop-in:
+#
+#	systemctl edit septet-iaed
+#	[Service]
+#	ExecStart=
+#	ExecStart=@SEPTET_SBINPATH@iaed -f -D 'ou=Your Unit@cn=services'
+#
+# The note about sandboxing in septet-tsapd.service applies here too, for the
+# same reason: this process execs whatever the Directory tells it to.
+
+[Unit]
+Description=OSI transport listener, services read from the X.500 Directory
+Documentation=man:iaed(8) man:tsapd(8)
+Documentation=file://@SEPTET_DOCDIRM@/running.md
+After=network-online.target septet-quipu.service
+Wants=network-online.target
+Conflicts=septet-tsapd.service
+
+[Service]
+Type=exec
+ExecStartPre=/bin/mkdir -p @SEPTET_LOGDIR@
+ExecStart=@SEPTET_SBINPATH@iaed -f
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1268,8 +1268,7 @@ not `quipu`, because the `ros.` prefix is how `tsapd` and `isod` find a
 responder for an application context. The ASN.1 compilers lose their `x`
 prefix on the way in, as they do in ISODE: `xpepsy` to `pepsy`, and so on.
 
-Not installed, as in ISODE: `imiscd`, reached through `isod`'s dispatch
-rather than run directly, and the `pepytest`, `pp` and `acsaptest` drivers.
+Not installed, as in ISODE: the `pepytest`, `pp` and `acsaptest` drivers.
 Nor `unittests`. `dsap`'s makefile also installs `ufnrc` and `ufnrc.old`,
 which are not in this tree -- noted rather than invented.
 
@@ -1362,6 +1361,75 @@ each.
 `[open]` Remaining in phase 6: packaging, where a pkg-config file and the
 name question both belong; the container ([#8](https://github.com/carrierdetect/septet/issues/8));
 and `snmp`, parked behind [#2](https://github.com/carrierdetect/septet/issues/2).
+
+#### 6f -- how it starts, and what a package would hold `[seen]`
+
+**Done**, for the starting. ISODE documented one launcher -- lines added by
+hand to `/etc/rc.local`, in `doc/isode-gen.8.md` -- and nothing in the tree
+installed them. `packaging/` now holds systemd units and rc.subr scripts, and
+[doc/running.md](doc/running.md) is the procedure they implement.
+
+Only three things need starting, which is the part worth knowing: `tsapd`
+execs every responder itself from `isoservices`, so `iso.ftam`, `iso.vt` and
+the rest need nothing; the DSA is a static responder that binds its own
+address, so it does; and the FTP gateway was inetd's, so it gets a socket unit
+with `Accept=yes` -- `ftp-ftam/ftpd.c:164` calls `getpeername(0)` and
+`ftpd.c:181` dups fd 0 onto 1 itself, so socket activation is exactly the
+inetd contract.
+
+`/etc/services` needs nothing either: `tsapd` asks for `tsap`, then
+`iso-tsap`, then falls back to literal 102, and `compat/internet.c:484`
+carries its own table. Debian's netbase and NetBSD both already ship the
+entry. The socket unit carries its own port, so ISODE's `ftp-ftam 531/tcp`
+line is not needed.
+
+**`tsapd` or `iaed` is the one real configuration decision**, and it is
+encoded rather than only documented: they bind the same addresses, so each
+unit `Conflicts=` the other and each rc.d script checks for the other in
+`start_precmd`. ISODE's own instruction was to replace one with the other in
+`rc.local`. CI proves the interlock -- starting `iaed` stops `tsapd` -- rather
+than asserting it in a comment.
+
+Two things found by asking the question:
+
+- **`iaed` could not be supervised.** `-f` was parsed only in the non-IAE half
+  of `support/tsapd.c`, while the flag it sets is read in code the two share,
+  so the foreground mode existed and could not be asked for. One case label.
+  Without it a service manager can only start `iaed` by letting it fork away.
+  The DSA has the same shape and did not get the same fix: `quipu` has no
+  foreground switch either, but its options are parsed by `dsa_tai_args`,
+  shared with every DAP program, so its unit is `Type=forking` instead.
+- **`ros.imisc` was never installed**, so `isoservices` selector #518 named a
+  program that was not there. `imisc/Makefile:45` installs `imiscd` as
+  `$(SBINDIR)$(ROS)imisc` with `ROS = ros.` on line 29 -- a name that does not
+  contain the string "imiscd", which is how grepping the makefile for the
+  target produced the wrong conclusion in 6d. The note there has been
+  corrected.
+
+Fixing that second one bought **the first application-level round trip in this
+fork**: `imisc 127.0.0.1 utctime` resolves the AEI in `isoentities`, connects
+to 102, `tsapd` reads selector #518 and execs `ros.imisc`, ACSE associates,
+ROSE invokes, and a UTCTime comes back. `tests/cotp_probe.py` stops at the
+Connection Confirm; this goes up through every layer and back. It now runs in
+CI, against the listener started as a service.
+
+It was first run locally in a private network namespace --
+`unshare -rn sh -c 'ip link set lo up; tsapd; sleep 1; imisc 127.0.0.1
+utctime'` -- because the listener wants TCP 102 and `imisc` cannot be told
+another port: the address it builds comes from the community prefix in
+`isomacros`, which ends at 102. Worth keeping: it gives a privileged port
+without giving anything privilege, and nothing on the host changes.
+
+`[proposed]` The package split is written up in
+[doc/packaging.md](doc/packaging.md) and is a decision still to take. Its
+shape: `septet-common` for the tables every program reads at startup,
+`septet` for the listener and enough to prove it works, `septet-iaed`
+co-installable beside it (the interlock is in the units, not in dpkg),
+`septet-ftam`, `septet-vt`, `septet-dsa`, `septet-dua` for the services, and
+`septet-dev` for the headers and archives. There is **no runtime library
+package and cannot be one yet**: every archive is static, nothing is built
+`-fPIC` and nothing carries an soname, so shared libraries are a separate
+decision with an soname policy and an ABI attached.
 
 ### Running throughout
 

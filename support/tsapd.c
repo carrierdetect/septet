@@ -911,6 +911,18 @@ static void arginit (char **vec) {
 				bzero ((char *) ap, strlen (ap));
 				continue;
 
+			/* -f, as the non-IAE half of this file has had since 8.0.
+			   The flag it sets is read further down in code the two
+			   share, so iaed could always stay in the foreground; only
+			   the option to ask for it was missing. That matters now
+			   because a service manager supervises a process it can
+			   see: without this, iaed can only be started by letting
+			   it fork away, and what is then left to watch is a pid
+			   nobody recorded. */
+			case 'f':
+				foreground++;
+				continue;
+
 			default:
 				adios (NULLCP, "-%s: unknown switch", ap);
 			}

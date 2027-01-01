@@ -40,6 +40,13 @@ core.*
 *.a
 *.d
 
+# *.d above is meant for dependency files, but a gitignore pattern matches a
+# directory as readily as a file -- so it swallowed the whole of
+# packaging/rc.d, scripts and all, silently. A directory has to be re-included
+# before anything inside it can be: git does not descend into an excluded one,
+# so negating the files alone would have done nothing.
+!packaging/rc.d/
+
 # Make #
 ########
 config.build

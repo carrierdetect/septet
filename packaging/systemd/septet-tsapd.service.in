@@ -1,0 +1,55 @@
+# septet-tsapd.service - the OSI transport listener
+#
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
+#
+# ISODE's own instruction was to add tsapd to /etc/rc.local, which is where
+# its manual page still says to put it. This is that, for a service manager
+# that did not exist in 1992.
+#
+# tsapd is the single listener for the whole stack: it accepts the transport
+# connection, reads the called TSAP selector out of the connect request, looks
+# it up in isoservices(5), and execs the program named there with the
+# connection handed over -- iso.ftam, iso.vt, isod.tsap and the rest. Nothing
+# those responders do needs a unit of its own.
+#
+# Deliberately not sandboxed, and that is a decision rather than an omission.
+# ProtectSystem, PrivateTmp and the rest apply to everything tsapd execs, and
+# what it execs is whatever a site has put in isoservices: an FTAM responder
+# writing a user's files, a gateway opening an outbound connection. tsapd also
+# drops privilege per service, to the owner and group of the program it is
+# about to run (setperms, support/tsapd.c:389), so the usual "run as a
+# dedicated user" advice does not apply either -- it has to start as root to
+# be able to do that, and to bind TCP 102.
+#
+# A site that knows which responders it enables should harden this with a drop
+# in -- systemctl edit septet-tsapd -- rather than have the defaults decided
+# here for responders nobody can see from this file. doc/running.md has the
+# list worth starting from.
+
+[Unit]
+Description=OSI transport listener (RFC 1006 over TCP, X.25, TP4)
+Documentation=man:tsapd(8) man:isoservices(5)
+Documentation=file://@SEPTET_DOCDIRM@/running.md
+# network.target and not network-online.target, which systemd's own guidance
+# reserves for programs that must reach something at startup. tsapd binds a
+# wildcard address and can do that before any interface is configured; iaed
+# cannot, because it has to reach a DSA first, and its unit asks for the
+# stronger one accordingly.
+After=network.target
+
+# The two listeners bind the same transport addresses, so they cannot both
+# run. Conflicts= makes systemd stop this one when iaed is started, instead of
+# leaving the second to fail at bind() with an error that says only "address
+# already in use".
+Conflicts=septet-iaed.service
+
+[Service]
+Type=exec
+ExecStartPre=/bin/mkdir -p @SEPTET_LOGDIR@
+ExecStart=@SEPTET_SBINPATH@tsapd -f
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

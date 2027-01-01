@@ -120,6 +120,33 @@ for f in man1/ftam.1 man3/libtsap.3 man5/isotailor.5 man8/tsapd.8; do
 done
 note "manual pages" "present in $mandir"
 
+# The service-manager files, per platform, since that is what decides which
+# set was installed. Not checked for content here: the Linux job runs
+# systemd-analyze verify over them, which parses them properly and resolves
+# what they point at.
+case $(uname -s) in
+Linux)
+	for f in septet-tsapd.service septet-iaed.service \
+		 septet-quipu.service septet-ftpd-ftam.socket \
+		 'septet-ftpd-ftam@.service'
+	do
+		[ -f "$prefix/lib/systemd/system/$f" ] || bad "units/$f"
+	done
+	note "systemd units" "present"
+	;;
+*BSD|DragonFly)
+	for f in septet_tsapd septet_iaed septet_quipu; do
+		[ -x "$prefix/share/examples/rc.d/$f" ] || bad "rc.d/$f"
+	done
+	note "rc.d examples" "present"
+	;;
+*)
+	note "service-manager files" "none for $(uname -s)"
+	;;
+esac
+
+[ -f "$prefix/share/doc/septet/running.md" ] || bad "share/doc/septet/running.md"
+
 # ---------------------------------------------------------------------------
 # Building something against it
 # ---------------------------------------------------------------------------

@@ -1,0 +1,38 @@
+#!/bin/sh
+#
+# septet_quipu - the QUIPU directory service agent, under rc.subr
+#
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 Andrew Back <andrew@carrierdetect.com>
+#
+# Installed as an example, not into /etc/rc.d. See septet_tsapd for the note
+# about that and about FreeBSD's rc.subr line.
+#
+# The DSA is a static responder: it binds its own address rather than being
+# exec'd by the listener, so it is started here and not through isoservices.
+# It reads quiputailor for everything else, including which directory holds
+# the database -- and the shipped quiputailor is ISODE's 1992 example, which
+# has to be replaced before this will do anything useful. See
+# @SEPTET_DOCDIRM@/running.md.
+#
+# PROVIDE: septet_quipu
+# REQUIRE: DAEMON NETWORKING
+# KEYWORD: shutdown
+
+$_rc_subr_loaded . /etc/rc.subr
+
+name="septet_quipu"
+rcvar=$name
+command="@SEPTET_SBINPATH@ros.quipu"
+start_precmd="septet_quipu_precmd"
+
+# procname is not set: it defaults to $command, the full path, which is what
+# rc.subr's check_process matches against on NetBSD. See septet_tsapd for the
+# measurement.
+septet_quipu_precmd()
+{
+	mkdir -p "@SEPTET_LOGDIR@" || return 1
+}
+
+load_rc_config $name
+run_rc_command "$1"
