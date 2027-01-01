@@ -83,7 +83,10 @@ endif()
 
 option(SEPTET_WITH_TCP   "RFC 1006 transport over TCP/IP"          ON)
 option(SEPTET_WITH_X25   "X.25 transport (needs a vendor stack)"   OFF)
-option(SEPTET_WITH_TP4   "Real TP4 (needs a vendor stack)"         OFF)
+option(SEPTET_WITH_TP4   "Real TP4 (needs a stack under it)"       OFF)
+set(SEPTET_TP4_PROVIDER "bsd" CACHE STRING
+	"Which TP4 interface to compile: bsd, sunlink, tli or xti")
+set_property(CACHE SEPTET_TP4_PROVIDER PROPERTY STRINGS bsd sunlink tli xti)
 option(SEPTET_WITH_BIND  "Resolver has h_addrlist in <netdb.h>"    OFF)
 option(SEPTET_WITH_PP    "X.400 attribute syntaxes from PP 5.3+"   OFF)
 option(SEPTET_NOGOSIP    "Assume the TSEL alone selects a service" OFF)

@@ -484,7 +484,20 @@ int	tp4init (struct tsapblk *tb);
 
 int	tp4open (struct tsapblk *tb, struct TSAPaddr *local_ta, struct NSAPaddr *local_na, struct TSAPaddr *remote_ta, struct NSAPaddr *remote_na, struct TSAPdisconnect *td, int async);
 
+/*
+ * tp4save has two signatures in ISODE, one per provider, and this header
+ * carried only the XTI/TLI one. ts2bsd.c:871 and ts2sunlink.c:844 both define
+ * char *tp4save (int fd, struct TSAPdisconnect *td) and tsaplisten.c calls it
+ * that way inside their own #ifdef, so selecting either of those providers was
+ * a "too few arguments" error the moment it was compiled. The interface is
+ * genuinely per provider -- the XTI one rebuilds the addresses from arguments
+ * because XTI gives it no socket to ask -- so the declaration is too. [septet]
+ */
+#if defined(BSD_TP4) || defined(SUN_TP4)
+char   *tp4save (int fd, struct TSAPdisconnect *td);
+#else
 char   *tp4save (int fd, int seq, int exp, struct tsapADDR *calling_ta, struct tsapADDR *called_ta, struct TSAPdisconnect *td);
+#endif
 int	tp4restore (struct tsapblk *tb, char *buffer, struct TSAPdisconnect *td);
 
 int TTService (struct tsapblk *tb);

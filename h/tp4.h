@@ -44,7 +44,13 @@ int	gen2tp4 (struct TSAPaddr *generic, union sockaddr_osi *specific), tp42gen (s
 #include "dgram.h"
 #endif
 
-int	start_clts_server (struct sockaddr_iso *sock, int backlog, int opt1, int opt2);
+/*
+ * Declared with the union, which is what compat/dgram.c defines and what both
+ * callers pass (snmp/snmpd.c and snmp/snmpi.c build a union sockaddr_osi and
+ * hand over its address). Said struct sockaddr_iso * here and the definition
+ * was a conflicting type the moment this path was compiled. [septet]
+ */
+int	start_clts_server (union sockaddr_osi *sock, int backlog, int opt1, int opt2);
 #define	start_clts_client	start_clts_server
 
 #define	join_clts_server(fd,sock) \

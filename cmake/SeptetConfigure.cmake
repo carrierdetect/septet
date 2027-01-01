@@ -170,8 +170,44 @@ endif()
 if(SEPTET_WITH_X25)
 	set(X25 1)
 endif()
+# TP4 needs a provider as well as the switch. TP4 on its own compiles the
+# transport-independent half -- tsaplisten.c declares tp4listen and puts it in
+# the provider table -- and none of its three definitions, each of which is
+# behind the macro for one interface. Before this existed, SEPTET_WITH_TP4=ON
+# set TP4 alone and the link failed on tp4listen, tp4accept1, tp4accept2 and
+# tp4unique. So the switch picks an interface, and bsd is the default because
+# it is the one with a free stack under it.
 if(SEPTET_WITH_TP4)
 	set(TP4 1)
+	if(SEPTET_TP4_PROVIDER STREQUAL "bsd")
+		set(BSD_TP4 1)
+		# h/tp4.h includes <netiso/iso.h>, <netiso/iso_errno.h> and
+		# <netiso/tp_user.h>, which is the 4.4BSD interface: whoever
+		# ships those headers owns the contract. No tier 1 platform
+		# has them in 2027 -- NetBSD removed sys/netiso, and Linux
+		# never had it -- so they come from the stack being built
+		# against. Fail at configure time with the reason rather than
+		# in the middle of a compile. See doc/clns.md.
+		check_include_file("netiso/iso.h" HAVE_NETISO_ISO_H)
+		if(NOT HAVE_NETISO_ISO_H)
+			message(FATAL_ERROR
+				"SEPTET_TP4_PROVIDER=bsd needs the 4.4BSD "
+				"netiso headers (netiso/iso.h and friends). "
+				"Point CMAKE_REQUIRED_INCLUDES or "
+				"CMAKE_C_FLAGS at an install that has them; "
+				"see doc/clns.md.")
+		endif()
+	elseif(SEPTET_TP4_PROVIDER STREQUAL "sunlink")
+		set(SUN_TP4 1)
+	elseif(SEPTET_TP4_PROVIDER STREQUAL "tli")
+		set(TLI_TP 1)
+	elseif(SEPTET_TP4_PROVIDER STREQUAL "xti")
+		set(XTI_TP 1)
+	else()
+		message(FATAL_ERROR
+			"SEPTET_TP4_PROVIDER must be bsd, sunlink, tli or xti, "
+			"not \"${SEPTET_TP4_PROVIDER}\"")
+	endif()
 endif()
 if(SEPTET_WITH_BIND)
 	set(BIND 1)

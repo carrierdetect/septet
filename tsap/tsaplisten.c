@@ -48,32 +48,26 @@
 #ifdef	X25
 #include "x25.h"
 #endif
-#ifdef	TP4
-#include "tp4.h"
+/*
+ * These three are defined further down in every configuration, so they are
+ * declared in every configuration. They used to sit inside the #ifdef TP4
+ * below, along with forward declarations of chldser, the four tcp* entry
+ * points, two of the x25* ones, and three functions that belong to Ultrix
+ * X.25 DEMSA -- every one of which is already declared where it belongs:
+ * chldser under BSD42/HPUX at the foot of this block of declarations, the
+ * transport entry points under their own transport's #ifdef, and the DEMSA
+ * three inside the ULTRIX_X25_DEMSA section that defines them, before their
+ * first use. Duplicated under TP4 they were invisible with TP4 off and four
+ * conflicting-types errors with it on, because the declaration of chldser
+ * here said SFD, which is `int' on Linux, while the one that applies there
+ * says void. Configuring -DSEPTET_WITH_TP4=ON would not compile. [septet]
+ */
 static int	TGetReadMask(fd_set *mask, int *nfds);
 static int	TGetWriteMask(fd_set *mask, int *nfds);
 static int	TNetCheck (int *vecp, char **vec, fd_set *ifds, fd_set *ofds, int nfds, struct TSAPdisconnect *td);
-/*
- * The parameter list below was (int sig, long code, struct sigcontext *sc),
- * the signature a 4.3BSD signal handler had before POSIX settled on one
- * argument. It cannot be written portably any more: Linux declares struct
- * sigcontext in <signal.h>, NetBSD replaced it with ucontext_t and declares
- * nothing of the name, so the struct ends up declared inside each parameter
- * list -- making every prototype and its definition two unrelated incomplete
- * types, which is a conflicting-types error rather than a warning. No body
- * here ever used the extra two arguments. [septet]
- */
-static        SFD chldser (int sig);
-static int x25_pass_to_child(int *vecp, char **vec, struct TSAPdisconnect *td);
-int Post_Exec(int argc, char **argv, char *info);
-int Pre_Exec(int argc, char **argv, char *info);
-static int  tcplisten (struct listenblk *lb, struct TSAPaddr *ta, struct TSAPdisconnect *td);
-static int  tcpaccept1 (struct listenblk *lb, struct TSAPdisconnect *td);
-static int tcpaccept2 (struct listenblk *lb, int *vecp, char **vec, struct TSAPdisconnect *td);
-static int  tcpunique (struct TSAPaddr *ta, struct TSAPdisconnect *td);
-static int  x25listen (struct listenblk *lb, struct TSAPaddr *ta, struct TSAPdisconnect *td);
-static int  x25accept1 (struct listenblk *lb, struct TSAPdisconnect *td);
 
+#ifdef	TP4
+#include "tp4.h"
 #endif
 
 #ifdef	LPP
@@ -251,6 +245,16 @@ int	_listen_opts = 0;	/* .. */
 #if defined(BSD42) || defined(HPUX)
 static int	chldhit;
 
+/*
+ * chldser's parameter list was (int sig, long code, struct sigcontext *sc),
+ * the signature a 4.3BSD signal handler had before POSIX settled on one
+ * argument. It cannot be written portably any more: Linux declares struct
+ * sigcontext in <signal.h>, NetBSD replaced it with ucontext_t and declares
+ * nothing of the name, so the struct ends up declared inside each parameter
+ * list -- making every prototype and its definition two unrelated incomplete
+ * types, which is a conflicting-types error rather than a warning. No body
+ * here ever used the extra two arguments. [septet]
+ */
 #if defined(SVR4) || defined(LINUX)
 static void	chldser (int sig);
 #else
@@ -1722,7 +1726,20 @@ static int  tp4accept1 (struct listenblk *lb, struct TSAPdisconnect *td) {
 	tb -> tb_fd = fd;
 	tp4init (tb);
 	lb2 -> lb_tb = tb;
-	copyTSAPaddrY (&tb -> tb_responding, &lb2 -> lb_rem_tsock);
+	/*
+	 * Arguments the other way round: copyTSAPaddrY goes TSAPaddr ->
+	 * tsapADDR, lb_rem_tsock is the TSAPaddr and tb_responding the
+	 * tsapADDR, so as written this did not type-check and this path had
+	 * never been compiled to find out.
+	 *
+	 * Which member 1992 meant is a separate question and is not settled
+	 * here: the TLI/XTI accept path above puts the peer in tb_initiating
+	 * and the local listen address in tb_responding, which is the sense
+	 * the names carry -- on an accepted connection the peer is the
+	 * initiator. Changing that is behaviour, not a compile fix, and wants
+	 * a working stack to test against. [septet]
+	 */
+	copyTSAPaddrY (&lb2 -> lb_rem_tsock, &tb -> tb_responding);
 	return fd;
 out:
 	;

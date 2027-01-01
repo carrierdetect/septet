@@ -241,9 +241,9 @@ got_socket:
 		socklen_t len;
 
 		if (sizet2socklen (sizeof *sock, &len) == 0) {
-			action ("FOO1", sd, ifaddr);
+			action ("FOO1", sd, (struct sockaddr *) ifaddr);
 			if (getsockname (sd, (struct sockaddr *) ifaddr, &len) != NOTOK)
-				action ("FOO2", sd, ifaddr);
+				action ("FOO2", sd, (struct sockaddr *) ifaddr);
 		}
 	}
 #endif
@@ -260,7 +260,14 @@ got_socket:
 	if (opt2)
 		setsockopt (sd, SOL_SOCKET, opt2, (char *)&onoff, sizeof onoff);
 #endif
-	set_check_fd (sd, check_dgram_socket, NULLCP);
+	/*
+	 * check_dgram_socket_with_data, as the TCP path two functions up and
+	 * join_dgram_aux below both pass: set_check_fd takes an
+	 * int (*)(int, void *), and check_dgram_socket is an int (*)(int).
+	 * The wrapper was added when this file was modernised and every call
+	 * site outside #ifdef BSD_TP4 was converted. [septet]
+	 */
+	set_check_fd (sd, check_dgram_socket_with_data, NULLCP);
 	return (peers[sd].dgram_parent = sd);
 }
 #endif
@@ -695,7 +702,8 @@ static struct printent {
 #endif
 
 #ifdef	CLTS
-	AF_ISO,	isoprint,
+	/* Cast as inetprint is above: isoprint takes the ISO sockaddr. */
+	AF_ISO,	(void (*)(struct sockaddr *, char *))isoprint,
 #endif
 
 	0

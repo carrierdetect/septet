@@ -163,7 +163,15 @@ STATIC int TConnect (struct tsapblk *tb, int expedited, char *data, int cc, stru
 	}
 
 	if (data &&
-			sendCmsg(tb->tb_fd, data, cc, TPOPT_CONN_DATA) == NOTOK)
+			/*
+			 * (fd, cc, type, data), as sendCmsg is defined at the
+			 * top of this file and as the two other calls to it
+			 * pass -- TPOPT_CFRM_DATA and TPOPT_DISC_DATA below.
+			 * This one had the length and the data swapped with
+			 * each other and with the option, which no compiler
+			 * had ever been asked to check. [septet]
+			 */
+			sendCmsg (tb -> tb_fd, cc, TPOPT_CONN_DATA, data) == NOTOK)
 		return tsaplose (td, DR_CONGEST, "TPOPT_CONN_DATA", "unable to send");
 
 	/*
