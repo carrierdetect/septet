@@ -76,11 +76,66 @@ because one of them had to be rebuilt differently. Tracking ABI per archive
 would mean 22 numbers that move together in all but name.
 
 So: one soname major shared across every Septet library, starting at 0, bumped
-on any ABI break, with the release version as the minor. `libisode.so.0`,
-`libisode.so.0.2027.1`. That is SemVer's question answered by the soname and
-CalVer's answered by the file name behind it, and it is what the
-`libfoo0`/`libfoo0-dev` split in Debian expects. Per-library numbers can come
-later if any of these libraries ever earns a stable ABI; none has yet.
+on any ABI break. Per-library numbers can come later if any of these libraries
+ever earns a stable ABI; none has yet.
+
+### Three names, and only one of them is a promise
+
+An earlier draft of this section said "SemVer for the libraries" and then gave
+`libisode.so.0.2027.1` as the example, which reads as a library whose name
+moves every release. It does not, and the distinction is worth setting out
+because it is the whole of the answer:
+
+| Name | Example | Who sees it |
+| --- | --- | --- |
+| soname | `libisode.so.0` | `ld.so`, and every binary already linked |
+| real file | `libisode.so.0.2027.1` | whoever is looking at the disk |
+| linker name | `libisode.so` | `-lisode` at build time, from the `-dev` package |
+
+The soname is recorded in the library's `DT_SONAME` and copied into the
+`DT_NEEDED` of everything linked against it. **Nothing records the real file
+name.** It exists so that two builds can sit on a disk at once and so that a
+stripped library found in ten years can still be identified; it binds nobody.
+The Debian package name is derived from the soname as well, so that holds
+still too: `libisode0`, release after release.
+
+Checked rather than remembered, with a three-line library and a one-line
+program:
+
+```
+$ readelf -d app | grep NEEDED
+ 0x0000000000000001 (NEEDED)    Shared library: [libisode.so.0]
+```
+
+Then `libisode.so.0.2027.1` was deleted, `libisode.so.0.2027.2` built in its
+place with the same soname, and the symlink repointed. The program, not
+relinked, still ran. So across `2027.1`, `2027.2` and `2028.1` an application
+developer links `-lisode`, their binary asks for `libisode.so.0`, and their
+dependency is `libisode0`. Three names that do not move while the ABI does not
+break, which is the headache being asked about, and it is not there.
+
+In cmake the whole thing is two properties -- `SOVERSION 0` and
+`VERSION 0.2027.1` -- and it produces that file, that symlink and that linker
+name.
+
+### What the numbers do not protect
+
+One real gap, and it is not one a version number closes. A program built
+against a library that has just gained a function, run against an older
+library with the same soname, fails at load:
+
+```
+./app2: symbol lookup error: ./app2: undefined symbol: answer2
+```
+
+The soname matched, because adding a symbol breaks nothing for anyone already
+linked, so `ld.so` loaded it -- and then the symbol was not there. A minor
+version in the file name would not have helped; nothing reads it. The two
+things that do address it are a symbol version script upstream, and on the
+distribution side a `debian/*.symbols` file recording the release each symbol
+first appeared in, which is what makes `dpkg-shlibdeps` emit
+`libisode0 (>= 2027.2)` for a program that uses one of the new ones. That is
+the mechanism to reach for, whenever there is a shared library to point it at.
 
 ## One thing to do whichever way it goes
 
@@ -104,4 +159,7 @@ statement of which protocol implementation this is, not as Septet's release.
 - Keep `ISODE 8.0` as a separate, fixed lineage string; report both from `-V`.
 - Debian version `2027.1-1`; no epoch, nothing carried over from 8.0.0.
 - Defer the soname until shared libraries are actually built, then one major
-  for all of Septet, bumped on any break.
+  for all of Septet, bumped on any break -- `SOVERSION 0`, with the release in
+  the file name behind it, which binds nobody.
+- When there is a shared library, a `symbols` file rather than a minor
+  version: added symbols are the gap a version number cannot close.
