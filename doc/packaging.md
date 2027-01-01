@@ -108,10 +108,14 @@ not tiers anybody builds.
 
 ## Things to settle before any of it is built
 
-- **Version numbering.** Every module still reports 8.0, and the cmake project
-  says 8.0.0, which is ISODE's number and not Septet's. A package needs a
-  version of its own, and `8.0.0+septet1` or similar would say plainly what it
-  is. Open: see the versioning note at the end.
+- **Version numbering.** `project(Septet VERSION 8.0.0)` in the top-level
+  `CMakeLists.txt` is the only version number in the tree, and it is ISODE's,
+  not Septet's. Nothing else carries one: no program takes `-V`, no library
+  exports a version string, and the manual pages are dated rather than
+  numbered -- an earlier draft of this file said every module reported 8.0,
+  which is not so. That makes the number cheap to change and means the release
+  number has to be invented rather than edited. Open; see
+  [versioning.md](versioning.md).
 - **`quiputailor` and `dsaptailor` are still ISODE's 1992 examples**, naming a
   DSA at UCL. `isotailor` has been dealt with -- it shipped set to `all` for
   every layer, pointed at the terminal, and is now a working default -- but the
