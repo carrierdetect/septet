@@ -1460,6 +1460,26 @@ package and cannot be one yet**: every archive is static, nothing is built
 `-fPIC` and nothing carries an soname, so shared libraries are a separate
 decision with an soname policy and an ABI attached.
 
+**The DSA's stamp is ISODE's, and checking that found worse.** `ros.quipu`
+publishes its build stamp in the Directory, and a peer's `quipu_version_7()`
+requires the word `quipu` and a number of at least 6.8 before it will shadow
+to, chain through, or read from this DSA -- measured by compiling the function
+out and calling it, table in [doc/x500.md](doc/x500.md). So the stamp stays
+`quipu 8.0`, both halves, tied to `quipu/version.major` rather than to
+`VERSION`: interop with upstream ISODE is what QUIPU is for, and the number is
+a lever held in reserve for a change to the non-standard replication.
+`util/check-install.sh` now reads it back out of the installed binary.
+
+That check immediately failed for a different reason: `ros.quipu` printed
+nothing for `-V` because it was dying on the **first `calloc` in the
+process**. QUIPU's `malloc.c` replaces the C library allocator for the whole
+program, and gcc rewrites "malloc, then zero the block" into a call to
+`calloc` -- inside `calloc` itself, so it recursed until the stack ran out.
+The transform needs optimisation, and CI configured `Debug`, so the one build
+nobody would ship was the only one that worked. Fixed with `-fno-builtin-*`
+on that file in both build systems; the Linux CI job now builds
+`RelWithDebInfo`, NetBSD stays `Debug`, and the DSA reaches its run loop.
+
 ### Running throughout
 
 The file-by-file read of the 117 non-stdarg 8.0.5 changes. It is slow because

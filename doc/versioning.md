@@ -75,6 +75,46 @@ Marking the fork in that stamp -- by renaming the module or by using
 line and no symptom except a DSA that quietly stops being shadowed to. That
 answers the question this file previously left open: leave it saying `quipu`.
 
+**Decided, and wider than the name.** The stamp keeps ISODE's own string,
+`quipu 8.0`, both halves of it. The name because the parse demands it; the
+number because 8.0 is what this DSA's replication behaviour *is*, and an
+upstream ISODE 8.0 peer is entitled to read the number and believe it.
+Interoperating with upstream ISODE is the point of keeping QUIPU at all, and
+that is bought with an honest stamp rather than a new one.
+
+So this is the one version number in the tree deliberately **not** tied to
+`VERSION`. `quipu/version.major` and `quipu/version.minor` stay at 8 and 0;
+Septet's release number is what `-V` reports, and it has no business on the
+wire. The number stays a lever held in reserve: if Septet ever changes the
+non-standard replication, the stamp is where to say so, and a peer's
+`major * 10 + minor >= 68` is the test that would read it.
+
+`util/check-install.sh` now reads the stamp back out of the installed
+`sbin/ros.quipu` -- with `tr` and `grep`, so it runs on the tier 2 guests too
+-- and compares it against `quipu/version.major` and `quipu/version.minor`. A
+rename or a drift onto the release number fails the check rather than quietly
+taking the DSA out of other people's shadowing.
+
+That check earned its keep immediately, and not for versioning. Run against a
+`RelWithDebInfo` build it found that `ros.quipu` printed nothing at all for
+`-V`, because it was dying with SIGSEGV on the first `calloc` in the process
+-- the argv copy at `dsa.c:203`, before `main` reached anything. QUIPU's
+`malloc.c` defines `malloc`, `free`, `realloc` and `calloc` for the whole
+program, and gcc recognises "malloc, then zero the block" and rewrites it as a
+call to `calloc`: inside `calloc` itself, which made it call itself until the
+stack ran out. `call <calloc>` sat in its own disassembly. The transform needs
+optimisation, so CI -- which configured `Debug` -- had never seen it, and the
+DSA could not have started in any build a packager would ship. Not a
+Debian-only accident either: gcc 12.5 on the NetBSD guest emits
+`R_X86_64_PLT32 calloc` inside `calloc` at `-O2` just as gcc 14 does here, and
+with the flags on both emit `malloc` and `memset`. Fixed by
+compiling `malloc.c` with `-fno-builtin-malloc -fno-builtin-calloc
+-fno-builtin-realloc -fno-builtin-free`, in cmake and in `quipu/Makefile`
+(`$(NOBUILTIN)`, set in the platform files whose compiler does this); the
+Linux CI job now configures `RelWithDebInfo`, with NetBSD left on `Debug` so
+the matrix covers both. After the fix the DSA starts, reads its tables and
+reaches its run loop.
+
 Two things fell out of running it. The function edits the string in place and
 puts it back, so a version string in read-only memory would crash it -- it is
 always `strdup`ed today, at `ds_init.c:113` and `attribute.c:231`, so this is
@@ -265,7 +305,10 @@ was tested by making one of them disagree.
 - Leave the per-module stamps at 8.0: they name the ISODE module a file came
   from, and carry their own counter, host and date. `-V` is where Septet's
   release belongs.
-- **The DSA's stamp keeps the name `quipu`.** It goes into the Directory where
-  peers read it, and `quipu_version_7()` requires that exact word before it
-  will shadow to, or chain through, another DSA. The number may change; the
-  name may not. Measured, not assumed -- see above.
+- **The DSA's stamp keeps ISODE's string, `quipu 8.0`.** It goes into the
+  Directory where peers read it, and `quipu_version_7()` requires that exact
+  word, and a number of at least 6.8, before it will shadow to, or chain
+  through, another DSA. The name may not change; the number may, but does not,
+  until the non-standard replication it describes does. Measured, not assumed
+  -- see above. `util/check-install.sh` checks the installed binary still says
+  it.

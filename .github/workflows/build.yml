@@ -71,8 +71,14 @@ jobs:
           bison --version | head -1
           flex --version | head -1
 
+      # RelWithDebInfo rather than Debug, and the difference is not cosmetic.
+      # gcc's "malloc, then zero the block" -> calloc rewrite only fires with
+      # optimisation on, and QUIPU's malloc.c defines the calloc it was
+      # rewritten into: at -O2 the DSA died on the first calloc in the process
+      # and a Debug build never saw it. -O2 is also what a packager ships.
+      # The NetBSD job still configures Debug, so the matrix covers both.
       - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Debug
+        run: cmake -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
 
       - name: Build
         run: |

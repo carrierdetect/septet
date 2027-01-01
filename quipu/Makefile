@@ -120,6 +120,16 @@ qmalloc-test:	qmalloc.o malloc_test.o
 qmalloc.o:	malloc.c
 		$(CC) $(CFLAGS) -DMALLOC_TEST -o $@ -c malloc.c 
 
+# Compiling an allocator needs -fno-builtin: gcc and clang rewrite "malloc,
+# then zero the whole block" into a call to calloc, and calloc in malloc.c is
+# that shape, so the rewritten call lands inside calloc itself and recurses
+# until the stack runs out. It only fires with optimisation on, which is why
+# ISODE never met it. $(NOBUILTIN) is set in the platform files whose compiler
+# does this and is empty everywhere else, so this rule compiles exactly as the
+# .c.o rule would on a 1992 system.
+malloc.o:	malloc.c
+		$(CC) $(LIBCFLAGS) $(NOBUILTIN) -c malloc.c
+
 quipuvrsn.c:	$(OFILES)
 		@$(UTILDIR)version.sh quipu > $@
 

@@ -76,6 +76,12 @@ CC      =	/usr/bin/cc
 LD	=	/usr/bin/ld
 CFLAGS  =       $(OPTIONS) $(LOPTIONS) 
 LIBCFLAGS=      $(CFLAGS)
+# Flags for compiling an allocator, used by quipu/Makefile for malloc.c alone.
+# gcc and clang rewrite "malloc, then zero the whole block" into a call to
+# calloc; malloc.c's calloc is that shape, so the rewrite lands inside calloc
+# and it recurses until the stack runs out. Only with optimisation on.
+NOBUILTIN=      -fno-builtin-malloc -fno-builtin-calloc \
+		-fno-builtin-realloc -fno-builtin-free
 LINT    =	/usr/bin/lint
 LFLAGS  =	-s $(OPTIONS)
 LDCC	=	$(CC)

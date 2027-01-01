@@ -31,6 +31,9 @@ probe=$here/../tests/install/probe.py
 fail=0
 note() { printf '%-52s %s\n' "$1" "$2"; }
 bad() { note "$1" "MISSING"; fail=$((fail + 1)); }
+# Same, for a check whose answer is wrong rather than absent: "MISSING" is
+# misleading when the file is there and says the wrong thing.
+wrong() { note "$1" "$2"; fail=$((fail + 1)); }
 
 if [ ! -d "$prefix" ]; then
 	echo "check-install: no such prefix: $prefix" >&2
@@ -117,7 +120,7 @@ do
 		;;
 	*)
 		disagreed=$((disagreed + 1))
-		bad "$f -V said: $got"
+		wrong "$f -V" "said: $got"
 		;;
 	esac
 done
@@ -126,6 +129,34 @@ if [ "$disagreed" -gt 0 ]; then
 else
 	note "-V" "all $agreed agree: $want (ISODE ...)"
 fi
+
+# The one stamp that goes on the wire. ros.quipu writes this string into its
+# own Directory entry as the version attribute (quipu/ds_init.c:113), and a
+# peer's quipu_version_7() requires the first word to be exactly "quipu" and
+# major * 10 + minor to be at least 68 before it will shadow to this DSA,
+# chain through it, or read from it without a pseudo-DSA. So the name is a
+# wire contract and the number is part of the interop surface. Both are
+# checked against the module's own checked-in version.major and version.minor
+# -- deliberately not against VERSION, which is Septet's release number and
+# has no business on the wire. See doc/versioning.md.
+wire_want="quipu $(cat "$here/../quipu/version.major" 2>/dev/null)."
+wire_want="$wire_want$(cat "$here/../quipu/version.minor" 2>/dev/null)"
+# tr(1) rather than strings(1) or grep -a: this has to run on the tier 2
+# guests too, and tr and grep are all it needs.
+wire_got=$(tr -cs '[:print:]' '\n' < "$prefix/sbin/ros.quipu" 2>/dev/null |
+	grep '^quipu [0-9][0-9]*\.[0-9][0-9]* #' | head -1)
+case "$wire_got" in
+"$wire_want #"*)
+	note "wire" "ros.quipu publishes \"$wire_want\""
+	;;
+"")
+	wrong "sbin/ros.quipu wire stamp" "carries no \"quipu N.N #\" stamp at all"
+	;;
+*)
+	wrong "sbin/ros.quipu wire stamp" \
+		"says \"${wire_got%% #*}\", wanted \"$wire_want\""
+	;;
+esac
 
 # The run-time tables. Without these the programs start and then fail at
 # their first tailoring read, which is how several of them were found.

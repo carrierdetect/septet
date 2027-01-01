@@ -22,9 +22,14 @@
 #   malloc_test.c, testedb.c   test drivers
 #   turbo/                     edb2dbm and friends, offline index tools
 #
-# malloc.c is built. It is QUIPU's own allocator, reached only when the DSA is
-# compiled with -DMALLOC_DEBUG; the file compiles unconditionally and defines
-# qmalloc() either way.
+# malloc.c is built, and it is not the debugging aid an earlier version of this
+# comment called it: it defines malloc, free, realloc, calloc and cfree with no
+# guard around them, so linking it into this program replaces the C library's
+# allocator for the whole DSA. ISODE made that a choice -- "Remove these two
+# definitions if you do not want the QUIPU optimised malloc", quipu/Makefile:24
+# -- but the default was to link it, and it is the default here. There is no
+# qmalloc() in the file; the legacy Makefile compiles malloc.c a second time as
+# qmalloc.o with -DMALLOC_TEST, for the test driver.
 
 add_executable(quipu
 	sys_init.c sys_tai.c tai_args.c tai_init.c control.c acl_info.c
@@ -38,6 +43,20 @@ add_executable(quipu
 	task_error.c task_ureject.c oper_invoke.c oper_result.c oper_error.c
 	oper_preject.c oper_ureject.c pseudo.c shadow.c turbo_disk.c
 	turbo_debug.c turbo_search.c checkacl.c malloc.c)
+
+# Compiling an allocator needs -fno-builtin, and this one had been compiled
+# without it. gcc and clang recognise "malloc, then zero the whole block" and
+# rewrite it as a call to calloc -- and calloc in malloc.c:811 is exactly that
+# shape, so the rewrite lands inside calloc itself and it calls itself until
+# the stack runs out. Measured here at -O2 before the flags below: "call
+# <calloc>" in calloc's own disassembly, and ros.quipu died with SIGSEGV on
+# the first calloc in the process, the argv copy at dsa.c:203, before it had
+# printed a thing. At -O0 the transform does not fire, which is the only
+# reason a Debug CI build ever saw a working DSA.
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+	set_source_files_properties(malloc.c PROPERTIES COMPILE_OPTIONS
+		"-fno-builtin-malloc;-fno-builtin-calloc;-fno-builtin-realloc;-fno-builtin-free")
+endif()
 
 # This stamp goes on the wire, which no other one does. ds_init.c:113 writes
 # quipuversion into the DSA's own Directory entry as the version attribute, so
@@ -59,8 +78,18 @@ add_executable(quipu
 # So the number here is free to change -- CalVer included -- and the name is
 # not. Renaming the module in this stamp, or using version.sh's note field to
 # mark the fork, turns the peer test off silently: no error, no log line, just
-# a DSA that stops being shadowed to. Leave it saying "quipu". See
-# doc/versioning.md.
+# a DSA that stops being shadowed to.
+#
+# Decided: the stamp keeps ISODE's own string, "quipu 8.0", both halves. The
+# name because the parse demands it, and the number because 8.0 is what this
+# DSA's replication behaviour actually is -- an upstream ISODE 8.0 peer is
+# entitled to read it and believe it. version.major and version.minor here
+# stay 8 and 0, deliberately not tied to the VERSION file: Septet's release
+# number is what -V reports, and it has no business on the wire. The number
+# is the lever held in reserve, for the day the non-standard replication
+# changes and a peer needs telling. util/check-install.sh reads the stamp back
+# out of the installed sbin/ros.quipu and fails if either half has drifted.
+# See doc/versioning.md and doc/x500.md.
 septet_version_stamp(quipu stamp)
 target_sources(quipu PRIVATE "${stamp}")
 
