@@ -96,6 +96,37 @@ do
 done
 note "programs" "present"
 
+# -V, on every program a person types. The string has to be the same from all
+# of them: twelve hand-rolled argument parsers is exactly the place where one
+# would quietly stop answering, or answer with a different format, and nobody
+# would notice until someone filed an interop report with no version in it.
+# The responders are left out on purpose -- tsapd execs them with magic
+# arguments and nobody types them.
+want="Septet $(cat "$(dirname "$0")/../VERSION" 2>/dev/null)"
+agreed=0
+disagreed=0
+for f in \
+	bin/pepsy bin/pepy bin/posy bin/rosy \
+	bin/ftam bin/vt bin/dish bin/imisc bin/isoc \
+	sbin/tsapd sbin/iaed sbin/ros.quipu
+do
+	got=$("$prefix/$f" -V 2>&1 | head -1)
+	case "$got" in
+	"$(basename "$f"): $want ("*)
+		agreed=$((agreed + 1))
+		;;
+	*)
+		disagreed=$((disagreed + 1))
+		bad "$f -V said: $got"
+		;;
+	esac
+done
+if [ "$disagreed" -gt 0 ]; then
+	note "-V" "$disagreed of $((agreed + disagreed)) disagree"
+else
+	note "-V" "all $agreed agree: $want (ISODE ...)"
+fi
+
 # The run-time tables. Without these the programs start and then fail at
 # their first tailoring read, which is how several of them were found.
 for f in isotailor isomacros isoentities isobjects isoservices isoaliases \

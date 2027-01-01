@@ -196,6 +196,11 @@ int main (int argc, char **argv, char **envp) {
 	struct TSAPdisconnect   tds;
 	struct TSAPdisconnect  *td = &tds;
 
+	/*  Before arginit(), which tailors and then exits on a bad tailor file:
+	    -V has to work on a half-installed tree, since that is exactly when
+	    somebody asks which build this is.  */
+	septet_version_check (argc, argv, NULLCP);
+
 	arginit (argv);
 	envinit ();
 	failed = 0;

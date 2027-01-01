@@ -139,6 +139,8 @@ int main (int argc, char **argv, char **envp) {
 	if (myname == NULL || *myname == NULL)
 		myname = argv[0];
 
+	septet_version_check (argc, argv, myname);
+
 	isodetailor (myname, 1);
 
 	if (argc != 4)

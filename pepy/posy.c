@@ -38,6 +38,7 @@
 #include <string.h>
 #include <strings.h>
 #include <stdio.h>
+#include "tailor.h"
 #include <stdarg.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -171,6 +172,8 @@ int main (int argc, char **argv, char **envp) {
 
     yyin  = stdin;
     yyout = stdout;
+
+    septet_version_check (argc, argv, "posy");
 
     dp = pepyversion + strlen ("pepy ");
     fprintf (stderr, "posy %s\n", dp);

@@ -214,6 +214,8 @@ no_copy:
 		myname++;
 	if (myname == NULL || *myname == NULL)
 		myname = argv[0];
+	septet_version_check (argc, argv, myname);
+
 	isodetailor (myname,0);
 	envinit();  /* detach */
 	quipu_syntaxes();

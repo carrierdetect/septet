@@ -14,6 +14,7 @@
 #include "dish.h"
 #include "manifest.h"
 #include "quipu/util.h"
+#include "tailor.h"
 
 #ifdef OSISEC
 #include "psap.h"	/* Damn c compiler - its not unreasonable at all !?! */
@@ -47,6 +48,11 @@ extern int call_dlist(int argc, char **argv);
 
 int main (int argc, char **argv) {
 	extern struct SecurityServices *dsap_security;
+
+	/*  dish also answers "dish -version", which prints the ISODE, DSAP and
+	    DISH module stamps; this is the fork's release, in the format every
+	    other program now uses for -V. See doc/versioning.md.  */
+	septet_version_check (argc, argv, "dish");
 
 	quipu_syntaxes();
 #ifdef OSISEC

@@ -14,6 +14,7 @@
 #include <errno.h>
 #include <ctype.h>
 #include <stdio.h>
+#include "tailor.h"
 #include <stdarg.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -146,6 +147,8 @@ int main (int argc, char **argv, char **envp) {
 
     yyin  = stdin;
     yyout = stdout;
+
+	septet_version_check (argc, argv, "pepy");
 
 	fprintf (stderr, "%s\n", pepyversion);
 

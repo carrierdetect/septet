@@ -220,6 +220,11 @@ int main (int argc, char *argv[]) {
 		myname++;
 	if (myname == NULL || *myname == NULL)
 		myname = *argv;
+	/*  Before the terminal modes are read, further down: vt asks the tty
+	    what it is before it looks at argv at all, and -V should answer on a
+	    pipe as readily as on a terminal.  */
+	septet_version_check (argc, argv, myname);
+
 	isodetailor (myname, 1);
 	ll_hdinit (vt_log, myname);
 	fflag = 0;

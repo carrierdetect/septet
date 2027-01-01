@@ -119,7 +119,8 @@ tailor.o:	$(HFILES) $(HDIR)isoaddrs.h $(HDIR)tailor.h $(HDIR)logger.h \
 		    $(TOPDIR)config/CONFIG.make tailor.c
 		$(CC) $(LIBCFLAGS) -DBINPATH=\"$(BINDIR)\" \
 			-DETCPATH=\"$(ETCDIR)\" -DSBINPATH=\"$(SBINDIR)\" \
-			-DLOGPATH=\"$(LOGDIR)\" -c tailor.c
+			-DLOGPATH=\"$(LOGDIR)\" \
+			-DSEPTET_VERSION=\"`cat $(TOPDIR)VERSION`\" -c tailor.c
 baduser.o:	$(HFILES) $(HDIR)tailor.h $(HDIR)logger.h
 chkpassword.o:	$(HFILES)
 getpassword.o:	$(HFILES)

@@ -35,9 +35,13 @@ septet_library(compat
 		plan9.c plan9yydebug.c)
 
 # tailor.c alone is compiled with the install paths. Makefile gives it its own
-# rule for the same reason.
+# rule for the same reason. The two version strings ride along with them: they
+# are the same kind of thing -- a build-time constant the library reports at
+# run time -- and putting them here means no new object file, so ISODE's
+# module manifest and util/check-objs.py still agree about what libcompat.a
+# holds.
 set_source_files_properties(tailor.c PROPERTIES COMPILE_DEFINITIONS
-	"BINPATH=\"${SEPTET_BINPATH}\";SBINPATH=\"${SEPTET_SBINPATH}\";ETCPATH=\"${SEPTET_ETCPATH}\";LOGPATH=\"${SEPTET_LOGPATH}\"")
+	"BINPATH=\"${SEPTET_BINPATH}\";SBINPATH=\"${SEPTET_SBINPATH}\";ETCPATH=\"${SEPTET_ETCPATH}\";LOGPATH=\"${SEPTET_LOGPATH}\";SEPTET_VERSION=\"${SEPTET_VERSION}\";SEPTET_ISODE_VERSION=\"${SEPTET_ISODE_VERSION}\"")
 
 # libicompat(3), which is ISODE's name for this library: its makefile builds
 # libicompat.a where cmake builds libcompat.a, the target being named for the

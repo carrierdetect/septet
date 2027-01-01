@@ -46,6 +46,69 @@ char   *isodesbinpath = SBINPATH;
 char   *isodetcpath = ETCPATH;
 char   *isodelogpath = LOGPATH;
 
+/*  Septet's release string and ISODE's, both compiled in beside the paths
+    above, both reported by -V. They answer different questions: the first is
+    how old this build is, the second is which protocol implementation it is,
+    and the second does not move. See doc/versioning.md.
+
+    The fallbacks exist for a build that predates the VERSION file -- a 1992
+    makefile someone has kept, or a partial tree -- and say so plainly rather
+    than inventing a number.  */
+
+#ifndef	SEPTET_VERSION
+#define	SEPTET_VERSION		"unknown"
+#endif
+#ifndef	SEPTET_ISODE_VERSION
+#define	SEPTET_ISODE_VERSION	"8.0"
+#endif
+
+char   *septet_version = SEPTET_VERSION;
+char   *septet_isode_version = SEPTET_ISODE_VERSION;
+
+/*  Printed by every program that takes -V, so that the answer to "what is this
+    exactly" is one string in one format wherever it is asked.  */
+
+void septet_print_version (char *myname) {
+	printf ("%s: Septet %s (ISODE %s)\n",
+			myname ? myname : "septet", septet_version, septet_isode_version);
+}
+
+/*  -V, for every program a person types. Called from main() before
+    isodetailor(), so that a build with a broken or missing tailor file can
+    still say what it is -- which is when the question usually comes up.
+
+    A scan rather than a case in each program's parser: there are a dozen of
+    them, hand-rolled and all different -- switch (*++ap) in one, a chain of
+    strcmp in the next, and vt reads the terminal modes before it looks at
+    argv at all. One scan in one place cannot disturb any of them.
+
+    It stops at the first argument that is not an option, so that a host or a
+    file called -V is still a host or a file: imisc(1) takes "host operation",
+    and "imisc myhost -V" is asking that host for an operation, not asking
+    imisc what it is.  */
+
+void septet_version_check (int argc, char **argv, char *myname) {
+	int	    i;
+	char   *cp;
+
+	/*  A NULL myname means "take it from argv[0]", which is what a program
+	    whose name is not yet worked out at this point should pass -- tsapd
+	    and iaed are one main() and one binary name apart, and hardcoding
+	    either makes the other lie.  */
+	if (myname == NULLCP && argc > 0 && argv[0] != NULLCP) {
+		myname = (cp = rindex (argv[0], '/')) && cp[1] ? cp + 1 : argv[0];
+	}
+
+	for (i = 1; i < argc; i++) {
+		if (argv[i] == NULL || argv[i][0] != '-' || argv[i][1] == 0)
+			break;
+		if (strcmp (argv[i], "-V") == 0) {
+			septet_print_version (myname);
+			exit (0);
+		}
+	}
+}
+
 int	_tailor_logging_only = 0;
 
 static struct pair ll_pairs[] = {

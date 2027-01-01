@@ -13,6 +13,7 @@
 
 #include <errno.h>
 #include <stdio.h>
+#include "tailor.h"
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
@@ -147,6 +148,8 @@ int main (int argc, char **argv, char **envp) {
 
     yyin  = stdin;
     yyout = stdout;
+
+	septet_version_check (argc, argv, "rosy");
 
 	fprintf (stderr, "%s\n", rosyversion);
 

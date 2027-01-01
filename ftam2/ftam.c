@@ -78,6 +78,10 @@ int main (int argc, char **argv, char **envp) {
 		   *vec[NVEC + 1];
 	FILE   *fp;
 
+	/*  arginit() takes only the vector, so the scan goes here, where argc
+	    is in scope and before anything has been tailored.  */
+	septet_version_check (argc, argv, "ftam");
+
 	arginit (argv);
 	runcom = 1;
 	/* The lower layers get a SIGPIPE if the remote end dies while

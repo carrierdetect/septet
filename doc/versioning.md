@@ -4,17 +4,48 @@
 
 ## What is there now
 
-One number, in one place: `project(Septet VERSION 8.0.0)` in the top-level
-`CMakeLists.txt`. Nothing else in the tree carries a version at all -- no
-program takes `-V`, no library exports a version string, and the manual pages
-are dated rather than numbered. So the number is cheap to change, and the
-release number has to be invented rather than edited.
+An earlier draft of this section said the only version number in the tree was
+`project(Septet VERSION 8.0.0)`, and that nothing else carried one. That was
+wrong, and wrong in the direction that matters: ISODE has a version mechanism,
+it is still running, and what it reports is 8.0.
 
-8.0.0 is also the one number Septet should not keep. It is ISODE's, it marks
-a release made on 19 June 1992, and Isode Ltd is a going concern selling X.400
-and X.500 products today. "Septet 8.1" would read as a continuation of
-somebody else's product line, which is the one thing this fork has been
-careful not to imply.
+**Eighteen modules carry checked-in `version.major` and `version.minor`
+files**, every one of them reading 8.0. Six of those are stamped into the build
+by `util/version.sh`, driven from `septet_version_stamp()` in
+`cmake/SeptetLibrary.cmake`: `support` (as `isode`), `dsap`, `quipu`, `pepy`
+(shared with `posy`), `pepsy` and `rosy`. The stamp is a C source file holding
+one string, with the module's number, a build counter, the host and the date:
+
+```c
+char *pepyversion = "pepy 8.0 #1 (ctrl1) of Fri  1 Jan 16:12:52 GMT 2027";
+```
+
+And they are reported, in five different ways:
+
+| Where | What |
+| --- | --- |
+| `pepy`, `posy`, `pepsy`, `rosy` | print the stamp to stderr on every run |
+| `pepy`, `rosy` | embed it in generated code, as `pepyid` / `rosyid` |
+| `imisc` | `using isode 8.0 ...` when an association comes up |
+| `dish -version` | the ISODE, DSAP and DISH stamps together |
+| `ros.quipu` | **publishes its stamp in the Directory**, `quipu/ds_init.c:113` |
+
+The last one is the one to think about. The DSA writes `quipuversion` into its
+own entry as the `version` attribute, so the number is not cosmetic: it is on
+the wire, and another implementation can read it. A peer reading `quipu 8.0`
+is being told this is ISODE 8.0's QUIPU, which after enough fixes stops being
+true.
+
+What *was* true in that earlier draft: none of this is Septet's number, no
+program took `-V`, the formats all differ, and the manual pages are dated
+rather than numbered. `-V` is now answered by every program a person types,
+from the `VERSION` file, in one format; the module stamps are untouched.
+
+8.0 is also the one number Septet should not adopt as its own. It is ISODE's,
+it marks a release made on 19 June 1992, and Isode Ltd is a going concern
+selling X.400 and X.500 products today. "Septet 8.1" would read as a
+continuation of somebody else's product line, which is the one thing this fork
+has been careful not to imply.
 
 ## Two numbers, two questions
 
@@ -148,18 +179,52 @@ cannot report it. A single-line file -- `VERSION`, read by cmake with
 truth and keeps the tiers honest, the way `h/config.h` does for the build
 options.
 
-And give the programs a way to say what they are. `tsapd -V` reporting
-`Septet 2027.1 (ISODE 8.0)` would be worth having the first time somebody
-files an interop report, and it keeps ISODE's number where it belongs: as the
-statement of which protocol implementation this is, not as Septet's release.
+**Done**, both halves. `VERSION` holds one line, read by cmake with
+`file(STRINGS)` and by `compat/Makefile` with a backquoted `cat` -- which needs
+nothing of make itself, so APE's make and Sun's make are as happy as GNU's --
+and compiled into `compat/tailor.c` beside the install paths, which are the
+same kind of build-time constant. No new object file, so ISODE's module
+manifest and `util/check-objs.py` still agree about what `libcompat.a` holds.
+
+And every program a person types answers `-V`:
+
+```
+$ tsapd -V
+tsapd: Septet unreleased (ISODE 8.0)
+```
+
+`unreleased` is the honest content until the scheme is settled, and it is one
+line to change. The responders are left out on purpose: `tsapd` execs
+`iso.ftam` and the rest with magic arguments, and nobody types them.
+
+One scan in `tailor.c` rather than a case in each of twelve hand-rolled
+parsers -- `switch (*++ap)` in one, a chain of `strcmp` in the next, and `vt`
+reads the terminal modes before it looks at `argv` at all. It runs before
+`isodetailor()`, so `-V` answers on a half-installed tree, which is when the
+question usually comes up; and it stops at the first argument that is not an
+option, so `imisc myhost -V` still asks that host for an operation called
+`-V`, as it always did. `util/check-install.sh` checks all twelve agree, and
+was tested by making one of them disagree.
 
 ## Recommendation
 
-- Release version `2027.1`, in a checked-in `VERSION` file.
-- Keep `ISODE 8.0` as a separate, fixed lineage string; report both from `-V`.
+- The `VERSION` file and `-V` are built and in place; it holds `unreleased`,
+  which is accurate and is one line to change.
+- Release version `2027.1` when there is a release.
+- `ISODE 8.0` stays as a separate, fixed lineage string; `-V` reports both.
 - Debian version `2027.1-1`; no epoch, nothing carried over from 8.0.0.
 - Defer the soname until shared libraries are actually built, then one major
   for all of Septet, bumped on any break -- `SOVERSION 0`, with the release in
   the file name behind it, which binds nobody.
 - When there is a shared library, a `symbols` file rather than a minor
   version: added symbols are the gap a version number cannot close.
+- Leave the per-module stamps at 8.0: they name the ISODE module a file came
+  from, and carry their own counter, host and date. `-V` is where Septet's
+  release belongs.
+- **Still to decide: what the DSA advertises.** `ros.quipu` publishes
+  `quipu 8.0 #N (host) of <date>` into its own Directory entry, where peers
+  read it. Leaving it is a claim to be ISODE 8.0's QUIPU exactly; changing the
+  number invents a QUIPU release nobody has heard of. `util/version.sh` has a
+  note field, inserted straight after the module name, which could make it
+  `quipu(septet) 8.0 #N` and keep both facts -- but it changes what goes out on
+  the wire, so it is not a decision to take in passing.

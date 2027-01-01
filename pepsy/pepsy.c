@@ -41,6 +41,7 @@
 #include <string.h>
 #include <strings.h>
 #include <stdio.h>
+#include "tailor.h"
 #include <stdarg.h>
 #include "pepsydefs.h"
 #include "pass2.h"
@@ -240,6 +241,12 @@ int main (int argc, char **argv, char **envp) {
 
     yyin  = stdin;
     yyout = stdout;
+
+    /*  The stamp below is the module's: ISODE's number, this build's count,
+        host and date, printed on every run. -V is the fork's release, in the
+        one format every program uses, and answers without compiling
+        anything.  */
+    septet_version_check (argc, argv, "pepsy");
 
     dp = pepsyversion + strlen ("pepsy ");
     fprintf (stderr, "pepsy %s\n", dp);

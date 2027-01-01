@@ -28,6 +28,12 @@ extern char    *isodesbinpath;
 extern char    *isodetcpath;
 extern char    *isodelogpath;
 
+/*  Septet's release string, ISODE's, and the one place that prints them.  */
+extern char    *septet_version;
+extern char    *septet_isode_version;
+void	septet_print_version (char *myname);
+void	septet_version_check (int argc, char **argv, char *myname);
+
 /* LOGGING */
 
 extern LLog *compat_log, _compat_log;

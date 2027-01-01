@@ -429,3 +429,12 @@ LOGPATH	[path]
 # a scan of the sources alone has always accepted it.
 PEPSYPATH	[path]
 SBINPATH	[path]
+# The two version strings, compiled into the same single source file as the
+# paths above and for the same reason: a build-time constant the library
+# reports at run time. SEPTET_VERSION comes from the VERSION file, read by
+# cmake and by compat/Makefile alike; SEPTET_ISODE_VERSION is the fixed
+# lineage, "8.0", and tailor.c gives both an ifndef fallback so a build that
+# predates the file still compiles and says "unknown" rather than inventing a
+# number. See doc/versioning.md.
+SEPTET_ISODE_VERSION	[path]
+SEPTET_VERSION	[path]

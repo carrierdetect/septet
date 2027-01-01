@@ -18,14 +18,37 @@
 # the floor costs nothing anyone is likely to notice.
 cmake_minimum_required(VERSION 3.18)
 
-# The version is ISODE 8.0's, which is also what every module's version.major
-# and version.minor still say and what the embedded version strings report.
-# Septet's own numbering is a packaging question, settled in phase 6.
+# No VERSION here on purpose. It used to say 8.0.0, which is ISODE's number
+# for a release made on 19 June 1992 and not Septet's. The comment that used
+# to stand here was right about the rest, and a later edit of mine wrongly
+# "corrected" it: 18 modules do each carry checked-in version.major and
+# version.minor files saying 8.0, six of those are stamped into the binaries
+# by util/version.sh, and those stamps are reported -- the DSA goes as far as
+# publishing its one in the Directory. doc/versioning.md has the inventory.
+#
+# Septet's own release string lives in the VERSION file instead, read below,
+# because cmake is not the only build here: tiers 2 and 3 have no configure
+# step, so a number only cmake can see is a number a Plan 9 build cannot
+# report. compat/Makefile reads the same file with a backquoted cat, which
+# needs nothing of make itself. See doc/versioning.md, where the scheme is
+# still proposed.
 project(Septet
-	VERSION 8.0.0
 	DESCRIPTION "ISO/OSI networking, forked from ISODE 8.0"
 	HOMEPAGE_URL "https://github.com/carrierdetect/septet"
 	LANGUAGES C)
+
+# One line, no trailing newline trouble: file(STRINGS) drops it. The legacy
+# makefiles read the same file with cat, so there is one source of truth and
+# the tiers cannot drift.
+file(STRINGS "${PROJECT_SOURCE_DIR}/VERSION" SEPTET_VERSION LIMIT_COUNT 1)
+if(NOT SEPTET_VERSION)
+	message(FATAL_ERROR "VERSION is empty or missing")
+endif()
+
+# And the lineage, which is fixed and is not Septet's release: this is ISODE
+# 8.0, whatever Septet's own number turns out to be, and that is the answer an
+# interop report wants.
+set(SEPTET_ISODE_VERSION "8.0")
 
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 
@@ -304,7 +327,7 @@ septet_write_manifest("${PROJECT_BINARY_DIR}/septet-objects.txt")
 # ---------------------------------------------------------------------------
 
 message(STATUS "")
-message(STATUS "Septet ${PROJECT_VERSION} on ${CMAKE_SYSTEM_NAME} "
+message(STATUS "Septet ${SEPTET_VERSION} (ISODE ${SEPTET_ISODE_VERSION}) on ${CMAKE_SYSTEM_NAME} "
 	       "${CMAKE_SYSTEM_PROCESSOR}")
 message(STATUS "  contract:   ${PROJECT_BINARY_DIR}/h/config.h")
 message(STATUS "  compiler:   ${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}")

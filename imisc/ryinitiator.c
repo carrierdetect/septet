@@ -93,6 +93,8 @@ void ryinitiator (int argc, char **argv, char *myservice, char *mycontext, char 
 	if (myname == NULL || *myname == NULL)
 		myname = argv[0];
 
+	septet_version_check (argc, argv, myname);
+
 	isodetailor (myname, 1);
 
 	qos.qos_reliability = HIGH_QUALITY;
