@@ -54,15 +54,23 @@ that needs a footnote about counting is not worth having.
 | `quartet` | reads as a sibling of Septet | counts a layer that is not there |
 | keep `clns` | zero cost, zero churn | wrong twice over, and wrongest at the moment anyone new arrives |
 
-`netiso` is the recommendation: no arithmetic, already the name of the header
-namespace, and true after TP4 lands.
+**Settled, 2 January 2027: `netiso`** -- no arithmetic, already the name of
+the header namespace, and true after TP4 lands. The tree was renamed and given
+its own repository the same day, at `github.com/carrierdetect/netiso`, having
+had no version control at all until then. It stays separate rather than being
+absorbed, for the reasons in issue #14.
 
-**The cheapest moment to rename is now.** The tree has no `.git`, no
-published name and no users. Against that, `osimot/CLAUDE.md` and
-`osimot/PLAN.md` cite `clns` by name, and `~/osi/README.md` records that
-`osi-refs/` keeps its own awkward name precisely because renaming a tree
-makes its documentation wrong. So the rename costs a pass over three
-documents in two other repositories, and never costs less than that again.
+Three names were deliberately left alone. `clnsdump` is exactly right and
+keeps its name. So does `include/clns/`, which accurately names the
+connectionless network service codecs inside it, as distinct from
+`include/netiso/`, which is the imported 4.4BSD contract. And the planned
+daemon is still `clnsd` in that tree's documents; nothing is written behind
+that name yet, so it stays open.
+
+The rename cost what this section predicted it would: a pass over
+`osimot/CLAUDE.md`, `PLAN.md`, `README.md` and `vendor/PROVENANCE.md` -- 37
+references in all -- plus `~/osi/README.md` and this tree's
+[clns.md](clns.md).
 
 ## 3. X.25 is not a sibling
 

@@ -6,12 +6,21 @@ CLNP over 802.2 -- is in the tree too, as a transport provider that has never
 been compiled in this fork: `tsap/ts2bsd.c`, "TPM: 4.4BSD OSI TP4 interface",
 built with `-DBSD_TP4`.
 
-`clns` is the stack to go under it: a userspace CLNP/ES-IS/TP4 implementation,
-whose own documents say it "is expected to be absorbed into Septet". It is a
-separate tree beside this one and is **not yet under version control**, which
-is worth fixing before it grows. This file is Septet's half of that
-question -- what the seam is, what is already there, and what had to be fixed
-before the seam could even be described.
+`netiso` is the stack to go under it: a userspace CLNP/ES-IS/TP4
+implementation, at `github.com/carrierdetect/netiso`. This file is Septet's
+half of that question -- what the seam is, what is already there, and what had
+to be fixed before the seam could even be described.
+
+**Updated 2 January 2027.** Two things this file said have been settled since,
+both in the other direction from what it assumed. The project was called
+`clns` and was not under version control; it is now `netiso`, after the
+interface it answers, with a repository of its own -- the old name described a
+service while the project implements protocols. And its own documents said it
+"is expected to be absorbed into Septet", which it no longer is: see
+[roadmap.md](roadmap.md) and issue #14 for why it stays separate, and for the
+seam being the transport service boundary rather than the network service
+boundary, which is what puts TP4 on its side of the line rather than in
+`tsap/`.
 
 ## The contract, and who owns it `[seen]`
 
@@ -39,10 +48,10 @@ whole provider is system calls. Whoever supplies the headers and answers those
 calls is the stack.
 
 `h/tp4.h` includes `<netiso/iso.h>`, `<netiso/iso_errno.h>` and
-`<netiso/tp_user.h>` under `BSD_TP4`, so **clns owns the contract by shipping
+`<netiso/tp_user.h>` under `BSD_TP4`, so **netiso owns the contract by shipping
 those headers**. NetBSD's own copies cannot be reused: they are kernel
 headers, `iso.h` includes `<sys/ansi.h>`, and they do not compile on Linux.
-clns therefore publishes its own `include/netiso/`, derived from NetBSD's --
+netiso therefore publishes its own `include/netiso/`, derived from NetBSD's --
 same layouts, field names and values, the BSD notices retained -- written to
 compile on any POSIX host.
 
@@ -57,7 +66,7 @@ stack.
 
 ## Kernel or userspace `[decided]`
 
-Userspace, which is what clns already chose, for a reason its own documents
+Userspace, which is what netiso already chose, for a reason its own documents
 undersell. The usual argument is that Linux removed its in-tree DECnet stack
 in 6.1 for want of a maintainer and a new `AF_ISO` family would meet the same
 fate, which is true. The argument that settles it for *this* project is the
@@ -68,7 +77,7 @@ make the network layer the only part of this stack with no automated test, in
 a project whose distinguishing feature is that everything else has one.
 
 After that: packaging (`setcap cap_net_raw+ep` against DKMS, module signing
-and a rebuild per kernel update), debugging (clns runs every truncation of
+and a rebuild per kernel update), debugging (netiso runs every truncation of
 every PDU under ASan and UBSan; ring 0 gives you none of that), and blast
 radius (1992-era parsers facing a LAN). Performance is not a consideration at
 these speeds and it would be dishonest to claim otherwise.
@@ -106,7 +115,7 @@ road. That settles the shape above rather than merely recommending it.
 Three seams, and only three, are operating-system specific.
 
 **The data link.** `src/dl_ether.c` is 231 lines and is already marked as the
-only Linux-specific file in clns; everything above it -- CLNP, ES-IS, TP4, the
+only Linux-specific file in netiso; everything above it -- CLNP, ES-IS, TP4, the
 NSAP handling -- is portable C. One `dl_ops` per system, of about that size:
 
 | system | interface | notes |
@@ -136,7 +145,7 @@ backend the second per-system seam, and a small one: the protocol it speaks is
 ours on both sides.
 
 One decision to take now rather than later: **do not depend on `AF_UNIX
-SOCK_SEQPACKET`.** clns already moves `MSG_EOR` and the `SOL_TRANSPORT`
+SOCK_SEQPACKET`.** netiso already moves `MSG_EOR` and the `SOL_TRANSPORT`
 control messages into its own framing header, because Linux does not carry
 `MSG_EOR` over `AF_UNIX` usefully -- which means a length-prefixed
 `SOCK_STREAM` costs nothing and removes a portability cliff on the older
@@ -173,11 +182,11 @@ the build failed on `tp4listen` with nothing to point at. There is now
 configure-time check for `netiso/iso.h` that fails with the reason rather than
 in the middle of a compile.
 
-With clns's headers on the include path, the measured state is:
+With netiso's headers on the include path, the measured state is:
 
 ```
 $ cmake -B build -DSEPTET_WITH_TP4=ON \
-        -DCMAKE_C_FLAGS=-I/path/to/clns/include
+        -DCMAKE_C_FLAGS=-I/path/to/netiso/include
 $ cmake --build build
 ...
 build complete: 22 libraries, 26 programs, all present
@@ -221,17 +230,19 @@ it belongs with the other tables when the package split lands -- see
 ## Order of work `[proposed]`
 
 1. ~~Make `TP4` compile, and let cmake pick a provider.~~ done
-2. ~~Publish `netiso/` headers from clns; get the whole tree to build
+2. ~~Publish the `netiso/` headers; get the whole tree to build
    `-DBSD_TP4`.~~ done
-3. clns: the ES-IS protocol machine and SNPA cache, then CLNP forwarding,
+3. netiso: the ES-IS protocol machine and SNPA cache, then CLNP forwarding,
    segmentation and reassembly with Echo so there is a CLNS ping. No Septet
    work in this step.
-4. clns: TP4, by transliterating netiso's `tp.trans` state machine.
+4. netiso: TP4, by transliterating NetBSD's `tp.trans` state machine.
 5. `libtp4` with an explicit API, the `LD_PRELOAD` interposer over it, and a
    Septet provider that links it -- the provider first, because Plan 9 and
    static links cannot use the interposer and because it is the one CI can
    test without privileges.
-6. Absorb clns into this tree behind an option defaulting OFF, once step 4 is
-   under way. Not before: the gate builds on NetBSD and sparc64, and until the
-   `dl_ops` split exists they would be carrying a Linux-only stack.
+6. ~~Absorb netiso into this tree behind an option defaulting OFF.~~ **Reversed,
+   2 January 2027.** It stays a separate repository; Septet pins it instead,
+   and how is still open. Issue #14 has the reasoning: reach beyond OSI
+   applications, a BSD-3 artefact unencumbered by ISODE's terms, and keeping a
+   kernel implementation possible.
 7. SNMP over CLTS, closing #2.
