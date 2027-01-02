@@ -43,13 +43,17 @@ there, it needs the local machine.
 | Target | Where | Why |
 | --- | --- | --- |
 | Linux, cmake | hosted, native | tier 1 |
+| **Linux, cmake, TP4 over netiso** | **hosted, native** -- added 2 January 2027 | the TP4 provider compiles in no other job, and nothing held the eight fixes that made it compile |
 | **NetBSD** x86-64, i386 | **hosted, QEMU** | `cross-platform-actions/action` v1.9.0 |
 | **NetBSD sparc64** | **hosted, QEMU, per commit** -- ~55 min, free now the repo is public `[seen]` | **big-endian**, and the thing this project most needs checked |
 | **NetBSD vax** | **local**, SIMH -- it did not boot in time when hosted `[seen]` | VAX floating point is **not IEEE 754** |
 | FreeBSD, OpenBSD | hosted, QEMU | same action; free extra cover for the same code paths |
 
-Measured on `0d9ff9d0`, the three jobs that run today: Linux under a minute,
-NetBSD x86-64 two minutes, NetBSD sparc64 **56**. The sparc64 figure above
+Measured on `0d9ff9d0`, the three jobs that ran then: Linux under a minute,
+NetBSD x86-64 two minutes, NetBSD sparc64 **56**. The TP4 job added on
+2 January 2027 is a fourth, and not measured here yet; it is a second native
+Linux build plus a two-second build of netiso, so expect it to sit beside the
+first `[estimate]`. The sparc64 figure above
 said ~35 until that run; it is emulated, so it tracks the size of the tree and
 will keep drifting as directories are wired in. Treat it as the one job worth
 waiting for rather than as a fixed cost, and re-measure it rather than trusting
@@ -410,6 +414,12 @@ whole point of getting the axis right.
   but does not probe it, because neither image carries python3 and pulling one
   in through pkgin to run a single script is not worth the minutes on an
   emulated guest. Pull requests included, forks included.
+  Since 2 January 2027 a fourth hosted job builds the **TP4** configuration
+  against netiso's headers, fetched from `carrierdetect/netiso` at `main`
+  and found through `pkg-config`. It asserts that the provider compiles, that
+  `ts2bsd.c` and not one of its three alternatives supplies the entry points,
+  and nothing more: `BSD_TP4` is `socket(AF_ISO, ...)` and Linux has no such
+  domain, so there is nothing to run until netiso's wrapper exists `[open]`.
   This is the bulk of the cover, and none of it touches our hardware.
 - **Local, on a human's say-so**: NetBSD/vax, the only non-IEEE target there
   is, moved off hosted on cost grounds -- see **What it costs**. It needs a

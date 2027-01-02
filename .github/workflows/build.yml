@@ -347,6 +347,138 @@ jobs:
             echo "- runner:    $(. /etc/os-release && echo "$PRETTY_NAME")"
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # The TP4 configuration, which until now compiled only on the machine of
+  # whoever last tried it. Making this path compile took eight fixes to h/tp4.h
+  # and tsap/ts2bsd.c -- see issue #13 -- and nothing in CI held any of them:
+  # a rename in h/tp4.h, or a netiso header changing shape, breaks it while
+  # every other job stays green, because TP4 is off by default everywhere else.
+  #
+  # Build only, and it cannot yet be otherwise. BSD_TP4 is the 4.4BSD AF_ISO
+  # interface -- socket(AF_ISO, ...) against a stack in the kernel -- and
+  # Linux has no such domain, so there is nothing here to connect to until
+  # netiso's LD_PRELOAD wrapper exists (step 5 of doc/clns.md). What this
+  # asserts is that the provider compiles and links, that it is the one
+  # selected, and that the three it was selected over stay inert.
+  #
+  # The headers come from carrierdetect/netiso at main rather than a pinned
+  # tag, because netiso has no releases yet. That is the right way round while
+  # the interface is young: this job exists to notice the contract breaking,
+  # and pinning would hide exactly that. The checkout prints netiso's commit,
+  # so a red run says which one. Pin it once netiso tags a release.
+  tp4:
+    name: Linux, cmake, TP4 over netiso
+    runs-on: ubuntu-latest
+    steps:
+      # Depth 1, unlike the Linux job: check-notices.py is the only thing that
+      # needs the 1992 import commit, and it runs there, not here.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Check out netiso
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: carrierdetect/netiso
+          path: netiso
+          fetch-depth: 1
+
+      - name: Install bison and flex
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bison flex
+
+      # netiso's unit tests run here too. They belong in netiso's own workflow
+      # and this is not a substitute for one, but they cost two seconds and
+      # they separate "Septet will not compile against these headers" from
+      # "these headers are broken", which are repaired in different
+      # repositories.
+      - name: Build, test and install netiso
+        run: |
+          set -e
+          cd netiso
+          echo "netiso at $(git log --oneline -1)"
+          make
+          make check
+          make install PREFIX="$RUNNER_TEMP/netiso"
+          PKG_CONFIG_PATH="$RUNNER_TEMP/netiso/lib/pkgconfig" \
+            pkg-config --modversion netiso
+
+      # RelWithDebInfo to match the Linux job, for the calloc reason described
+      # there. The assertion is not just that configure succeeded: it is that
+      # the headers were found through pkg-config, which is the route this job
+      # is here to keep working. Without it, configure would still pass on a
+      # runner that happened to have netiso/iso.h somewhere on the default
+      # include path, and prove nothing.
+      - name: Configure
+        run: |
+          set -o pipefail
+          PKG_CONFIG_PATH="$RUNNER_TEMP/netiso/lib/pkgconfig" \
+            cmake -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+              -DSEPTET_WITH_TP4=ON -DSEPTET_TP4_PROVIDER=bsd 2>&1 \
+            | tee configure.log
+          grep -q 'netiso .* via pkg-config' configure.log || {
+            echo "configure did not find netiso through pkg-config"; exit 1; }
+          grep -q 'netiso/iso.h - found' configure.log || {
+            echo "configure did not find netiso/iso.h"; exit 1; }
+
+      # The contract, as in the NetBSD job, and then the two macros this whole
+      # job is about. TP4 without BSD_TP4 is the configuration that used to
+      # fail at link time on tp4listen and friends.
+      - name: Show the contract
+        run: |
+          set -e
+          grep -E '^#define' build/h/config.h | awk '{print $2}' | sort | tr '\n' ' '
+          echo
+          for m in TP4 BSD_TP4; do
+            grep -qE "^#define[[:space:]]+$m([[:space:]]|\$)" build/h/config.h || {
+              echo "$m is not defined in the generated config.h"; exit 1; }
+          done
+          echo "contract: TP4 and BSD_TP4 both defined"
+
+      - name: Build
+        run: |
+          set -o pipefail
+          cmake --build build -j"$(nproc)" 2>&1 | tee build-output.log
+
+      # The selector, which is the part no compile can check on its own. All
+      # six provider files are compiled in every configuration; each is wrapped
+      # in the macro for its own interface, so five of them are empty
+      # translation units at a time. If a macro is renamed or a guard is
+      # mis-spelt, the build still succeeds and the provider table is simply
+      # not there -- so assert that the chosen one defines the entry points
+      # and that the interfaces it was chosen over do not.
+      - name: Check the right provider was compiled in
+        run: |
+          set -e
+          d=build/tsap/CMakeFiles/tsap.dir
+          nm -g --defined-only "$d/ts2bsd.c.o" | grep -q ' T tp4open' || {
+            echo "ts2bsd.c.o does not define tp4open"; exit 1; }
+          echo "ts2bsd.c.o: $(nm -g --defined-only "$d/ts2bsd.c.o" \
+            | grep -c 'tp4') tp4 symbols"
+          for o in ts2sunlink ts2tli ts2xti; do
+            n=$(nm -g --defined-only "$d/$o.c.o" | grep -c 'tp4' || true)
+            [ "$n" -eq 0 ] || {
+              echo "$o.c.o defines $n tp4 symbols; two providers are live"
+              exit 1; }
+            echo "$o.c.o: inert, as expected"
+          done
+
+      - name: Check the artefacts exist
+        run: python3 util/check-build.py build
+
+      - name: Summarise
+        if: always()
+        run: |
+          {
+            echo "### TP4 over netiso"
+            echo
+            echo "- netiso:    $(cd netiso && git log --oneline -1)"
+            echo "- provider:  bsd (4.4BSD AF_ISO), build only -- nothing to run on Linux yet"
+            echo "- errors:    $(grep -c 'error:' build-output.log || true)"
+            echo "- warnings:  $(grep -c 'warning:' build-output.log || true)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   # NetBSD earns its place twice over: a second libc, where MISSING_ECVT and
   # compat/ecvt.c are exercised for real rather than configured out, and on
   # sparc64 the only big-endian machine in the set. BER is big-endian on the
