@@ -63,6 +63,9 @@ yet either.
   the traps that turned up doing it.
 - **[doc/ci.md](doc/ci.md)** — the proposed CI topology, and why the vintage
   platforms divide the way they do.
+- **[doc/roadmap.md](doc/roadmap.md)** — where the seam with the stack below
+  falls, where X.25 goes, and whether the upper layers should one day be
+  re-derived from machine-readable ASN.1.
 
 ## Building
 
