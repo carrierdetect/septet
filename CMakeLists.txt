@@ -218,6 +218,16 @@ target_include_directories(septet_common INTERFACE
 	"${PROJECT_BINARY_DIR}/h"	# generated config.h, first
 	"${PROJECT_SOURCE_DIR}/h")
 
+# When a supplier of the 4.4BSD netiso headers was found through pkg-config,
+# its include directory goes here rather than into one module, because
+# h/tp4.h includes <netiso/iso.h> and h/ is read by everything. Empty when
+# the headers are already on the default path, which is the case on any
+# system whose kernel provides them. See cmake/SeptetConfigure.cmake.
+if(SEPTET_NETISO_INCLUDE_DIRS)
+	target_include_directories(septet_common INTERFACE
+		${SEPTET_NETISO_INCLUDE_DIRS})
+endif()
+
 target_compile_features(septet_common INTERFACE c_std_17)
 target_compile_options(septet_common INTERFACE
 	-Wno-error=implicit-function-declaration)

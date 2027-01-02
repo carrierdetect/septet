@@ -188,14 +188,45 @@ if(SEPTET_WITH_TP4)
 		# never had it -- so they come from the stack being built
 		# against. Fail at configure time with the reason rather than
 		# in the middle of a compile. See doc/clns.md.
+		#
+		# A supplier may announce itself through pkg-config --
+		# netiso ships netiso.pc -- so ask, but only as a
+		# convenience. The check below stays the floor, because it
+		# is the one that is true everywhere: NetBSD with sys/netiso
+		# restored satisfies the contract with no package at all, and
+		# Plan 9, Solaris 1 and Solaris 2 have no pkg-config for it to
+		# answer. Septet depends on the 4.4BSD interface, not on any
+		# one implementation of it, so nothing here may require a
+		# particular supplier.
+		#
+		# Only the include directories are taken. The libraries come
+		# in at step 5 of doc/clns.md, when there is a libtp4 to link
+		# rather than headers to include; taking them now would link
+		# libclnp into every program for nothing.
+		find_package(PkgConfig QUIET)
+		if(PkgConfig_FOUND)
+			pkg_check_modules(NETISO QUIET netiso)
+		endif()
+		if(NETISO_FOUND)
+			message(STATUS
+				"netiso ${NETISO_VERSION} via pkg-config: "
+				"${NETISO_INCLUDE_DIRS}")
+			set(SEPTET_NETISO_INCLUDE_DIRS
+				"${NETISO_INCLUDE_DIRS}")
+			list(APPEND CMAKE_REQUIRED_INCLUDES
+				${NETISO_INCLUDE_DIRS})
+		endif()
 		check_include_file("netiso/iso.h" HAVE_NETISO_ISO_H)
 		if(NOT HAVE_NETISO_ISO_H)
 			message(FATAL_ERROR
 				"SEPTET_TP4_PROVIDER=bsd needs the 4.4BSD "
 				"netiso headers (netiso/iso.h and friends). "
-				"Point CMAKE_REQUIRED_INCLUDES or "
-				"CMAKE_C_FLAGS at an install that has them; "
-				"see doc/clns.md.")
+				"Install a supplier -- netiso's \"make "
+				"install PREFIX=...\" ships netiso.pc -- and "
+				"either put its pkgconfig directory on "
+				"PKG_CONFIG_PATH, or point "
+				"CMAKE_REQUIRED_INCLUDES or CMAKE_C_FLAGS at "
+				"it by hand; see doc/clns.md.")
 		endif()
 	elseif(SEPTET_TP4_PROVIDER STREQUAL "sunlink")
 		set(SUN_TP4 1)

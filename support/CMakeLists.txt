@@ -34,11 +34,18 @@ add_dependencies(isode ${SEPTET_ISODE_PARTS})
 # merged archive already holds every member, and pulling the parts in beside
 # it would offer the linker two copies of each. The include directories the
 # parts carry are re-stated here instead, since those are still wanted.
+#
+# SEPTET_NETISO_INCLUDE_DIRS is among them, and for the same reason: under
+# BSD_TP4, h/tp4.h includes <netiso/iso.h>, and tsapd.c, isod.c and isoc.c
+# include h/tp4.h through isode rather than through septet_common. Empty
+# unless pkg-config found a supplier, which is the usual case -- see
+# cmake/SeptetConfigure.cmake.
 target_include_directories(isode INTERFACE
 	"${PROJECT_BINARY_DIR}/h"
 	"${PROJECT_SOURCE_DIR}/h"
 	"${PROJECT_BINARY_DIR}/pepsy"
-	"${PROJECT_BINARY_DIR}/acsap")
+	"${PROJECT_BINARY_DIR}/acsap"
+	${SEPTET_NETISO_INCLUDE_DIRS})
 
 set(isode_parts_files "")
 foreach(part IN LISTS SEPTET_ISODE_PARTS)

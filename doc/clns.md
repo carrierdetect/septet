@@ -185,14 +185,37 @@ in the middle of a compile.
 With netiso's headers on the include path, the measured state is:
 
 ```
-$ cmake -B build -DSEPTET_WITH_TP4=ON \
-        -DCMAKE_C_FLAGS=-I/path/to/netiso/include
+$ make -C ../netiso install PREFIX=$HOME/.local
+$ PKG_CONFIG_PATH=$HOME/.local/lib/pkgconfig \
+  cmake -B build -DSEPTET_WITH_TP4=ON
+-- netiso 0.1.0 via pkg-config: /home/you/.local/include
+-- Looking for netiso/iso.h - found
 $ cmake --build build
 ...
 build complete: 22 libraries, 26 programs, all present
 $ tsapd -V
 tsapd: Septet unreleased (ISODE 8.0)
 ```
+
+**How the headers are found, settled 2 January 2027.** Neither a submodule nor
+a vendored copy: Septet depends on the 4.4BSD interface, not on any one
+implementation of it, and pinning a supplier would make the build assert
+something false. So a supplier installs itself and Septet looks for the
+contract, in two steps:
+
+- `pkg_check_modules(NETISO QUIET netiso)`, a convenience for the common case.
+  netiso ships `netiso.pc` from its `install` target. When it answers, the
+  include directories land on `septet_common` and are re-stated on `isode`,
+  because `tsapd.c`, `isod.c` and `isoc.c` reach `h/tp4.h` through the merged
+  archive rather than through `septet_common`.
+- `check_include_file("netiso/iso.h")`, which stays the floor because it is
+  the one true everywhere. NetBSD with `sys/netiso` restored satisfies the
+  contract with no package at all, and Plan 9, Solaris 1 and Solaris 2 have no
+  pkg-config for it to answer -- there the headers go on the include path by
+  hand, in `config/*.make`, as everything else does on those platforms.
+
+The old `-DCMAKE_C_FLAGS=-I/path/to/netiso/include` still works and is what to
+use when there is no `.pc` file.
 
 Zero errors, and the TP0-over-TCP round trip still works from the same
 binaries (`imisc 127.0.0.1 utctime` -> `270101230202Z`), which is the
